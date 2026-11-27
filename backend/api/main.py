@@ -172,7 +172,7 @@ def _mount_frontend(app: FastAPI, directory: Path) -> None:
     """Serve the built SPA. Unknown non-API paths return index.html (client routing)."""
     root = directory.resolve()
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def spa(path: str) -> Response:
         if path.startswith("api/"):
             raise StarletteHTTPException(status_code=404)

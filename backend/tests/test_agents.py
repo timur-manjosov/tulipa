@@ -238,3 +238,28 @@ async def test_daily_backup_keeps_last_seven(
     files = sorted(settings.backup_dir.glob("tulipa-*.db"))
     assert len(files) == 7
     assert await logger.daily_backup_if_due() is None  # already done today
+
+
+async def test_not_yet_ready_tokens_are_rechecked_but_scams_are_not(
+    db: Database, settings: Settings, fake_clock: object
+) -> None:
+    sol = FakeProvider("solana")
+    sol.snaps["YOUNG"] = make_snap(address="YOUNG", pair_created_at=clock.now())
+    sol.snaps["SCAM"] = make_snap(address="SCAM")
+    scam = SecurityFindings()
+    scam.add("HONEYPOT", True, "Honeypot", "Honeypot")
+    sol.security_flags["SCAM"] = scam
+    for a in ("YOUNG", "SCAM"):
+        await repo.insert_candidate(db, Candidate("solana", a, "t", clock.now()))
+    agent = FilterAgent(db, EventBus(), _logger(db, settings), {"solana": sol}, 120)
+    await agent.process_pending()
+    young = await repo.known_token(db, "solana", "YOUNG")
+    assert young is not None and young["status"] == repo.RETRY and young["reject_code"] == "TOO_NEW"
+    # 20 minutes later the young token is old enough and gets accepted on the re-check.
+    fake_clock.set(clock.now() + timedelta(minutes=20))  # type: ignore[attr-defined]
+    sol.snaps["YOUNG"].pair_created_at = clock.now() - timedelta(minutes=30)
+    await agent.process_pending()
+    young = await repo.known_token(db, "solana", "YOUNG")
+    scam_row = await repo.known_token(db, "solana", "SCAM")
+    assert young is not None and young["status"] == repo.WATCH
+    assert scam_row is not None and scam_row["status"] == repo.REJECTED

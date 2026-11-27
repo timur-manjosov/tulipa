@@ -22,6 +22,18 @@ from core.http import SourceError
 from database import repo
 from database.db import Database
 
+# Not-yet-ready reasons: the token is re-checked later instead of being excluded forever.
+RETRYABLE = frozenset(
+    {
+        "TOO_NEW",
+        "LOW_VOLUME",
+        "LOW_LIQUIDITY",
+        "INCOMPLETE_DATA",
+        "UNKNOWN_AGE",
+        "SECURITY_UNAVAILABLE",
+    }
+)
+
 
 @dataclass(frozen=True)
 class FilterRules:
@@ -201,6 +213,7 @@ class FilterAgent(Agent):
 
     async def process_pending(self) -> int:
         """Check waiting tokens. Returns number accepted."""
+        await repo.requeue_retries(self.db, after=timedelta(minutes=15), max_age=timedelta(hours=6))
         pending = await repo.pending_tokens(self.db, limit=60)
         if not pending:
             await self.report("idle", "Wartet auf neue Token", "Waiting for new tokens")
@@ -231,7 +244,7 @@ class FilterAgent(Agent):
                 await repo.update_market(self.db, snap)
                 verdict = check_market(snap, self.rules, now)
                 if not verdict.accepted:
-                    await self._reject(chain, address, verdict)
+                    await self._reject(chain, address, verdict, retry=verdict.code in RETRYABLE)
                     continue
                 if checks_left <= 0:
                     continue  # security APIs are rate-limited; next cycle
@@ -244,9 +257,7 @@ class FilterAgent(Agent):
                 report = await provider.security(address, snap.pair_address)
                 verdict = check_security(report, self.rules)
                 if not verdict.accepted:
-                    await self._reject(
-                        chain, address, verdict, retry=verdict.code == "SECURITY_UNAVAILABLE"
-                    )
+                    await self._reject(chain, address, verdict, retry=verdict.code in RETRYABLE)
                     continue
                 await repo.add_snapshot(self.db, snap)
                 await repo.set_status(

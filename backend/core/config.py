@@ -13,7 +13,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Language = Literal["de", "en"]
@@ -29,7 +28,6 @@ class Settings(BaseSettings):
     # --- Operator / web ------------------------------------------------------
     language: Language = "de"
     domain: str = ""  # empty = no domain, plain HTTP via server IP
-    session_secret: str = Field(default="", repr=False)
     session_hours: int = 24 * 7
     login_max_failures: int = 5
     login_window_minutes: int = 15

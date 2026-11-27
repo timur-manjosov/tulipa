@@ -59,7 +59,7 @@ def fake_clock() -> Iterator[FakeClock]:
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", session_secret="test-secret", fill_latency_s=0)
+    return Settings(data_dir=tmp_path / "data", fill_latency_s=0)
 
 
 @pytest.fixture

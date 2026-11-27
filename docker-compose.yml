@@ -1,0 +1,52 @@
+# Y NOT AI TRADING (Tulipa) – two services:
+#   app   = FastAPI (API + WebSocket + dashboard) and the six paper-trading agents
+#   caddy = reverse proxy; gets a free HTTPS certificate automatically if a domain is set
+# Only ports 80 and 443 are opened. Everything restarts automatically.
+
+name: tulipa
+
+services:
+  app:
+    build: .
+    image: tulipa-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TULIPA_DATA_DIR: /data
+    volumes:
+      - ./data/app:/data
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2.11.4
+    restart: unless-stopped
+    user: "10001:10001"
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy/data:/data
+      - ./data/caddy/config:/config
+    # Runs as an unprivileged user. The only capability kept is binding ports 80/443
+    # (the official Caddy binary carries this file capability).
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

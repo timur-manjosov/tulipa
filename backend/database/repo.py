@@ -79,6 +79,25 @@ async def expire_stale_new(db: Database, older_than: timedelta) -> int:
     return len(rows)
 
 
+async def requeue_retries(db: Database, after: timedelta, max_age: timedelta) -> int:
+    """Put tokens that were 'not yet ready' back into the FILTER queue.
+
+    Only non-critical reasons are retried (too new, too little volume …); tokens with
+    security problems stay rejected forever.
+    """
+    now = clock.now()
+    rows = await db.fetchall(
+        "SELECT chain, address FROM tokens WHERE status = ? AND updated_at < ? AND first_seen > ?",
+        (RETRY, clock.iso(now - after), clock.iso(now - max_age)),
+    )
+    for row in rows:
+        await db.execute(
+            "UPDATE tokens SET status = ?, updated_at = ? WHERE chain = ? AND address = ?",
+            (NEW, clock.iso(now), row["chain"], row["address"]),
+        )
+    return len(rows)
+
+
 async def set_status(
     db: Database,
     chain: str,
