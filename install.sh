@@ -10,6 +10,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 TULIPA_DIR="$(pwd)"
 LANG_CHOICE="de"
 APP_UID=10001
+# Wait up to 5 minutes if automatic updates (unattended-upgrades) hold the apt lock.
+APT=(apt-get -o DPkg::Lock::Timeout=300)
 
 # ------------------------------------------------------------------ helpers
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -62,7 +64,41 @@ case "${ID:-}" in
 esac
 ARCH="$(dpkg --print-architecture 2>/dev/null || uname -m)"
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+# Small servers: add a 2 GB swap file so building and running cannot run out of memory.
+ensure_swap() {
+  local swap_kb
+  swap_kb=$(awk '/SwapTotal/ {print $2}' /proc/meminfo)
+  if [ "$MEM_MB" -ge 2048 ] || [ "${swap_kb:-0}" -gt 0 ]; then
+    return 0
+  fi
+  if [ -e /swapfile ]; then
+    warn "$(t "/swapfile existiert bereits, ist aber nicht aktiv – wird nicht verändert." "/swapfile exists but is not active – leaving it unchanged.")"
+    return 0
+  fi
+  if [ "$(df -Pk / | awk 'NR==2 {print int($4/1024)}')" -lt 4096 ]; then
+    warn "$(t "Zu wenig Speicherplatz für eine Swap-Datei – übersprungen." "Not enough disk space for a swap file – skipped.")"
+    return 0
+  fi
+  info "$(t "Dieser Server hat nur ${MEM_MB} MB Arbeitsspeicher und keinen Swap.
+Ich lege eine 2-GB-Swap-Datei an (/swapfile). Das ist Auslagerungsspeicher auf der
+Festplatte und verhindert Abstürze, wenn der Arbeitsspeicher knapp wird." "This server has only ${MEM_MB} MB of memory and no swap.
+Creating a 2 GB swap file (/swapfile). This is overflow memory on the disk and
+prevents crashes when memory runs low.")"
+  if ! fallocate -l 2G /swapfile 2>/dev/null; then
+    rm -f /swapfile
+    dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+  fi
+  chmod 600 /swapfile
+  if mkswap /swapfile >/dev/null 2>&1 && swapon /swapfile 2>/dev/null; then
+    grep -qE '^/swapfile[[:space:]]' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    ok "$(t "2-GB-Swap-Datei angelegt und dauerhaft eingetragen (/etc/fstab)." "2 GB swap file created and made permanent (/etc/fstab).")"
+  else
+    rm -f /swapfile
+    warn "$(t "Swap-Datei konnte auf diesem Dateisystem nicht aktiviert werden – fahre ohne fort." "Swap file could not be enabled on this file system – continuing without.")"
+  fi
+}
 [ "$MEM_MB" -lt 1800 ] && warn "$(t "Wenig Arbeitsspeicher (${MEM_MB} MB). Empfohlen sind 2 GB." "Low memory (${MEM_MB} MB). 2 GB are recommended.")"
+ensure_swap
 FREE_GB=$(df -Pk "$TULIPA_DIR" | awk 'NR==2 {print int($4/1024/1024)}')
 [ "$FREE_GB" -lt 5 ] && warn "$(t "Wenig freier Speicherplatz (${FREE_GB} GB)." "Little free disk space (${FREE_GB} GB).")"
 
@@ -70,8 +106,8 @@ FREE_GB=$(df -Pk "$TULIPA_DIR" | awk 'NR==2 {print int($4/1024/1024)}')
 install_docker() {
   info "$(t "Installiere Docker aus der offiziellen Docker-Quelle … (dauert 1–3 Minuten)" "Installing Docker from the official Docker repository … (takes 1–3 minutes)")"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq ca-certificates curl >/dev/null
+  "${APT[@]}" update -qq
+  "${APT[@]}" install -y -qq ca-certificates curl >/dev/null
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
   chmod a+r /etc/apt/keyrings/docker.asc
@@ -88,8 +124,8 @@ Components: stable
 Architectures: ${ARCH}
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
-  apt-get update -qq
-  apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
+  "${APT[@]}" update -qq
+  "${APT[@]}" install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
   systemctl enable --now docker >/dev/null 2>&1 || true
 }
 
@@ -123,7 +159,17 @@ ok "$(t "Passwort festgelegt." "Password set.")"
 echo
 line
 bold "$(t "Schritt 2/2: Eigene Domain (optional)" "Step 2/2: Your own domain (optional)")"
-SERVER_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' | head -1)"
+# Public IP via a simple HTTPS service (servers behind NAT/cloud firewalls often only
+# know their private IP); falls back to the local IP if no service answers.
+LOCAL_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' | head -1)"
+PUBLIC_IP=""
+if command -v curl >/dev/null 2>&1; then
+  for svc in https://api.ipify.org https://ipv4.icanhazip.com https://ifconfig.me/ip; do
+    candidate="$(curl -4 -fsS -m 5 "$svc" 2>/dev/null | tr -d '[:space:]' || true)"
+    if echo "$candidate" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then PUBLIC_IP="$candidate"; break; fi
+  done
+fi
+SERVER_IP="${PUBLIC_IP:-$LOCAL_IP}"
 t "Mit einer eigenen Domain (z. B. trading.meinname.de) bekommt das Dashboard automatisch
 ein kostenloses HTTPS-Zertifikat – das ist sicherer. Dazu muss bei deinem Domain-Anbieter
 ein A-Record auf die IP-Adresse dieses Servers zeigen: ${SERVER_IP:-?}
@@ -143,7 +189,8 @@ while true; do
     continue
   fi
   RESOLVED="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
-  if [ -n "$SERVER_IP" ] && ! echo " $RESOLVED " | grep -q " $SERVER_IP "; then
+  if [ -n "$SERVER_IP" ] && ! echo " $RESOLVED " | grep -q " $SERVER_IP " \
+     && ! { [ -n "$LOCAL_IP" ] && echo " $RESOLVED " | grep -q " $LOCAL_IP "; }; then
     warn "$(t "Die Domain zeigt (noch) nicht auf diesen Server (${RESOLVED:-keine IP}). HTTPS klappt erst, wenn der A-Record stimmt – das kann bis zu einige Stunden dauern." "The domain does not point to this server (yet) (${RESOLVED:-no IP}). HTTPS only works once the A record is right – this can take a few hours.")"
     read -r -p "$(t "Trotzdem diese Domain verwenden? (j/N) " "Use this domain anyway? (y/N) ")" yn </dev/tty
     case "$yn" in j|J|y|Y) break ;; *) continue ;; esac

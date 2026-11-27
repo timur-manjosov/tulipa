@@ -106,7 +106,7 @@ Dann das Passwort eingeben (beim Tippen siehst du **keine Zeichen** – das ist 
 Kopiere diesen **einen** Befehl komplett, füge ihn im Terminal ein und drücke Enter:
 
 ```bash
-S=$([ "$(id -u)" -eq 0 ] || echo sudo); $S apt-get update && $S apt-get install -y git && git clone https://github.com/timur-manjosov/tulipa.git && cd tulipa && $S ./install.sh
+S=$([ "$(id -u)" -eq 0 ] || echo sudo); $S apt-get -o DPkg::Lock::Timeout=300 update && $S apt-get -o DPkg::Lock::Timeout=300 install -y git && git clone https://github.com/timur-manjosov/tulipa.git && cd tulipa && $S ./install.sh
 ```
 
 Der Befehl lädt Tulipa herunter und startet den Einrichtungsassistenten. Falls Docker fehlt, wird es
