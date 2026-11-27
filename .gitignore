@@ -1,0 +1,30 @@
+# Secrets & local config
+.env
+*.env.local
+
+# Runtime data (database, backups, reports, caddy certificates)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+backups/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
