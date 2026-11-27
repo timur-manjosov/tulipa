@@ -88,6 +88,10 @@ MIGRATIONS: list[str] = [
         fx_entry TEXT NOT NULL,
         last_price_usd TEXT NOT NULL,
         last_price_at TEXT NOT NULL,
+        liquidity_usd TEXT NOT NULL,
+        planned_loss_eur TEXT NOT NULL,
+        entry_reason_de TEXT NOT NULL DEFAULT '',
+        entry_reason_en TEXT NOT NULL DEFAULT '',
         exit_price_usd TEXT,
         proceeds_eur TEXT,
         exit_fees_eur TEXT,
@@ -113,6 +117,7 @@ MIGRATIONS: list[str] = [
         slippage_eur TEXT NOT NULL,
         fx_rate TEXT NOT NULL,
         pnl_eur TEXT,
+        reason TEXT NOT NULL DEFAULT '',
         strategy TEXT NOT NULL,
         strategy_version INTEGER NOT NULL
     );
