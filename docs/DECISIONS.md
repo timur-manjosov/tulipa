@@ -41,3 +41,46 @@ Tulipa kennt keine echten Gewinnwahrscheinlichkeiten. "Erwarteter Nettogewinn > 
 daher streng umgesetzt als: Gewinn am Take-Profit **nach** allen simulierten Kosten
 (beide Seiten) > 0 **und** (Gewinn am Take-Profit nach Kosten) / (Verlust am Stop-Loss
 inkl. Kosten) ≥ 2. So werden Trades mit hohen Fixkosten (Ethereum-Gas) korrekt abgelehnt.
+
+## D6 – Risk Manager technisch nicht umgehbar
+Freigaben (`ApprovedOrder`), Ausstiege und Fills werden vom Risk Manager mit einem HMAC
+versiegelt (Schlüssel nur im Arbeitsspeicher, neu bei jedem Start). Executor und Ledger
+akzeptieren nur versiegelte Objekte; das Ledger liest Not-Aus/Tageslimit/Sicherheitsstopp
+zusätzlich innerhalb der Datenbank-Transaktion. Ein statischer Test stellt sicher, dass nur
+API und Server-CLI den Not-Aus aufheben können.
+
+## D7 – Kapitalbewertung konservativ
+"Aktuelles Kapital" = freies Geld + Verkaufswert offener Positionen **nach** geschätzten
+Ausstiegskosten (Netzwerkgebühr, DEX-Gebühr, Spread, Slippage, Price Impact). Die
+Tagesverlustgrenze wird auf dieser Basis geprüft – sie greift dadurch eher früher.
+
+## D8 – Verhalten bei erreichter Tagesverlustgrenze
+Positionen, die nach realistischen Kosten im Gewinn sind, werden geschlossen (Gewinn sichern).
+Verlustpositionen behalten ihren Stop-Loss: Ein sofortiger Verkauf würde nur den Verlust plus
+Gebühren realisieren, während der Stop-Loss das Restrisiko bereits begrenzt.
+
+## D9 – "Noch nicht bereit" ≠ "abgelehnt"
+Token, die nur zu jung, zu dünn oder zu ruhig sind, bekommen den Status "später erneut" und
+werden bis zu 6 Stunden lang alle 15 Minuten erneut geprüft. Sicherheitsprobleme (Honeypot,
+Mint-Authority, hohe Steuern …) führen dagegen zum dauerhaften Ausschluss.
+
+## D10 – Passwort in der Datenbank statt in der .env
+Der argon2-Hash wird in der Datenbank gespeichert. So kann `./tulipa password` und das
+Dashboard das Passwort ändern, ohne dass jemand die `.env` bearbeiten muss, und es gibt keine
+Probleme mit `$`-Zeichen in Docker-Compose-Variablen.
+
+## D11 – Caddy ohne Root
+Caddy läuft als Benutzer 10001 mit `cap_drop: ALL` und nur `NET_BIND_SERVICE` (das offizielle
+Caddy-Binary trägt diese Datei-Capability; ohne sie startet es nicht). Die App läuft mit
+`read_only`, ohne Capabilities und ohne Root.
+
+## D12 – Optimierer
+Gitter-Stichprobe (60 deterministisch gewählte Parameter-Kombinationen innerhalb fester
+Grenzen) statt vollständiger Suche – das hält die Rechenzeit auf einem kleinen Server klein.
+Ein Vorschlag entsteht nur, wenn er im Validierungszeitraum besser **und** im Testzeitraum nicht
+schlechter ist als die aktive Version. Er wird nie automatisch aktiviert.
+
+## D13 – Strategie-Parameter
+Momentum: Stop-Loss 10 %, Kursziel 35 %; Liquiditäts-Ausbruch: 9 % / 30 %. Mit typischen
+Solana-Kosten (~3–4 % für Kauf + Verkauf bei 2 €) ergibt das knapp über 2:1 nach Kosten. Engere
+Ziele würden die 2:1-Regel nach Kosten fast nie erfüllen.

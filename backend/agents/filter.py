@@ -19,6 +19,7 @@ from chains.provider import ChainDataProvider
 from core import clock
 from core.events import EventBus
 from core.http import SourceError
+from core.money import de_int
 from database import repo
 from database.db import Database
 
@@ -74,14 +75,14 @@ def check_market(snap: PairSnapshot, rules: FilterRules, now: datetime) -> Verdi
     if snap.liquidity_usd < rules.min_liquidity_usd:
         return _no(
             "LOW_LIQUIDITY",
-            f"Zu wenig Liquidität ({snap.liquidity_usd:,.0f} $ < "
-            f"{rules.min_liquidity_usd:,.0f} $).",
+            f"Zu wenig Liquidität ({de_int(snap.liquidity_usd)} $ < "
+            f"{de_int(rules.min_liquidity_usd)} $).",
             f"Not enough liquidity (${snap.liquidity_usd:,.0f} < ${rules.min_liquidity_usd:,.0f}).",
         )
     if snap.volume_h1 < rules.min_volume_h1_usd:
         return _no(
             "LOW_VOLUME",
-            f"Zu wenig Handelsvolumen in der letzten Stunde ({snap.volume_h1:,.0f} $).",
+            f"Zu wenig Handelsvolumen in der letzten Stunde ({de_int(snap.volume_h1)} $).",
             f"Too little trading volume in the last hour (${snap.volume_h1:,.0f}).",
         )
     if snap.pair_created_at is None:

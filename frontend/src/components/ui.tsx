@@ -2,16 +2,19 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { glossaryTerm, useI18n } from "../i18n";
 
 export function Logo({ size = 36, withText = true }: { size?: number; withText?: boolean }) {
+  // Unique gradient id per instance: a duplicate id inside a hidden (display:none) copy
+  // would make the gradient disappear in the visible one.
+  const gradient = `ynot-g-${useId().replace(/:/g, "")}`;
   return (
     <span className="inline-flex items-center gap-2.5" aria-label="Y NOT">
       <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
         <defs>
-          <linearGradient id="ynot-g" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#8f91ff" />
             <stop offset="1" stopColor="#5b5df0" />
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ynot-g)" />
+        <rect x="2" y="2" width="60" height="60" rx="14" fill={`url(#${gradient})`} />
         <path d="M19 15 L32 33 L45 15" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M32 33 L32 50" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
         <path d="M22 40 L42 40" fill="none" stroke="#ffb454" strokeWidth="5" strokeLinecap="round" />
@@ -75,9 +78,13 @@ export function Info({ term }: { term: string }) {
         aria-describedby={open ? id : undefined}
         aria-label={entry[0]}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] leading-none text-accent hover:text-text"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-accent hover:text-text"
       >
-        ⓘ
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="8" cy="4.8" r="1" fill="currentColor" />
+          <path d="M8 7.2v4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
       </button>
       {open && (
         <span

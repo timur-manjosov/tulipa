@@ -48,3 +48,8 @@ def pct(part: Decimal, whole: Decimal) -> Decimal:
 def eur(value: Decimal) -> Decimal:
     """Round to cents for display (internal maths keeps full precision)."""
     return value.quantize(CENT, rounding=ROUND_HALF_EVEN)
+
+
+def de_int(value: Decimal) -> str:
+    """German thousands separator for plain-language texts: 8000 -> '8.000'."""
+    return f"{value:,.0f}".replace(",", ".")

@@ -15,6 +15,7 @@ from decimal import Decimal
 from agents.base import Agent
 from chains.models import PairSnapshot
 from core.events import EventBus
+from core.money import de_int
 from database import repo
 from database.db import Database
 
@@ -74,8 +75,8 @@ def score_snapshot(snap: PairSnapshot) -> Analysis:
     reason_de = (
         f"Score {total}/100. Stärke: {names_de[best]}, Schwäche: {names_de[worst]}. "
         f"Kurs 1 h {snap.change_h1:+.1f} %, 5 min {snap.change_m5:+.1f} %, "
-        f"Käufe {buy_ratio:.0%}, Volumen 1 h {snap.volume_h1:,.0f} $, "
-        f"Liquidität {snap.liquidity_usd:,.0f} $."
+        f"Käufe {buy_ratio:.0%}, Volumen 1 h {de_int(snap.volume_h1)} $, "
+        f"Liquidität {de_int(snap.liquidity_usd)} $."
     )
     reason_en = (
         f"Score {total}/100. Strength: {names_en[best]}, weakness: {names_en[worst]}. "
