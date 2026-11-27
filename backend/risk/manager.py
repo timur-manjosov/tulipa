@@ -248,6 +248,29 @@ class RiskManager(Agent):
             ),
         )
 
+    async def sync_from_db(self) -> None:
+        """Pick up kill-switch changes made by the server CLI (``./tulipa killswitch``)."""
+        row = await self.db.fetchone("SELECT * FROM risk_state WHERE id = 1")
+        if row is None:
+            return
+        manual = bool(row["manual_kill"])
+        if manual != self.rstate.manual_kill:
+            self.rstate.manual_kill = manual
+            self.rstate.manual_kill_at = row["manual_kill_at"]
+            if manual:
+                self.warnings.raise_(KILL_SWITCH_MANUAL, "manual")
+            else:
+                self.warnings.clear(KILL_SWITCH_MANUAL, "manual")
+            self.bus.publish("risk", {"kind": "manual", "action": "synced", "reason": "cli"})
+        halt = bool(row["system_halt"])
+        if halt != self.rstate.system_halt:
+            self.rstate.system_halt = halt
+            self.rstate.system_halt_reason = row["system_halt_reason"]
+            if halt:
+                self.warnings.raise_(SYSTEM_HALT, "system", row["system_halt_reason"] or "")
+            else:
+                self.warnings.clear(SYSTEM_HALT, "system")
+
     async def reload_cash(self) -> None:
         row = await self.db.fetchone("SELECT cash_eur FROM risk_state WHERE id = 1")
         if row is not None:

@@ -291,6 +291,7 @@ class Orchestrator:
             f"Prüft Order {snap.symbol} ({snap.chain})",
             f"Checking order {snap.symbol} ({snap.chain})",
         )
+        await self.risk.sync_from_db()
         decision = await self.risk.evaluate_entry(req)
         await self.risk.report(
             "idle",
@@ -324,6 +325,7 @@ class Orchestrator:
         return await self.executor.execute_entry(decision)
 
     async def monitor_cycle(self) -> None:
+        await self.risk.sync_from_db()
         await self.risk.roll_day_if_needed()
         positions = await self.risk.open_positions()
         if positions:

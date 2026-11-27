@@ -1,0 +1,424 @@
+{
+  "app": {
+    "title": "Y NOT AI TRADING",
+    "poweredBy": "powered by Tulipa",
+    "disclaimer": "Paper trading with virtual money only – not financial advice. Paper results are more optimistic than real trading (sniper bots, MEV, latency) and do not prove that it works with real money.",
+    "loading": "Loading …",
+    "empty": "No data yet – the bot is collecting information",
+    "dash": "–",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved",
+    "live": "Live connected",
+    "offline": "Reconnecting …",
+    "language": "Language",
+    "logout": "Log out",
+    "menu": "Menu",
+    "loadError": "Data could not be loaded.",
+    "sessionExpired": "Your login has expired. Please log in again."
+  },
+  "nav": {
+    "overview": "Overview",
+    "goal": "Goal",
+    "chains": "Chains",
+    "trading": "Trading",
+    "agents": "Agents",
+    "safety": "Safety",
+    "proposals": "Proposals",
+    "report": "Report",
+    "logs": "Live logs",
+    "settings": "Settings",
+    "help": "Help & glossary"
+  },
+  "start": {
+    "tagline": "A bot that watches memecoins on Solana, Ethereum and Base and trades them with play money.",
+    "description": "Six rule-based agents find new tokens, check them for scam patterns, score them and simulate buys and sells with realistic fees. Real money is never moved.",
+    "badgePaper": "Paper mode",
+    "badgeVirtual": "€100 virtual",
+    "badgeTest": "30-day test phase",
+    "open": "Open dashboard",
+    "noPassword": "No password has been set yet. Run ./tulipa password on the server."
+  },
+  "login": {
+    "title": "Log in",
+    "password": "Password",
+    "submit": "Log in",
+    "wrong": "The password is wrong.",
+    "locked": "Too many attempts. Please wait 15 minutes.",
+    "forgot": "Forgot your password? Run ./tulipa password on the server.",
+    "httpWarning": "You are using an unencrypted connection (http). The dashboard is safer with your own domain and HTTPS – see the README."
+  },
+  "status": {
+    "title": "System status",
+    "green": "Green",
+    "yellow": "Yellow",
+    "red": "Red"
+  },
+  "overview": {
+    "title": "Overview",
+    "startCapital": "Starting capital",
+    "equity": "Current capital",
+    "totalPnl": "Total P&L",
+    "dayPnl": "Today",
+    "netProfit": "Net profit",
+    "netProfitHint": "after all fees and slippage",
+    "winRate": "Win rate",
+    "profitFactor": "Profit factor",
+    "maxDrawdown": "Max drawdown",
+    "trades": "Closed trades",
+    "openPositions": "Open positions",
+    "equityCurve": "Equity curve",
+    "testPhase": "30-day test phase",
+    "day": "Day {day} of {total}",
+    "finished": "Test phase finished – the bot keeps running in paper mode.",
+    "fees": "Total fees",
+    "slippage": "Slippage costs",
+    "avgWin": "Avg win",
+    "avgLoss": "Avg loss",
+    "avgHold": "Avg holding time",
+    "minutes": "{n} min",
+    "firstHours": "During the first hours it is normal that there are no trades yet: most new tokens fail the safety checks, and many signals fail because of costs."
+  },
+  "goal": {
+    "title": "Goal: €1,000 net per month",
+    "intro": "This page does the sober maths. It makes no forecasts.",
+    "target": "Monthly goal",
+    "simulated": "Simulated net profit (total)",
+    "gap": "Gap to goal (per month)",
+    "required": "Required monthly return at current capital",
+    "requiredText": "With {capital} of capital, {pct} per month would be needed to earn €1,000 net. That is not realistically achievable with this capital.",
+    "actual": "Actual monthly return (extrapolated)",
+    "insufficient": "Not enough data",
+    "insufficientText": "A statement needs at least {trades} closed trades and {days} days. So far: {haveTrades} trades, {haveDays} days.",
+    "tableTitle": "Capital needed",
+    "monthlyReturn": "Monthly return",
+    "capitalNeeded": "Capital needed",
+    "costs": "Impact of fees and losses",
+    "gross": "Result before costs",
+    "costsTotal": "Fees + slippage",
+    "lossesTotal": "Sum of all losses",
+    "verdict": {
+      "insufficient_data": "Not enough data for an assessment.",
+      "negative": "The paper results are negative – the goal is not reachable like this.",
+      "far": "The paper results are far (more than a factor of 10) below the goal.",
+      "below": "The paper results are below the goal.",
+      "reached_on_paper": "Reached on paper – this does not prove it works with real money."
+    }
+  },
+  "chains": {
+    "title": "Chain comparison",
+    "intro": "All numbers come from real observations and paper trades of the last 24 hours or since the start.",
+    "found": "New tokens (24h)",
+    "accepted": "Passed safety check (24h)",
+    "rejected": "Rejected (24h)",
+    "interesting": "Interesting moves (score ≥ 60)",
+    "liquidity": "Median liquidity of watched tokens",
+    "fee": "Network fee per swap",
+    "costRejected": "Rejected for costs (24h)",
+    "trades": "Trades",
+    "pnl": "Net P&L",
+    "avgCost": "Avg cost per trade",
+    "best": "Best strategy",
+    "most": "Most movement",
+    "cheapest": "Lowest costs",
+    "deepest": "Most liquidity"
+  },
+  "trading": {
+    "title": "Trading",
+    "open": "Open positions",
+    "closed": "Closed positions",
+    "chain": "Chain",
+    "token": "Token",
+    "entry": "Entry",
+    "current": "Current price",
+    "exit": "Exit",
+    "stopLoss": "Stop-loss",
+    "takeProfit": "Take-profit",
+    "size": "Size",
+    "pnl": "P&L",
+    "strategy": "Strategy",
+    "reason": "Reason",
+    "opened": "Opened",
+    "closedAt": "Closed",
+    "dexscreener": "DexScreener",
+    "closeNow": "Close now",
+    "closeConfirm": "Close this paper position now at the current price (with simulated costs)?",
+    "noOpen": "No open positions.",
+    "exitReason": {
+      "stop_loss": "Stop-loss",
+      "take_profit": "Target",
+      "time_stop": "Time stop",
+      "daily_limit": "Daily limit",
+      "manual": "Manual"
+    }
+  },
+  "agents": {
+    "title": "Agents",
+    "intro": "The six agents are fixed, explainable rules – no AI language models. None of it costs money.",
+    "processed": "Processed",
+    "updated": "Updated",
+    "tokens": "Detected tokens",
+    "decisions": "Latest decisions",
+    "found": "Detected",
+    "watching": "Watching",
+    "rejectedCount": "Rejected",
+    "status": {
+      "idle": "ready",
+      "working": "working",
+      "waiting": "waiting",
+      "error": "error",
+      "stopped": "stopped"
+    },
+    "tokenStatus": {
+      "new": "new",
+      "watch": "watching",
+      "rejected": "rejected",
+      "retry": "retry later",
+      "expired": "expired",
+      "traded": "traded"
+    },
+    "desc": {
+      "SCOUT": "Finds new memecoins on all three chains.",
+      "FILTER": "Checks safety and excludes risky tokens.",
+      "ANALYST": "Scores tokens from 0 to 100.",
+      "EXECUTOR": "Executes virtual trades only, with realistic costs.",
+      "RISK": "Checks every trade. Cannot be bypassed.",
+      "LOGGER": "Stores everything and streams it live."
+    }
+  },
+  "safety": {
+    "title": "Safety",
+    "dailyLoss": "Daily loss",
+    "dailyLimit": "Daily limit",
+    "remaining": "Remaining daily budget",
+    "limitNote": "The 1 % is a stop threshold, not a guarantee: slippage and price gaps can make the actual loss slightly larger. The block lifts automatically at midnight (Berlin time).",
+    "rules": "Fixed rules",
+    "ruleRisk": "Max planned loss per trade: {pct} % of capital",
+    "rulePosition": "Max position size: {pct} % of capital",
+    "ruleRR": "At least 2:1 reward:risk after all costs",
+    "ruleStop": "Mandatory stop-loss, never adding to losers",
+    "killSwitch": "Emergency stop",
+    "killOn": "Emergency stop is ACTIVE – no new trades are opened.",
+    "killOff": "Emergency stop is off.",
+    "activate": "EMERGENCY STOP",
+    "activateConfirm": "Switch on the emergency stop? No new trades will be opened from now on. Open positions are still monitored.",
+    "release": "Release emergency stop",
+    "releaseConfirm": "Really release the emergency stop? The bot may then open new paper trades again.",
+    "dailyActive": "Daily limit active until midnight (Berlin time).",
+    "halt": "Automatic safety stop",
+    "releaseHalt": "Release safety stop",
+    "releaseHaltConfirm": "Release the safety stop? Run ./tulipa doctor first.",
+    "dataPause": "Data outage – new trades paused (lifts automatically).",
+    "warnings": "Current warnings and errors",
+    "noWarnings": "No current warnings.",
+    "sources": "Data sources",
+    "sourceOk": "reachable",
+    "sourceDown": "disturbed",
+    "events": "Kill switch events"
+  },
+  "error": {
+    "what": "What happened?",
+    "serious": "Is it bad?",
+    "action": "What can I do?",
+    "details": "Technical details",
+    "since": "since"
+  },
+  "proposals": {
+    "title": "Proposals",
+    "intro": "The bot never changes its strategy by itself. New parameters are only proposals – a new version becomes active only after your approval. Every version is kept and can be rolled back.",
+    "run": "Calculate new proposals now",
+    "running": "Calculating …",
+    "lastRun": "Last calculation",
+    "none": "No proposals yet. They appear when there is enough historical price data and other parameters would be clearly better in the backtest.",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approveConfirm": "Approve this proposal? A new strategy version will be created and activated immediately.",
+    "rejectConfirm": "Reject this proposal?",
+    "statusLabel": {
+      "pending": "open",
+      "approved": "approved",
+      "rejected": "rejected",
+      "superseded": "superseded"
+    },
+    "changes": "Changes",
+    "backtest": "Backtest (rough hint only)",
+    "train": "Training",
+    "validation": "Validation",
+    "test": "Test",
+    "current": "current",
+    "proposed": "proposal",
+    "strategies": "Strategies and versions",
+    "active": "active",
+    "activate": "Activate this version",
+    "activateConfirm": "Activate version {version}? The previous version stays stored."
+  },
+  "report": {
+    "title": "30-day report",
+    "final": "Final report",
+    "interim": "Interim – the final report is created automatically after day 30.",
+    "download": "Download as Markdown"
+  },
+  "logs": {
+    "title": "Live logs",
+    "all": "All",
+    "level": {
+      "info": "Info",
+      "warning": "Warning",
+      "error": "Error",
+      "trade": "Trade",
+      "decision": "Decision"
+    },
+    "more": "Load older",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Dashboard language",
+    "keys": "Optional API keys",
+    "keysIntro": "Tulipa does not need a single API key. Optionally you can add a free key to get higher request limits.",
+    "coingecko": "CoinGecko demo API key",
+    "coingeckoHelp": "What for? More requests per minute for new pools and price data (GeckoTerminal). Where? Free account on coingecko.com → Developer Dashboard → create a demo key. No payment details needed.",
+    "keySet": "saved",
+    "keyRemove": "Remove key",
+    "password": "Change password",
+    "current": "Current password",
+    "new": "New password (at least 10 characters)",
+    "repeat": "Repeat new password",
+    "mismatch": "The new passwords do not match.",
+    "tooShort": "The new password must have at least 10 characters.",
+    "wrongCurrent": "The current password is wrong.",
+    "changed": "Password changed. Other devices were logged out.",
+    "about": "About",
+    "version": "Version",
+    "domain": "Domain",
+    "noDomain": "none (access via IP address)",
+    "retention": "Logs are deleted after {days} days, trades and reports never. A backup is made daily; the last {keep} are kept."
+  },
+  "help": {
+    "title": "Help & glossary",
+    "intro": "Short explanations of all technical terms. For problems, always start with: ./tulipa doctor",
+    "faq": "Frequently asked questions",
+    "q1": "Why are there no trades yet?",
+    "a1": "That is normal at the start. Most new memecoins fail the safety checks. Many signals are rejected because fees would eat the possible profit.",
+    "q2": "Is real money used here?",
+    "a2": "No. There is no live mode, no wallet and no blockchain transactions. Everything is simulated.",
+    "q3": "What do I do if something does not work?",
+    "a3": "Run ./tulipa doctor on the server. It checks everything and explains problems in plain language.",
+    "glossary": "Glossary"
+  },
+  "glossary": {
+    "paper_trading": [
+      "Paper trading",
+      "Trading with play money: buys and sells are only simulated, real money is never moved."
+    ],
+    "slippage": [
+      "Slippage",
+      "The difference between the expected price and the price at which a buy or sell is actually executed."
+    ],
+    "price_impact": [
+      "Price impact",
+      "How much your own buy or sell moves the price in the pool – the less liquidity, the bigger it is."
+    ],
+    "spread": [
+      "Spread",
+      "The gap between buy and sell price that you lose on every trade."
+    ],
+    "network_fee": [
+      "Network fee",
+      "The fee a blockchain charges for every transaction (often highest on Ethereum)."
+    ],
+    "priority_fee": [
+      "Priority fee",
+      "A surcharge on the network fee so a transaction is executed faster."
+    ],
+    "dex_fee": [
+      "DEX fee",
+      "The trading fee of the decentralised exchange, usually 0.25–1 % of the amount."
+    ],
+    "liquidity": [
+      "Liquidity",
+      "How much money is in the trading pool – more liquidity means more stable prices when buying and selling."
+    ],
+    "drawdown": [
+      "Drawdown",
+      "The largest drop of capital from a peak to the following low, in percent."
+    ],
+    "profit_factor": [
+      "Profit factor",
+      "Sum of all profits divided by sum of all losses – above 1 means profit overall."
+    ],
+    "win_rate": [
+      "Win rate",
+      "Share of trades that were closed with a profit."
+    ],
+    "stop_loss": [
+      "Stop-loss",
+      "A fixed price at which a position is sold automatically to limit the loss."
+    ],
+    "take_profit": [
+      "Take-profit",
+      "A price target at which a position is sold automatically with a profit."
+    ],
+    "time_stop": [
+      "Time stop",
+      "A position is closed after a fixed holding time, even if neither stop-loss nor target was reached."
+    ],
+    "reward_risk": [
+      "Reward:risk ratio",
+      "Possible profit compared to possible loss – Tulipa requires at least 2:1 after all costs."
+    ],
+    "honeypot": [
+      "Honeypot",
+      "A scam token you can buy but never sell again."
+    ],
+    "rug_pull": [
+      "Rug pull",
+      "The developers suddenly pull the liquidity – the token becomes practically worthless."
+    ],
+    "pump_and_dump": [
+      "Pump and dump",
+      "The price is pushed up artificially so insiders can sell expensively to latecomers."
+    ],
+    "mint_authority": [
+      "Mint authority",
+      "The right to create new tokens at any time – this can dilute the value (Solana)."
+    ],
+    "freeze_authority": [
+      "Freeze authority",
+      "The right to freeze tokens in other people's wallets (Solana)."
+    ],
+    "kill_switch": [
+      "Kill switch / emergency stop",
+      "A switch that immediately stops all new trades."
+    ],
+    "daily_limit": [
+      "Daily loss limit",
+      "If a day's loss reaches 1 % of the day's starting capital, no new trades are opened until midnight."
+    ],
+    "score": [
+      "Score",
+      "A rating from 0 to 100 combining momentum, buy pressure, volume, liquidity and volatility. A high score alone never triggers a trade."
+    ],
+    "backtest": [
+      "Backtest",
+      "A strategy is tried on old price data – only a rough hint, no guarantee."
+    ],
+    "mev": [
+      "MEV / sniper bots",
+      "Other bots that jump ahead of or reorder transactions to make a profit – in real trading this costs money, in paper trading it does not."
+    ],
+    "equity": [
+      "Capital",
+      "Free cash plus today's sale value of all open positions after estimated costs."
+    ],
+    "holder": [
+      "Holder",
+      "Wallets that own a token. A few large holders can easily crash the price."
+    ]
+  }
+}

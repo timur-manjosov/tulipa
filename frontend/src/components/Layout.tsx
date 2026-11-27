@@ -1,0 +1,122 @@
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router-dom";
+import { useI18n } from "../i18n";
+import { useAuth } from "../services/hooks";
+import { useLive } from "../services/live";
+import { Disclaimer, LanguageSwitch, Logo } from "./ui";
+
+const NAV = [
+  ["overview", "◎"],
+  ["goal", "◇"],
+  ["chains", "⛓"],
+  ["trading", "⇅"],
+  ["agents", "⚙"],
+  ["safety", "⛨"],
+  ["proposals", "✎"],
+  ["report", "▤"],
+  ["logs", "≡"],
+  ["settings", "⚒"],
+  ["help", "?"],
+] as const;
+
+export function Footer() {
+  const { t } = useI18n();
+  return (
+    <footer className="mt-10 space-y-3 border-t border-line pt-4 pb-6">
+      <Disclaimer compact />
+      <p className="text-center text-xs text-muted">
+        Y NOT AI TRADING · {t("app.poweredBy")}
+      </p>
+    </footer>
+  );
+}
+
+export function Layout() {
+  const { t } = useI18n();
+  const { logout } = useAuth();
+  const { connected } = useLive();
+  const [open, setOpen] = useState(false);
+
+  const links = (
+    <nav className="flex flex-col gap-1" aria-label="Navigation">
+      {NAV.map(([key, icon]) => (
+        <NavLink
+          key={key}
+          to={`/app/${key}`}
+          onClick={() => setOpen(false)}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              isActive ? "bg-accent/15 text-text" : "text-muted hover:bg-surface2 hover:text-text"
+            }`
+          }
+        >
+          <span className="w-5 text-center text-accent" aria-hidden="true">
+            {icon}
+          </span>
+          {t(`nav.${key}`)}
+        </NavLink>
+      ))}
+    </nav>
+  );
+
+  const liveBadge = (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+      <span className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-amber animate-pulse"}`} aria-hidden="true" />
+      {connected ? t("app.live") : t("app.offline")}
+    </span>
+  );
+
+  return (
+    <div className="bg-grid min-h-dvh">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
+        <Logo size={30} />
+        <div className="flex items-center gap-3">
+          {liveBadge}
+          <button
+            type="button"
+            className="rounded-xl border border-line px-3 py-2 text-sm"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+          >
+            {t("app.menu")}
+          </button>
+        </div>
+      </header>
+      {open && (
+        <div className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-line bg-surface p-3 lg:hidden">
+          {links}
+          <div className="mt-3 flex items-center justify-between px-3">
+            <LanguageSwitch />
+            <button className="text-sm text-muted hover:text-text" onClick={() => void logout()}>
+              {t("app.logout")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto flex max-w-[1500px]">
+        <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line p-4 lg:flex">
+          <div>
+            <Logo size={34} />
+            <div className="mt-1 text-[11px] tracking-[0.2em] text-muted">AI TRADING</div>
+          </div>
+          <div className="flex-1 overflow-y-auto">{links}</div>
+          <div className="space-y-3">
+            {liveBadge}
+            <div className="flex items-center justify-between">
+              <LanguageSwitch />
+              <button className="text-sm text-muted hover:text-text" onClick={() => void logout()}>
+                {t("app.logout")}
+              </button>
+            </div>
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <Outlet />
+          <Footer />
+        </main>
+      </div>
+    </div>
+  );
+}

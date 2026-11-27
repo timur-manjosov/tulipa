@@ -1,0 +1,424 @@
+{
+  "app": {
+    "title": "Y NOT AI TRADING",
+    "poweredBy": "powered by Tulipa",
+    "disclaimer": "Nur Paper-Trading mit virtuellem Geld – keine Finanzberatung. Paper-Ergebnisse sind optimistischer als echter Handel (Sniper-Bots, MEV, Latenz) und beweisen nicht, dass es mit echtem Geld funktioniert.",
+    "loading": "Lädt …",
+    "empty": "Noch keine Daten – der Bot sammelt gerade Informationen",
+    "dash": "–",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "live": "Live verbunden",
+    "offline": "Verbindung wird wiederhergestellt …",
+    "language": "Sprache",
+    "logout": "Abmelden",
+    "menu": "Menü",
+    "loadError": "Daten konnten nicht geladen werden.",
+    "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an."
+  },
+  "nav": {
+    "overview": "Übersicht",
+    "goal": "Ziel",
+    "chains": "Chains",
+    "trading": "Trading",
+    "agents": "Agenten",
+    "safety": "Sicherheit",
+    "proposals": "Vorschläge",
+    "report": "Bericht",
+    "logs": "Live-Logs",
+    "settings": "Einstellungen",
+    "help": "Hilfe & Glossar"
+  },
+  "start": {
+    "tagline": "Ein Bot, der Memecoins auf Solana, Ethereum und Base beobachtet und mit Spielgeld handelt.",
+    "description": "Sechs regelbasierte Agenten suchen neue Token, prüfen sie auf Betrugsmuster, bewerten sie und simulieren Käufe und Verkäufe mit realistischen Gebühren. Es wird nie echtes Geld bewegt.",
+    "badgePaper": "Paper-Modus",
+    "badgeVirtual": "100 € virtuell",
+    "badgeTest": "30 Tage Testphase",
+    "open": "Dashboard öffnen",
+    "noPassword": "Es wurde noch kein Passwort festgelegt. Führe auf dem Server ./tulipa password aus."
+  },
+  "login": {
+    "title": "Anmelden",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "wrong": "Das Passwort ist falsch.",
+    "locked": "Zu viele Versuche. Bitte warte 15 Minuten.",
+    "forgot": "Passwort vergessen? Auf dem Server ./tulipa password ausführen.",
+    "httpWarning": "Du nutzt eine unverschlüsselte Verbindung (http). Mit einer eigenen Domain und HTTPS ist das Dashboard sicherer – siehe README."
+  },
+  "status": {
+    "title": "Systemstatus",
+    "green": "Grün",
+    "yellow": "Gelb",
+    "red": "Rot"
+  },
+  "overview": {
+    "title": "Übersicht",
+    "startCapital": "Startkapital",
+    "equity": "Aktuelles Kapital",
+    "totalPnl": "Gesamt-P&L",
+    "dayPnl": "Heute",
+    "netProfit": "Nettoprofit",
+    "netProfitHint": "nach allen Gebühren und Slippage",
+    "winRate": "Win Rate",
+    "profitFactor": "Profit Factor",
+    "maxDrawdown": "Max. Drawdown",
+    "trades": "Abgeschlossene Trades",
+    "openPositions": "Offene Positionen",
+    "equityCurve": "Kapitalkurve",
+    "testPhase": "30-Tage-Testphase",
+    "day": "Tag {day} von {total}",
+    "finished": "Testphase abgeschlossen – der Bot läuft im Paper-Modus weiter.",
+    "fees": "Gebühren gesamt",
+    "slippage": "Slippage-Kosten",
+    "avgWin": "Ø Gewinn",
+    "avgLoss": "Ø Verlust",
+    "avgHold": "Ø Haltedauer",
+    "minutes": "{n} Min.",
+    "firstHours": "In den ersten Stunden ist es normal, dass noch keine Trades stattfinden: Die meisten neuen Token fallen durch die Sicherheitsprüfung, und viele Signale scheitern an den Kosten."
+  },
+  "goal": {
+    "title": "Ziel: 1.000 € netto pro Monat",
+    "intro": "Diese Seite rechnet nüchtern nach. Sie macht keine Prognosen.",
+    "target": "Monatsziel",
+    "simulated": "Simulierter Nettogewinn (gesamt)",
+    "gap": "Abstand zum Ziel (pro Monat)",
+    "required": "Nötige Monatsrendite beim aktuellen Kapital",
+    "requiredText": "Bei {capital} Kapital wären {pct} pro Monat nötig, um 1.000 € netto zu verdienen. Das ist mit diesem Kapital realistisch nicht erreichbar.",
+    "actual": "Tatsächliche Monatsrendite (hochgerechnet)",
+    "insufficient": "Zu wenig Daten",
+    "insufficientText": "Für eine Aussage braucht es mindestens {trades} abgeschlossene Trades und {days} Tage. Bisher: {haveTrades} Trades, {haveDays} Tage.",
+    "tableTitle": "Kapitalbedarf",
+    "monthlyReturn": "Monatsrendite",
+    "capitalNeeded": "Nötiges Kapital",
+    "costs": "Wirkung von Gebühren und Verlusten",
+    "gross": "Ergebnis vor Kosten",
+    "costsTotal": "Gebühren + Slippage",
+    "lossesTotal": "Summe aller Verluste",
+    "verdict": {
+      "insufficient_data": "Zu wenig Daten für eine Einschätzung.",
+      "negative": "Die Paper-Ergebnisse sind negativ – das Ziel ist so nicht erreichbar.",
+      "far": "Die Paper-Ergebnisse liegen weit (mehr als Faktor 10) unter dem Ziel.",
+      "below": "Die Paper-Ergebnisse liegen unter dem Ziel.",
+      "reached_on_paper": "Auf dem Papier erreicht – das beweist nicht, dass es mit echtem Geld klappt."
+    }
+  },
+  "chains": {
+    "title": "Chain-Vergleich",
+    "intro": "Alle Zahlen stammen aus den echten Beobachtungen und Paper-Trades der letzten 24 Stunden bzw. seit dem Start.",
+    "found": "Neue Token (24 h)",
+    "accepted": "Sicherheitsprüfung bestanden (24 h)",
+    "rejected": "Abgelehnt (24 h)",
+    "interesting": "Interessante Bewegungen (Score ≥ 60)",
+    "liquidity": "Median-Liquidität beobachteter Token",
+    "fee": "Netzwerkgebühr pro Swap",
+    "costRejected": "Wegen Kosten abgelehnt (24 h)",
+    "trades": "Trades",
+    "pnl": "Netto-P&L",
+    "avgCost": "Ø Kosten pro Trade",
+    "best": "Beste Strategie",
+    "most": "Meiste Bewegung",
+    "cheapest": "Niedrigste Kosten",
+    "deepest": "Meiste Liquidität"
+  },
+  "trading": {
+    "title": "Trading",
+    "open": "Offene Positionen",
+    "closed": "Geschlossene Positionen",
+    "chain": "Chain",
+    "token": "Token",
+    "entry": "Einstieg",
+    "current": "Aktueller Preis",
+    "exit": "Ausstieg",
+    "stopLoss": "Stop-Loss",
+    "takeProfit": "Take-Profit",
+    "size": "Größe",
+    "pnl": "P&L",
+    "strategy": "Strategie",
+    "reason": "Grund",
+    "opened": "Eröffnet",
+    "closedAt": "Geschlossen",
+    "dexscreener": "DexScreener",
+    "closeNow": "Jetzt schließen",
+    "closeConfirm": "Diese Paper-Position jetzt zum aktuellen Preis (mit simulierten Kosten) schließen?",
+    "noOpen": "Keine offenen Positionen.",
+    "exitReason": {
+      "stop_loss": "Stop-Loss",
+      "take_profit": "Kursziel",
+      "time_stop": "Zeitstopp",
+      "daily_limit": "Tageslimit",
+      "manual": "Manuell"
+    }
+  },
+  "agents": {
+    "title": "Agenten",
+    "intro": "Die sechs Agenten sind feste, nachvollziehbare Regeln – keine KI-Sprachmodelle. Nichts davon kostet Geld.",
+    "processed": "Verarbeitet",
+    "updated": "Aktualisiert",
+    "tokens": "Erkannte Token",
+    "decisions": "Letzte Entscheidungen",
+    "found": "Erkannt",
+    "watching": "Beobachtet",
+    "rejectedCount": "Abgelehnt",
+    "status": {
+      "idle": "bereit",
+      "working": "arbeitet",
+      "waiting": "wartet",
+      "error": "Fehler",
+      "stopped": "gestoppt"
+    },
+    "tokenStatus": {
+      "new": "neu",
+      "watch": "beobachtet",
+      "rejected": "abgelehnt",
+      "retry": "später erneut",
+      "expired": "abgelaufen",
+      "traded": "gehandelt"
+    },
+    "desc": {
+      "SCOUT": "Findet neue Memecoins auf allen drei Chains.",
+      "FILTER": "Prüft Sicherheit und schließt riskante Token aus.",
+      "ANALYST": "Bewertet Token mit einem Score von 0 bis 100.",
+      "EXECUTOR": "Führt nur virtuelle Trades mit realistischen Kosten aus.",
+      "RISK": "Prüft jeden Trade. Kann nicht umgangen werden.",
+      "LOGGER": "Speichert alles und streamt es live."
+    }
+  },
+  "safety": {
+    "title": "Sicherheit",
+    "dailyLoss": "Tagesverlust",
+    "dailyLimit": "Tagesgrenze",
+    "remaining": "Verbleibendes Tagesbudget",
+    "limitNote": "Die 1 % sind eine Stopp-Schwelle, keine Garantie: Durch Slippage und Kurslücken kann der tatsächliche Verlust etwas größer sein. Die Sperre hebt sich um Mitternacht (Berliner Zeit) automatisch auf.",
+    "rules": "Feste Regeln",
+    "ruleRisk": "Max. geplanter Verlust pro Trade: {pct} % des Kapitals",
+    "rulePosition": "Max. Positionsgröße: {pct} % des Kapitals",
+    "ruleRR": "Mindestens 2:1 Chance-Risiko nach allen Kosten",
+    "ruleStop": "Pflicht-Stop-Loss, kein Nachkaufen von Verlierern",
+    "killSwitch": "Not-Aus",
+    "killOn": "Not-Aus ist AKTIV – es werden keine neuen Trades eröffnet.",
+    "killOff": "Not-Aus ist aus.",
+    "activate": "NOT-AUS",
+    "activateConfirm": "Not-Aus einschalten? Es werden sofort keine neuen Trades mehr eröffnet. Offene Positionen werden weiter überwacht.",
+    "release": "Not-Aus aufheben",
+    "releaseConfirm": "Not-Aus wirklich aufheben? Der Bot darf danach wieder neue Paper-Trades eröffnen.",
+    "dailyActive": "Tageslimit aktiv bis Mitternacht (Berliner Zeit).",
+    "halt": "Automatischer Sicherheitsstopp",
+    "releaseHalt": "Sicherheitsstopp aufheben",
+    "releaseHaltConfirm": "Sicherheitsstopp aufheben? Vorher sollte ./tulipa doctor ausgeführt werden.",
+    "dataPause": "Datenausfall – neue Trades pausiert (hebt sich automatisch auf).",
+    "warnings": "Aktuelle Warnungen und Fehler",
+    "noWarnings": "Keine aktuellen Warnungen.",
+    "sources": "Datenquellen",
+    "sourceOk": "erreichbar",
+    "sourceDown": "gestört",
+    "events": "Kill-Switch-Ereignisse"
+  },
+  "error": {
+    "what": "Was ist passiert?",
+    "serious": "Ist das schlimm?",
+    "action": "Was kann ich tun?",
+    "details": "Technische Details",
+    "since": "seit"
+  },
+  "proposals": {
+    "title": "Vorschläge",
+    "intro": "Der Bot ändert seine Strategie nie selbst. Neue Parameter sind nur Vorschläge – erst nach deiner Freigabe wird eine neue Version aktiv. Jede Version bleibt gespeichert und kann zurückgesetzt werden.",
+    "run": "Jetzt neue Vorschläge berechnen",
+    "running": "Berechnung läuft …",
+    "lastRun": "Letzte Berechnung",
+    "none": "Noch keine Vorschläge. Sie entstehen, wenn genug historische Kursdaten vorliegen und andere Parameter im Backtest klar besser wären.",
+    "approve": "Freigeben",
+    "reject": "Ablehnen",
+    "approveConfirm": "Diesen Vorschlag freigeben? Es wird eine neue Strategie-Version erstellt und sofort aktiviert.",
+    "rejectConfirm": "Diesen Vorschlag ablehnen?",
+    "statusLabel": {
+      "pending": "offen",
+      "approved": "freigegeben",
+      "rejected": "abgelehnt",
+      "superseded": "ersetzt"
+    },
+    "changes": "Änderungen",
+    "backtest": "Backtest (nur grober Hinweis)",
+    "train": "Training",
+    "validation": "Validierung",
+    "test": "Test",
+    "current": "aktuell",
+    "proposed": "Vorschlag",
+    "strategies": "Strategien und Versionen",
+    "active": "aktiv",
+    "activate": "Diese Version aktivieren",
+    "activateConfirm": "Version {version} aktivieren? Die bisherige Version bleibt gespeichert."
+  },
+  "report": {
+    "title": "30-Tage-Bericht",
+    "final": "Abschlussbericht",
+    "interim": "Zwischenstand – der endgültige Bericht wird nach Tag 30 automatisch erstellt.",
+    "download": "Als Markdown herunterladen"
+  },
+  "logs": {
+    "title": "Live-Logs",
+    "all": "Alle",
+    "level": {
+      "info": "Info",
+      "warning": "Warnung",
+      "error": "Fehler",
+      "trade": "Trade",
+      "decision": "Entscheidung"
+    },
+    "more": "Ältere laden",
+    "paused": "Pausiert",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache des Dashboards",
+    "keys": "Optionale API-Keys",
+    "keysIntro": "Tulipa braucht keinen einzigen API-Key. Optional kannst du einen kostenlosen Key eintragen, um höhere Abfrage-Limits zu bekommen.",
+    "coingecko": "CoinGecko Demo API Key",
+    "coingeckoHelp": "Wozu? Mehr Abfragen pro Minute für neue Pools und Kursdaten (GeckoTerminal). Wo? Kostenloses Konto auf coingecko.com → Developer Dashboard → Demo-Key erstellen. Keine Zahlungsdaten nötig.",
+    "keySet": "gespeichert",
+    "keyRemove": "Key entfernen",
+    "password": "Passwort ändern",
+    "current": "Aktuelles Passwort",
+    "new": "Neues Passwort (mindestens 10 Zeichen)",
+    "repeat": "Neues Passwort wiederholen",
+    "mismatch": "Die neuen Passwörter stimmen nicht überein.",
+    "tooShort": "Das neue Passwort muss mindestens 10 Zeichen haben.",
+    "wrongCurrent": "Das aktuelle Passwort ist falsch.",
+    "changed": "Passwort geändert. Andere Geräte wurden abgemeldet.",
+    "about": "Über",
+    "version": "Version",
+    "domain": "Domain",
+    "noDomain": "keine (Zugriff über IP-Adresse)",
+    "retention": "Logs werden nach {days} Tagen gelöscht, Trades und Berichte nie. Täglich wird eine Sicherung erstellt, die letzten {keep} bleiben erhalten."
+  },
+  "help": {
+    "title": "Hilfe & Glossar",
+    "intro": "Kurze Erklärungen zu allen Fachbegriffen. Bei Problemen hilft zuerst immer: ./tulipa doctor",
+    "faq": "Häufige Fragen",
+    "q1": "Warum gibt es noch keine Trades?",
+    "a1": "Das ist am Anfang normal. Die meisten neuen Memecoins fallen durch die Sicherheitsprüfung. Viele Signale werden abgelehnt, weil Gebühren den möglichen Gewinn auffressen würden.",
+    "q2": "Wird hier echtes Geld eingesetzt?",
+    "a2": "Nein. Es gibt keinen Live-Modus, keine Wallet und keine Blockchain-Transaktionen. Alles ist simuliert.",
+    "q3": "Was mache ich, wenn etwas nicht funktioniert?",
+    "a3": "Auf dem Server ./tulipa doctor ausführen. Der Befehl prüft alles und erklärt Probleme in Klartext.",
+    "glossary": "Glossar"
+  },
+  "glossary": {
+    "paper_trading": [
+      "Paper-Trading",
+      "Handeln mit Spielgeld: Kauf und Verkauf werden nur simuliert, echtes Geld wird nie bewegt."
+    ],
+    "slippage": [
+      "Slippage",
+      "Der Unterschied zwischen dem erwarteten Preis und dem Preis, zu dem ein Kauf oder Verkauf tatsächlich ausgeführt wird."
+    ],
+    "price_impact": [
+      "Price Impact",
+      "Wie stark der eigene Kauf oder Verkauf den Preis im Pool verschiebt – je weniger Liquidität, desto größer."
+    ],
+    "spread": [
+      "Spread",
+      "Die Lücke zwischen Kauf- und Verkaufspreis, die man bei jedem Trade verliert."
+    ],
+    "network_fee": [
+      "Netzwerkgebühr",
+      "Die Gebühr, die eine Blockchain für jede Transaktion verlangt (auf Ethereum oft am höchsten)."
+    ],
+    "priority_fee": [
+      "Priority Fee",
+      "Ein Aufpreis auf die Netzwerkgebühr, damit eine Transaktion schneller ausgeführt wird."
+    ],
+    "dex_fee": [
+      "DEX-Gebühr",
+      "Die Handelsgebühr der dezentralen Börse, meist 0,25–1 % des Betrags."
+    ],
+    "liquidity": [
+      "Liquidität",
+      "Wie viel Geld im Handels-Pool liegt – mehr Liquidität bedeutet stabilere Preise beim Kaufen und Verkaufen."
+    ],
+    "drawdown": [
+      "Drawdown",
+      "Der größte Rückgang des Kapitals von einem Höchststand bis zum folgenden Tiefpunkt, in Prozent."
+    ],
+    "profit_factor": [
+      "Profit Factor",
+      "Summe aller Gewinne geteilt durch Summe aller Verluste – über 1 bedeutet: unterm Strich Gewinn."
+    ],
+    "win_rate": [
+      "Win Rate",
+      "Anteil der Trades, die mit Gewinn geschlossen wurden."
+    ],
+    "stop_loss": [
+      "Stop-Loss",
+      "Ein fester Preis, bei dem eine Position automatisch verkauft wird, um den Verlust zu begrenzen."
+    ],
+    "take_profit": [
+      "Take-Profit",
+      "Ein Kursziel, bei dem eine Position automatisch mit Gewinn verkauft wird."
+    ],
+    "time_stop": [
+      "Zeitstopp",
+      "Eine Position wird nach einer festen Haltedauer geschlossen, auch wenn weder Stop-Loss noch Kursziel erreicht wurden."
+    ],
+    "reward_risk": [
+      "Chance-Risiko-Verhältnis",
+      "Möglicher Gewinn im Verhältnis zum möglichen Verlust – Tulipa verlangt mindestens 2:1 nach allen Kosten."
+    ],
+    "honeypot": [
+      "Honeypot",
+      "Ein Betrugs-Token, den man kaufen, aber nicht wieder verkaufen kann."
+    ],
+    "rug_pull": [
+      "Rug Pull",
+      "Die Entwickler ziehen plötzlich die Liquidität ab – der Token wird praktisch wertlos."
+    ],
+    "pump_and_dump": [
+      "Pump-and-Dump",
+      "Der Preis wird künstlich hochgetrieben, damit Insider teuer an Nachzügler verkaufen können."
+    ],
+    "mint_authority": [
+      "Mint-Authority",
+      "Das Recht, jederzeit neue Token zu erzeugen – damit kann der Wert verwässert werden (Solana)."
+    ],
+    "freeze_authority": [
+      "Freeze-Authority",
+      "Das Recht, Token in fremden Wallets einzufrieren (Solana)."
+    ],
+    "kill_switch": [
+      "Kill-Switch / Not-Aus",
+      "Ein Schalter, der sofort alle neuen Trades stoppt."
+    ],
+    "daily_limit": [
+      "Tagesverlustgrenze",
+      "Erreicht der Verlust eines Tages 1 % des Tagesstartkapitals, werden bis Mitternacht keine neuen Trades eröffnet."
+    ],
+    "score": [
+      "Score",
+      "Eine Bewertung von 0 bis 100, die Momentum, Kaufdruck, Volumen, Liquidität und Volatilität zusammenfasst. Ein hoher Score allein löst nie einen Trade aus."
+    ],
+    "backtest": [
+      "Backtest",
+      "Eine Strategie wird an alten Kursdaten ausprobiert – nur ein grober Hinweis, keine Garantie."
+    ],
+    "mev": [
+      "MEV / Sniper-Bots",
+      "Andere Bots, die Transaktionen vorziehen oder umsortieren, um Gewinn zu machen – im echten Handel kostet das Geld, im Paper-Trading nicht."
+    ],
+    "equity": [
+      "Kapital",
+      "Freies Geld plus der heutige Verkaufswert aller offenen Positionen nach geschätzten Kosten."
+    ],
+    "holder": [
+      "Holder",
+      "Wallets, die einen Token besitzen. Wenige große Holder können den Preis leicht abstürzen lassen."
+    ]
+  }
+}
