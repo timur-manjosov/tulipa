@@ -250,3 +250,11 @@ haben; dort wartet das Lesen auf das Lock. Schreibzugriffe bleiben auf der einen
 den simulierten Markt aus `bench/world.py` ersetzt (keine Anfrage verlässt den Rechner). Alle
 Bildschirmfotos in `docs/screenshots/` stammen daraus (Playwright) und tragen sichtbar das Etikett
 „Simulierte Marktdaten – Demo“. Nicht im Docker-Image.
+
+## D31 – Bekannter Zielkonflikt: Schutzschalter verzögert die Entwarnung (v1.1.0)
+Die Endmessung (`PERFORMANCE.md`, Abschnitt v1.1.0) zeigt: Nach einem 20-minütigen Netzausfall
+bleibt die Ampel ~4 min länger gelb als in v1.0.0 (simuliert 24,6 statt 20,3 min), weil der
+Schutzschalter aus D16 seine Pause bis 300 s verlängert, bevor er wieder probiert. Bewusst so
+belassen: Während eines Ausfalls schont das die kostenlosen Anbieter, die Warnung kommt viel früher
+(6 s statt 36 s), und eine zu kurze Pause würde bei langen Ausfällen unnötig Anfragen verbrauchen.
+Möglicher späterer Schritt: kürzere Höchstpause (z. B. 120 s) – erst nach erneuter Simulation.

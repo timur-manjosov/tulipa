@@ -84,8 +84,111 @@ höchstens 4 Sicherheitsprüfungen.)
 
 (Vite selbst meldet 225,8 kB gzip; `bench.frontend` nutzt gzip-Stufe 9.)
 
+## v1.1.0 – Ergebnis / result
+
+Gleiche Werkzeuge, gleiche Welt, gleiche Seeds wie die Baseline (Code-Stand des Branches nach
+Paket F, Lauf vom 2026-12-09).
+
+Summary (EN), same tools, world and seeds as the baseline – **simulated** unless marked measured:
+security checks per hour under load 2 → 346, normal 89.5 → 111 (supply-limited: every eligible
+token is checked, median wait 1.1 min instead of 8.8, no starved tokens); first watch 2.5 → 0.5 min;
+a 2-minute FX outage no longer turns the light yellow (30 → 0 min); outages are detected faster
+(242 → 96 s, 36 → 6 s), but after a 20-minute network outage the light stays yellow ~4 min longer
+than in v1.0.0 because of the circuit-breaker back-off (≤ 300 s). No HTTP 429, peaks below every
+provider limit. Measured: `watch_cycle` ~45 % faster; first-load JavaScript 222.8 → 103.1 kB gzip
+(the 35 % target was missed), fonts 152.7 → 44.9 kB.
+
+### Pipeline (simuliert, Median aus 3 Seeds, je 2 h)
+
+| Szenario | Prüfungen/h v1.0.0 → **v1.1.0** | erste Beobachtung (min) – über neue Pools | Wartezeit bereit→geprüft Median / P95 (min) | verhungert (> 20 min) | Reaktion Ausfall → Quelle „ungesund“ (s) v1.0.0 → v1.1.0 | Ampel gelb (min) v1.0.0 → **v1.1.0** |
+|---|---|---|---|---|---|---|
+| normal | 89,5 → **111,0** | 0,5 – 5,0 | 1,1 / 11,3 | 0 von 199 | – | 0 → **0** |
+| busy | 2,0 → **346,0** | 0,4 – 9,5 | 1,2 / 11,9 | 0 von 581 | – | 0 → **0** |
+| source_down | 73,0 → **119,5** | 0,5 – 5,0 | 1,1 / 11,6 | 0 von 202 | 242 → **96** | 26,2 → **27,9** |
+| rate_limited | 85,0 → **108,5** | 0,5 – 5,0 | 1,1 / 11,4 | 0 von 185 | – (erste Meldung nach 16 s; 429 gilt nicht als Ausfall) | 0 → **0** |
+| network_down | 73,5 → **104,0** | 0,5 – 5,0 | 1,2 / 21,9 | 18 von 177 | 36 → **6** | 20,3 → **24,6** |
+| fx_blip | 89,0 → **113,0** | 0,5 – 5,0 | 1,1 / 11,0 | 0 von 195 | – | **30,0 → 0** |
+
+Einordnung / reading the numbers:
+
+* **busy (Last):** 2 → 346 Prüfungen/h (×173). Das ist der Fall, für den die faire Warteschlange
+  gebaut wurde (Befund 4a). Ziel „≥ 2,5× unter Last“: erreicht (simuliert).
+* **normal:** +24 % (89,5 → 111). Hier ist nicht die Pipeline der Engpass, sondern das
+  **Angebot**: In dieser Welt werden in 2 h nur ~184–199 prüfbare Token geeignet; v1.1.0 prüft alle
+  davon (entdeckt/geeignet 184/184) mit 1,1 min Median-Wartezeit statt 8,8 min, und kein Token
+  verhungert mehr (vorher 17 %). Eine 2,5-fache Steigerung ist hier nicht möglich, ohne Token
+  doppelt zu prüfen – deshalb wird sie für `normal` **nicht** behauptet.
+* **erste Beobachtung:** 2,5 → 0,5 min; über neue Pools 16,7 → 5,0 min.
+* **fx_blip:** 30 → 0 gelbe Minuten. Ein kurzer Ausfall des Wechselkursdienstes färbt die Ampel
+  nicht mehr; der zuletzt bekannte Kurs bleibt gespeichert, die EZB ist Ersatzquelle.
+* **source_down / network_down:** Warnung früher (96 s statt 242 s bzw. 6 s statt 36 s). Die
+  Suche steht nicht mehr still (größte Lücke der Such-Schleife 16 s statt 374 s).
+  **Zielkonflikt (ehrlich):** Nach Ende eines 20-minütigen Netzausfalls ist die Ampel ~4 min
+  *länger* gelb als in v1.0.0 (24,6 statt 20,3 min). Ursache: Der Circuit-Breaker verdoppelt seine
+  Pause bis höchstens 300 s (±20 %), bevor er wieder probiert – das schont die Anbieter während
+  eines Ausfalls, verzögert aber die Entwarnung um bis zu einen Breaker-Takt. Bei `source_down`
+  (30 min Ausfall) gilt dasselbe: 5 min Ruhefrist (nur „info“), dann gelb, plus Nachlauf → 27,9 min. Kandidat für
+  eine spätere Feinjustierung (kürzere Höchstpause), in v1.1.0 bewusst nicht geändert.
+* **network_down:** 18 von 177 Token warten über 20 min – während 20 min ohne Internet kann
+  niemand prüfen; v1.0.0: 50 von 163.
+
+**Nutzung gegen Limits (normal, Median-Lauf) / usage vs. limits:**
+
+| Quelle | Ø pro min | Spitze pro min | Anbieter-Limit | HTTP 429 |
+|---|---|---|---|---|
+| GeckoTerminal | 3,0 | 4 | 5 | 0 |
+| DexScreener (Paare) | 27,7 | 40 | 300 | 0 |
+| DexScreener (Profile) | 1,0 | 1 | 60 | 0 |
+| GoPlus | 1,9 | 10 | 30 | 0 |
+| RugCheck | 0,7 | 10 | 60 | 0 |
+| Honeypot.is | 1,2 | 5 | 60 | 0 |
+| Öffentlicher RPC | 1,9 | 3 | 60 | 0 |
+
+Unter Last (`busy`) liegt die höchste Spitze bei GoPlus 10/min und DexScreener 48/min – unter
+allen Limits, kein 429. Die einzigen 429 (30 Stück) stammen aus `rate_limited`, wo die Mock-API sie
+absichtlich ab 2/min schickt. Die eigenen Limits in `core/http.py` sind unverändert und bleiben
+unter den in `docs/DATA_SOURCES.md` dokumentierten Grenzen.
+
+**Größte Lücke je Schleife (s, normal):** Suche 16 · Prüfung 64 · Beobachtung 62 · Positionen 16 ·
+Gesundheit 4. (v1.0.0 hatte eine gemeinsame Schleife für Suche und Prüfung; Lücke bis 374 s.)
+Dieselben Grenzen sichert `backend/tests/test_regression.py` dauerhaft ab (0,5 h, Seed 1).
+
+### In-Process (gemessen, echte Zeit, Median aus 5 Läufen, Sandbox-CPU, 2 Läufe)
+
+| N beobachtete Token | `watch_cycle` (ms) v1.0.0 → v1.1.0 | ms/Token | FILTER-Durchlauf (ms) v1.0.0 → v1.1.0 |
+|---|---|---|---|
+| 20 | 15 → 10–12 | 0,5–0,6 | 8 → 12–13 |
+| 60 | 46 → 23–31 | 0,4–0,5 | 15 → 11–13 |
+| 180 | 137 → 73–75 | 0,4 | 14 → 15–16 |
+| 360 | 251 → 140–149 | 0,4 | 16 → 22–23 |
+
+`watch_cycle` ist etwa **45 % schneller** (gebündelte Schreibzugriffe und neue Indizes, D20). Ein FILTER-Durchlauf ist etwas
+teurer, weil er nicht mehr bei 4 Sicherheitsprüfungen abbricht, sondern die faire Warteschlange
+abarbeitet – gegenüber den Netz-Wartezeiten (Sekunden) vernachlässigbar.
+
+### Frontend (gemessen, `python -m bench.frontend`, gzip Stufe 9)
+
+| | v1.0.0 | v1.1.0 |
+|---|---|---|
+| Initial-JS | 762,3 kB (222,8 kB gzip), ein Block | 318,7 kB (**103,1 kB gzip**) |
+| Initial-CSS | 34,8 kB (6,7 kB gzip) | 37,7 kB (7,1 kB gzip) |
+| Schriftdateien | 12 (woff + woff2, inkl. latin-ext), 152,7 kB | 3 (latin woff2), **44,9 kB**, vorgeladen |
+| Alle JS | 762,3 kB (222,8 kB gzip) | 794,7 kB (240,5 kB gzip) in 20 Dateien |
+
+Erster Aufruf: −54 % JavaScript, −71 % Schriften. Die Diagramm-Bibliothek (117 kB gzip) lädt erst,
+wenn eine Kurve zu zeichnen ist. Das Prompt-Ziel „≤ 35 % des alten Initial-JS“ (≈ 79 kB) ist
+**verfehlt**: React + Router allein sind 81,6 kB gzip (siehe D27).
+
+Playwright gegen `python -m bench.demo` (gemessen, Chromium, lokal): 9 API-Aufrufe beim Laden des
+Cockpits, keine doppelten, **keine Anfrage an fremde Server**.
+
 ## Nicht geprüft / not checked
 
-* Echter Durchsatz gegen die Live-APIs (Sandbox ohne Zugang).
+* Echter Durchsatz gegen die Live-APIs (Sandbox ohne Zugang). Alle Pipeline-Zahlen oben sind
+  **simuliert**.
 * Verhalten der echten Anbieter bei Last (Limits sind aus der Doku übernommen, siehe
   `docs/DATA_SOURCES.md`).
+* Ein echter Server (VPS) mit Domain und Caddy/HTTPS in v1.1.0; WSL2; macOS; ARM64.
+* Ziehen des fertigen Images von GHCR (das Paket existiert erst nach dem ersten Release; getestet
+  wurde der Rückfall „lokal bauen“).
+* Ladezeiten über echte Mobilfunk-/DSL-Verbindungen (nur Größen gemessen).

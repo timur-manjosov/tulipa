@@ -533,7 +533,7 @@ TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # real app + simulated mar
 ```
 
 `tests/test_regression.py` runs the pipeline simulation with a fixed seed in virtual time and checks
-fixed thresholds (≥ 2.5× checks/h compared with v1.0.0, limits, no loop stalls).
+fixed thresholds (scenario “busy”: ≥ 2.5× checks/h compared with v1.0.0, limits, no loop stalls).
 `tests/test_migration_v1.py` migrates a real v1.0.0 database and starts the app on it.
 Screenshots are made with `bench.demo` and carry the label "simulated market data".
 

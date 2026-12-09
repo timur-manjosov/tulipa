@@ -537,7 +537,7 @@ TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # echte App + simulierter 
 ```
 
 `tests/test_regression.py` führt die Pipeline-Simulation mit festem Seed in virtueller Zeit aus und
-prüft feste Schwellen (≥ 2,5× Prüfungen/h gegenüber v1.0.0, Limits, keine Schleifen-Stillstände).
+prüft feste Schwellen (Szenario „busy“: ≥ 2,5× Prüfungen/h gegenüber v1.0.0, Limits, keine Schleifen-Stillstände).
 `tests/test_migration_v1.py` migriert eine echte v1.0.0-Datenbank und startet die App darauf.
 Bildschirmfotos entstehen mit `bench.demo` und tragen das Etikett „Simulierte Marktdaten“.
 
