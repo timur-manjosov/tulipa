@@ -213,3 +213,40 @@ Neustart und erneute Prüfung. Die Datenbank wird beim Zurückrollen nicht autom
 expliziten Spaltenlisten – nach Code-Durchsicht kompatibel, nicht als Test mit v1.0.0 ausgeführt); die Sicherung von vor dem
 Update wird angezeigt. Im Test (lokaler Modus, absichtlich kaputte Version 1.1.1) lief nach
 ca. 105 s inklusive Build wieder die vorherige Version.
+
+## D27 – Dashboard: Seiten als eigene Chunks, Diagramme nur bei Bedarf (v1.1.0)
+Jede Dashboard-Seite wird per `React.lazy` nachgeladen; Rolldown-`codeSplitting` legt das
+Framework (React, React DOM, Router) in einen eigenen, lange cachebaren Chunk `react` und alles
+Übrige aus `node_modules` – das ist recharts mit d3/redux-Helfern – in `charts`.
+`LazyEquityChart` lädt `charts` erst, wenn es mindestens zwei Kurvenpunkte gibt; eine frische
+Installation lädt die Diagramm-Bibliothek nie. Gemessen (`python -m bench.frontend`): erster
+Seitenaufruf 103,1 kB JS gzip statt 226 kB. Das Ziel „≤ 35 %“ (≈ 79 kB) wird **nicht** erreicht:
+allein der Framework-Chunk ist 81,6 kB gzip (aus Source-Map gemessen); weniger ginge nur mit
+einem anderen Framework, was ausgeschlossen ist. `manualChunks` (Rollup-Kompatibilität) wurde
+verworfen, weil es React als Abhängigkeit von recharts in `charts` zog (gemessen: 219 kB initial).
+Keine neue Abhängigkeit.
+
+## D28 – Schrift, Barrierefreiheit, ehrliches „Live“ (v1.1.0)
+Sora nur noch als latin-woff2 in 400/600/700 (je ~15 kB, vorab geladen per `<link rel=preload>`
+aus einem kleinen Vite-Plugin), statt aller Untermengen in woff und woff2. Navigations-Icons
+sind Inline-SVG (`aria-hidden`), keine Unicode-Zeichen mehr. Kontrast nach WCAG AA geprüft
+(gerechnet): `--color-muted` 5,5–6,6 : 1 auf allen Flächen; weiße Schrift auf `accent` hatte
+nur 3,4 : 1 → neue Füllfarben `accent-fill` (5,0 : 1) und `danger-fill` (5,1 : 1). Dazu
+Sprunglink „Zum Inhalt“, `prefers-reduced-motion`, Tabellenziffern. „Live verbunden“ gilt erst,
+wenn der Server wirklich etwas geschickt hat, und fällt nach 60 s Stille (Server pingt alle 25 s)
+zurück und verbindet neu. Gleiche gleichzeitige GET-Anfragen teilen sich eine Netzwerkanfrage;
+im versteckten Tab wird nicht abgefragt.
+
+## D29 – Lese-Isolation mit zweiter, nur lesender Verbindung (v1.1.0, Befund 10)
+Befund 10 bestätigt: Ein Test (`tests/test_read_isolation.py`) zeigte, dass eine API-Abfrage
+während einer offenen Schreibtransaktion deren unbestätigte Daten sah (gleiche Verbindung, Lesen
+ohne Lock). Jetzt: Lesen innerhalb der eigenen Transaktion auf der Schreibverbindung (sieht eigene
+Änderungen), alle anderen Lesezugriffe über eine zweite Verbindung `mode=ro` (WAL: sieht nur
+Bestätigtes, wartet nicht). In-Memory-Datenbanken (nur Tests) können keine zweite Verbindung
+haben; dort wartet das Lesen auf das Lock. Schreibzugriffe bleiben auf der einen Verbindung mit Lock.
+
+## D30 – Demo-Server und Bildschirmfotos (v1.1.0)
+`python -m bench.demo` startet die echte App in Echtzeit, nur die HTTP-Datenquellen sind durch
+den simulierten Markt aus `bench/world.py` ersetzt (keine Anfrage verlässt den Rechner). Alle
+Bildschirmfotos in `docs/screenshots/` stammen daraus (Playwright) und tragen sichtbar das Etikett
+„Simulierte Marktdaten – Demo“. Nicht im Docker-Image.

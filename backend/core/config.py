@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     fx_max_age_hours: int = 96  # ECB publishes on working days only
 
     # --- Data maintenance -------------------------------------------------
-    log_retention_days: int = 90
-    backup_keep: int = 7
+    log_retention_days: int = Field(default=90, ge=1, le=3650)
+    backup_keep: int = Field(default=7, ge=1, le=365)
 
     # --- Cost model assumptions (see docs/DECISIONS.md D4) ----------------
     solana_priority_fee_sol: Decimal = Decimal("0.0002")
