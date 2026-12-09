@@ -22,6 +22,7 @@ WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
+COPY VERSION /app/VERSION
 RUN rm -rf tests && mkdir -p /data && chown tulipa:tulipa /data
 COPY --from=frontend /build/dist /app/frontend
 USER tulipa

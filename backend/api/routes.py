@@ -92,7 +92,7 @@ class SettingsBody(BaseModel):
 async def health(request: Request) -> dict[str, Any]:
     db = _db(request)
     await db.fetchone("SELECT 1")
-    return {"status": "ok", "time": clock.iso(clock.now())}
+    return {"status": "ok", "time": clock.iso(clock.now()), "version": request.app.version}
 
 
 @router.get("/public/info")
@@ -107,6 +107,7 @@ async def public_info(request: Request) -> dict[str, Any]:
         "has_password": await auth.has_password(db),
         "language": await db.get_setting("language", settings.language),
         "https": settings.https,
+        "version": request.app.version,
     }
 
 

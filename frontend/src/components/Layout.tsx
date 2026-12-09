@@ -20,13 +20,15 @@ const NAV = [
   ["help", "?"],
 ] as const;
 
+export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
+
 export function Footer() {
   const { t } = useI18n();
   return (
     <footer className="mt-10 space-y-3 border-t border-line pt-4 pb-6">
       <Disclaimer compact />
       <p className="text-center text-xs text-muted">
-        Y NOT AI TRADING · {t("app.poweredBy")}
+        Y NOT AI TRADING {APP_VERSION} · {t("app.poweredBy")}
       </p>
     </footer>
   );

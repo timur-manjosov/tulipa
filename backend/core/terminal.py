@@ -31,7 +31,7 @@ LIGHT_NAMES = {
     "green": ("Grün", "Green"),
     "yellow": ("Gelb", "Yellow"),
     "red": ("Rot", "Red"),
-    "blue": ("Blau – Aufwärmen", "Blue – warming up"),
+    "blue": ("Blau", "Blue"),
 }
 
 

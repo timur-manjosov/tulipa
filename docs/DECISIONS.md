@@ -176,3 +176,40 @@ gleiche EZB-Referenzkurs direkt beim EZB Data Portal geholt (ohne Schlüssel). D
 Plausibilitätsgrenze 0,5 < Kurs < 2 gilt für beide Quellen und für den gespeicherten Wert.
 Ohne gültigen Kurs versucht der Bot es nach 60 s erneut statt erst nach 30 min.
 
+
+## D23 – Eine Versionsquelle: Datei `VERSION` (v1.1.0)
+Die Version steht nur in `VERSION` im Wurzelordner. Das Backend liest sie (`core/version.py`,
+im Image `/app/VERSION`), `install.sh` und `./tulipa` lesen sie, das Image-Tag in `.env`
+(`TULIPA_IMAGE_TAG`) wird daraus gesetzt. `frontend/package.json` kann die Datei ohne
+`@types/node` nicht zur Build-Zeit lesen; deshalb trägt sie dieselbe Nummer, und
+`tests/test_version.py` erzwingt die Gleichheit (VERSION = Backend = package.json = Lockfile,
+und CHANGELOG hat einen Abschnitt dafür).
+
+## D24 – Fertiges Image aus GHCR, lokaler Build als Rückfall (v1.1.0)
+`release.yml` baut bei jedem Push auf `main` (`edge`) und bei Tags `vX.Y.Z` (`X.Y.Z`, `X.Y`,
+`latest`) ein Image für amd64 und arm64 und veröffentlicht es in der GitHub Container Registry –
+keine neue Infrastruktur, nur GitHub. `docker-compose.yml` nennt `image:` **und** `build: .`:
+`install.sh` und `./tulipa update` versuchen zuerst `docker compose pull`, scheitert das
+(Paket noch privat, kein Netz, Tag fehlt), bauen sie lokal wie in v1.0.0. Das Tag ist die
+Version aus `VERSION`, damit Code-Stand und Image zusammenpassen; `latest` wird nie stillschweigend
+genutzt. Nach dem ersten Veröffentlichen muss das GHCR-Paket einmal von Hand auf „public“ gestellt
+werden, sonst greift immer der lokale Build.
+
+## D25 – Lokaler Modus als Compose-Override statt zweiter Stack (v1.1.0)
+`./install.sh --local` schreibt `COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml` in die
+`.env`. Der Override bindet nur `127.0.0.1:8000`, ersetzt den Bind-Mount durch das benannte Volume
+`tulipa-data` (`!override`, vermeidet Rechteprobleme mit UID 10001 auf Docker Desktop/WSL2/macOS)
+und es wird nur der Dienst `app` gestartet – Caddy bleibt im Server-Modus unverändert. Kein Root,
+keine Firewall-Änderung, kein Swap. Alte Installationen ohne `COMPOSE_FILE` verhalten sich wie bisher.
+Sicherungen liegen im Volume; `./tulipa backup` kopiert sie zusätzlich nach `./backups/`.
+
+## D26 – Sicheres Update mit automatischem Zurückrollen (v1.1.0)
+`./tulipa update`: (1) Sicherung, ohne Sicherung kein Update; (2) `git pull --ff-only`;
+(3) `TULIPA_IMAGE_TAG` = neue Version, Pull mit Build-Rückfall; (4) Start und Gesundheitsprüfung
+(Docker-Health „healthy“ **und** `/api/health` antwortet) bis 90 s; (5) sonst `git reset --keep`
+auf den alten Commit, altes Tag zurück in `.env`, die alte Image-ID bekommt ihren Namen zurück,
+Neustart und erneute Prüfung. Die Datenbank wird beim Zurückrollen nicht automatisch ersetzt
+(Migrationen sind append-only; v1.1.0 fügt nur Spalten und Indizes hinzu, v1.0.0 schreibt mit
+expliziten Spaltenlisten – nach Code-Durchsicht kompatibel, nicht als Test mit v1.0.0 ausgeführt); die Sicherung von vor dem
+Update wird angezeigt. Im Test (lokaler Modus, absichtlich kaputte Version 1.1.1) lief nach
+ca. 105 s inklusive Build wieder die vorherige Version.

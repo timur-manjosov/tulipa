@@ -24,11 +24,11 @@ from chains.registry import build_providers, build_sources
 from core import clock, testphase
 from core.config import Settings, get_settings
 from core.events import bus
+from core.version import VERSION
 from database.db import Database
 from goals import report
 from optimization.optimizer import Optimizer
 
-VERSION = "1.0.0"
 log = logging.getLogger("tulipa")
 
 SECURITY_HEADERS = {
