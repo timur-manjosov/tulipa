@@ -12,3 +12,6 @@ frontend/dist
 docs
 prompts
 *.md
+backend/bench
+backend/tests
+backend/.venv

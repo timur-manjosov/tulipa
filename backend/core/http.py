@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 import json
 import random
-import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -40,16 +39,16 @@ class RateLimiter:
 
     async def wait(self) -> None:
         async with self._lock:
-            now = time.monotonic()
+            now = clock.monotonic()
             delay = self._next - now
             if delay > 0:
                 await asyncio.sleep(delay)
-                now = time.monotonic()
+                now = clock.monotonic()
             self._next = max(now, self._next) + self.interval
 
     def push_back(self, seconds: float) -> None:
         """After a 429, pause the whole source for a while."""
-        self._next = max(self._next, time.monotonic() + seconds)
+        self._next = max(self._next, clock.monotonic() + seconds)
 
 
 @dataclass
@@ -154,7 +153,7 @@ class SourceClient:
         key = f"{method} {path} {json.dumps(params, sort_keys=True)} {json.dumps(body)}"
         if ttl > 0:
             item = self._cache.get(key)
-            if item and item.expires > time.monotonic():
+            if item and item.expires > clock.monotonic():
                 return item.value
 
         last_error = "unknown error"
@@ -188,7 +187,7 @@ class SourceClient:
                     else:
                         self._record_ok()
                         if ttl > 0:
-                            self._cache[key] = _CacheItem(time.monotonic() + ttl, value)
+                            self._cache[key] = _CacheItem(clock.monotonic() + ttl, value)
                         return value
             if attempt < self.retries:
                 await asyncio.sleep(_backoff(attempt))

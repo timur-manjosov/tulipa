@@ -35,6 +35,10 @@ abgefragt (siehe `docs/DATA_SOURCES.md`).
 - Solana-Netzwerkgebühr: 5.000 Lamports Basisgebühr pro Signatur plus eine konfigurierbare,
   bewusst konservative Priority Fee (Standard 0,0002 SOL), weil Memecoin-Käufe in der
   Praxis fast immer mit Priority Fee laufen.
+- **Vermerk 2026-12-09 (v1.1.0):** Die Angaben „GeckoTerminal ca. 10/min“ und „DexScreener
+  300/min“ sind überholt bzw. nicht belegt. Die CoinGecko-Doku nennt keyless heute ca. 5/min
+  (Tulipa nutzt ab v1.1.0 4/min), für DexScreener `/tokens/v1` nennt die offizielle Referenz
+  kein Limit (Tulipa bleibt bei 120/min). Details: `docs/DATA_SOURCES.md`, D14.
 
 ## D5 – Erwarteter Nettogewinn
 Tulipa kennt keine echten Gewinnwahrscheinlichkeiten. "Erwarteter Nettogewinn > 0" wird

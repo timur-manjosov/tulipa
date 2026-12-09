@@ -429,6 +429,19 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 docker build -t tulipa-app .
 ```
 
+### Messwerkzeuge (`backend/bench/`, nicht im Docker-Image)
+
+```bash
+cd backend
+python -m bench.pipeline              # Pipeline-Simulation: 2 h virtuelle Zeit, 5 Szenarien × 3 Seeds
+python -m bench.pipeline --scenario normal --seeds 1 --hours 1
+python -m bench.inprocess             # Python/SQLite-Kosten von watch_cycle und FILTER (echte Zeit)
+python -m bench.frontend              # Bundle-Größen aus frontend/dist (vorher npm run build)
+```
+
+Die Simulation nutzt den echten Orchestrator, echte Rate-Limiter und eine echte SQLite-Datei gegen
+Mock-APIs (`bench/world.py`) in virtueller Zeit. Ergebnisse und Annahmen: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
 Pflichtfälle u. a.: kein Trade nach 1 % Tagesverlust; Kill-Switch ohne Login nicht aufhebbar; statischer
 Test gegen Signier-/Transaktionsfunktionen und Wallet-Bibliotheken; veraltete Daten verhindern Trades;
 Neustart stellt den Zustand exakt wieder her; Tageslimit-Reset um Mitternacht Europe/Berlin (Not-Aus nicht).
