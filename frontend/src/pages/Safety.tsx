@@ -10,7 +10,7 @@ import type { Safety } from "../services/types";
 type Pending = "activate" | "release" | "halt" | null;
 
 export function SafetyPage() {
-  const { t, lang } = useI18n();
+  const { t, lang, pick } = useI18n();
   const { data, error, loading, reload } = useApi<Safety>("/api/safety", { refreshMs: 10_000, events: ["risk", "warning", "trade"] });
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function SafetyPage() {
               type="button"
               onClick={() => setPending("activate")}
               disabled={busy}
-              className="min-h-16 w-full rounded-2xl bg-danger px-8 text-lg font-bold tracking-widest text-white shadow-lg shadow-danger/30 transition hover:bg-danger/85 sm:w-auto"
+              className="min-h-16 w-full rounded-2xl bg-danger-fill px-8 text-lg font-bold tracking-widest text-white shadow-lg shadow-danger/30 transition hover:bg-danger-fill/85 sm:w-auto"
             >
               ⏻ {t("safety.activate")}
             </button>
@@ -99,8 +99,8 @@ export function SafetyPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={t("safety.rules")}>
           <ul className="space-y-2 text-sm">
-            <li>• {t("safety.ruleRisk", { pct: data.max_risk_per_trade_pct })}</li>
-            <li>• {t("safety.rulePosition", { pct: data.max_position_pct })}</li>
+            <li>• {t("safety.ruleRisk", { pct: formatPct(data.max_risk_per_trade_pct, lang, 2).replace(" %", "") })}</li>
+            <li>• {t("safety.rulePosition", { pct: formatPct(data.max_position_pct, lang, 0).replace(" %", "") })}</li>
             <li className="flex items-center gap-1">
               • {t("safety.ruleRR")} <Info term="reward_risk" />
             </li>
@@ -113,7 +113,7 @@ export function SafetyPage() {
           <ul className="space-y-2 text-sm">
             {data.sources.map((s) => (
               <li key={s.name} className="flex items-center justify-between gap-3">
-                <span>{s.name}</span>
+                <span>{s.label ? pick(s.label) : s.name}</span>
                 <Badge tone={s.healthy ? "success" : "danger"}>{s.healthy ? t("safety.sourceOk") : t("safety.sourceDown")}</Badge>
               </li>
             ))}

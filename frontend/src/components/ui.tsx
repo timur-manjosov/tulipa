@@ -105,8 +105,9 @@ export function Empty({ children }: { children?: ReactNode }) {
   return <p className="py-6 text-center text-sm text-muted">{children ?? t("app.empty")}</p>;
 }
 
-export function Badge({ children, tone = "accent" }: { children: ReactNode; tone?: "accent" | "amber" | "success" | "danger" | "muted" }) {
+export function Badge({ children, tone = "accent" }: { children: ReactNode; tone?: "accent" | "amber" | "success" | "danger" | "info" | "muted" }) {
   const tones = {
+    info: "border-info/40 bg-info/10 text-info",
     accent: "border-accent/40 bg-accent/10 text-accent",
     amber: "border-amber/40 bg-amber/10 text-amber",
     success: "border-success/40 bg-success/10 text-success",
@@ -147,9 +148,9 @@ export function Button({
   className?: string;
 }) {
   const styles = {
-    primary: "bg-accent text-white hover:bg-accent/85",
+    primary: "bg-accent-fill text-white hover:bg-accent-fill/85",
     ghost: "border border-line bg-surface2 text-text hover:border-accent/60",
-    danger: "bg-danger text-white hover:bg-danger/85",
+    danger: "bg-danger-fill text-white hover:bg-danger-fill/85",
     success: "bg-success text-bg hover:bg-success/85",
   };
   return (
@@ -238,8 +239,67 @@ export function LoadState({ loading, error, onRetry }: { loading: boolean; error
       </div>
     );
   }
-  if (loading) return <p className="py-10 text-center text-sm text-muted">{t("app.loading")}</p>;
+  if (loading) return <Skeleton lines={3} label={t("app.loading")} />;
   return null;
+}
+
+/** Grey placeholder bars while data loads. Screen readers hear the label once. */
+export function Skeleton({ lines = 3, label, className = "" }: { lines?: number; label?: string; className?: string }) {
+  const { t } = useI18n();
+  return (
+    <div className={`space-y-2.5 py-2 ${className}`} role="status" aria-live="polite">
+      <span className="sr-only">{label ?? t("app.loading")}</span>
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} aria-hidden="true" className="skeleton h-3.5 rounded-md bg-surface2" style={{ width: `${92 - ((i * 17) % 40)}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** Segmented tabs (role=tablist) – e.g. time ranges. Arrow keys move between tabs. */
+export function Tabs<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  render,
+}: {
+  value: T;
+  options: readonly T[];
+  onChange: (value: T) => void;
+  label: string;
+  render: (value: T) => ReactNode;
+}) {
+  const move = (dir: number) => {
+    const i = options.indexOf(value);
+    const next = options[(i + dir + options.length) % options.length];
+    if (next !== undefined) onChange(next);
+  };
+  return (
+    <div
+      className="inline-flex rounded-xl border border-line bg-surface2 p-0.5 text-xs"
+      role="tablist"
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") move(1);
+        if (e.key === "ArrowLeft") move(-1);
+      }}
+    >
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          role="tab"
+          aria-selected={value === option}
+          tabIndex={value === option ? 0 : -1}
+          onClick={() => onChange(option)}
+          className={`rounded-lg px-2.5 py-1 font-semibold transition-colors ${value === option ? "bg-accent-fill text-white" : "text-muted hover:text-text"}`}
+        >
+          {render(option)}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
@@ -261,7 +321,7 @@ export function LanguageSwitch() {
           type="button"
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`rounded-lg px-2.5 py-1 font-semibold uppercase ${lang === l ? "bg-accent text-white" : "text-muted hover:text-text"}`}
+          className={`rounded-lg px-2.5 py-1 font-semibold uppercase ${lang === l ? "bg-accent-fill text-white" : "text-muted hover:text-text"}`}
         >
           {l}
         </button>

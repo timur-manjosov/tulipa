@@ -16,7 +16,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, field_validator
 
 from agents.orchestrator import Orchestrator
-from agents.status import loops_status, sources_status, system_status
+from agents.status import loops_status, source_label, sources_status, system_status
 from api import auth
 from chains.sources import geckoterminal
 from core import clock, testphase
@@ -428,7 +428,9 @@ async def safety(request: Request) -> dict[str, Any]:
         "system_halt_reason": rs.system_halt_reason,
         "data_pause": bot.risk.data_pause,
         "warnings": [w.as_dict() for w in bot.warnings.visible()],
-        "sources": [c.health.as_dict() for c in bot.sources.all()],
+        "sources": [
+            {**c.health.as_dict(), "label": source_label(c.name)} for c in bot.sources.all()
+        ],
         "events": [dict(e) for e in events],
         "system": system_light(bot),
     }

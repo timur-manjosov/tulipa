@@ -1,24 +1,12 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { useAuth } from "../services/hooks";
 import { useLive } from "../services/live";
-import { Disclaimer, LanguageSwitch, Logo } from "./ui";
+import { NavIcon, type NavKey } from "./icons";
+import { Disclaimer, LanguageSwitch, Logo, Skeleton } from "./ui";
 
-const NAV = [
-  ["cockpit", "◉"],
-  ["overview", "◎"],
-  ["goal", "◇"],
-  ["chains", "⛓"],
-  ["trading", "⇅"],
-  ["agents", "⚙"],
-  ["safety", "⛨"],
-  ["proposals", "✎"],
-  ["report", "▤"],
-  ["logs", "≡"],
-  ["settings", "⚒"],
-  ["help", "?"],
-] as const;
+const NAV: readonly NavKey[] = ["cockpit", "overview", "goal", "chains", "trading", "agents", "safety", "proposals", "report", "logs", "settings", "help"];
 
 export const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev";
 
@@ -42,7 +30,7 @@ export function Layout() {
 
   const links = (
     <nav className="flex flex-col gap-1" aria-label="Navigation">
-      {NAV.map(([key, icon]) => (
+      {NAV.map((key) => (
         <NavLink
           key={key}
           to={`/app/${key}`}
@@ -53,9 +41,7 @@ export function Layout() {
             }`
           }
         >
-          <span className="w-5 text-center text-accent" aria-hidden="true">
-            {icon}
-          </span>
+          <NavIcon name={key} className="h-5 w-5 shrink-0 text-accent" />
           {t(`nav.${key}`)}
         </NavLink>
       ))}
@@ -71,6 +57,12 @@ export function Layout() {
 
   return (
     <div className="bg-grid min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent-fill focus:px-4 focus:py-2 focus:text-white"
+      >
+        {t("app.skip")}
+      </a>
       {/* Mobile top bar */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo size={30} />
@@ -81,13 +73,14 @@ export function Layout() {
             className="rounded-xl border border-line px-3 py-2 text-sm"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
+            aria-controls="mobile-nav"
           >
             {t("app.menu")}
           </button>
         </div>
       </header>
       {open && (
-        <div className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-line bg-surface p-3 lg:hidden">
+        <div id="mobile-nav" className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-line bg-surface p-3 lg:hidden">
           {links}
           <div className="mt-3 flex items-center justify-between px-3">
             <LanguageSwitch />
@@ -115,8 +108,10 @@ export function Layout() {
             </div>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none sm:p-6 lg:p-8">
+          <Suspense fallback={<Skeleton lines={6} className="max-w-3xl" />}>
+            <Outlet />
+          </Suspense>
           <Footer />
         </main>
       </div>

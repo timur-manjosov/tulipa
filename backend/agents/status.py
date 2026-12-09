@@ -138,18 +138,24 @@ def system_status(bot: Orchestrator) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------------- sources
-SOURCE_LABELS: dict[str, str] = {
-    "dexscreener-profiles": "DexScreener (Profile)",
-    "dexscreener": "DexScreener (Paare/Pairs)",
-    "geckoterminal": "GeckoTerminal",
-    "goplus": "GoPlus",
-    "rugcheck": "RugCheck",
-    "honeypot.is": "Honeypot.is",
-    "frankfurter": "Frankfurter (EZB/ECB)",
-    "ecb": "EZB/ECB Data Portal",
-    "rpc-ethereum": "RPC Ethereum",
-    "rpc-base": "RPC Base",
+SOURCE_LABELS: dict[str, tuple[str, str]] = {
+    "dexscreener-profiles": ("DexScreener (Token-Profile)", "DexScreener (token profiles)"),
+    "dexscreener": ("DexScreener (Handelspaare)", "DexScreener (pairs)"),
+    "geckoterminal": ("GeckoTerminal", "GeckoTerminal"),
+    "goplus": ("GoPlus", "GoPlus"),
+    "rugcheck": ("RugCheck", "RugCheck"),
+    "honeypot.is": ("Honeypot.is", "Honeypot.is"),
+    "frankfurter": ("Frankfurter (EZB-Kurs)", "Frankfurter (ECB rate)"),
+    "ecb": ("EZB Data Portal (Ersatz)", "ECB Data Portal (fallback)"),
+    "rpc-ethereum": ("RPC Ethereum", "RPC Ethereum"),
+    "rpc-base": ("RPC Base", "RPC Base"),
 }
+
+
+def source_label(name: str) -> dict[str, str]:
+    de, en = SOURCE_LABELS.get(name, (name, name))
+    return {"de": de, "en": en}
+
 
 ERROR_TEXT: dict[str, tuple[str, str]] = {
     "network": ("Keine Verbindung zur Quelle", "No connection to the source"),
@@ -177,7 +183,7 @@ def sources_status(bot: Orchestrator) -> list[dict[str, Any]]:
         out.append(
             {
                 "name": client.name,
-                "label": SOURCE_LABELS.get(client.name, client.name),
+                "label": source_label(client.name),
                 "chain": chain_of(client.name),
                 "state": h.state,
                 "state_text": {"de": state[0], "en": state[1]},

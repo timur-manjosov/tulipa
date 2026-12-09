@@ -18,7 +18,8 @@
     "logout": "Abmelden",
     "menu": "Menü",
     "loadError": "Daten konnten nicht geladen werden.",
-    "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an."
+    "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",
+    "skip": "Zum Inhalt springen"
   },
   "nav": {
     "overview": "Übersicht",
@@ -60,7 +61,8 @@
     "blue": "Blau (Aufwärmen)",
     "showOthers": "{n} weitere Meldungen anzeigen",
     "hideOthers": "Weitere Meldungen ausblenden",
-    "serious": "{n} davon wichtig"
+    "serious": "{n} davon wichtig",
+    "showOther": "1 weitere Meldung anzeigen"
   },
   "overview": {
     "title": "Übersicht",

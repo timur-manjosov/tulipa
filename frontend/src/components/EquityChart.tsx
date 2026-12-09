@@ -1,6 +1,6 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useI18n } from "../i18n";
-import { formatDateTime, formatEur, toNumber } from "../services/format";
+import { axisTick, formatDateTime, formatEur, toNumber } from "../services/format";
 import { Empty } from "./ui";
 
 export function EquityChart({ points, start }: { points: { ts: string; equity_eur: string }[]; start: string }) {
@@ -14,6 +14,7 @@ export function EquityChart({ points, start }: { points: { ts: string; equity_eu
   const min = Math.min(startValue, ...values);
   const max = Math.max(startValue, ...values);
   const pad = Math.max((max - min) * 0.15, 0.05);
+  const span = (data.at(-1)?.t ?? 0) - (data[0]?.t ?? 0);
   return (
     <div className="h-56 w-full sm:h-72">
       <ResponsiveContainer width="100%" height="100%">
@@ -29,7 +30,7 @@ export function EquityChart({ points, start }: { points: { ts: string; equity_eu
             dataKey="t"
             type="number"
             domain={["dataMin", "dataMax"]}
-            tickFormatter={(t: number) => new Date(t).toLocaleDateString(lang === "de" ? "de-DE" : "en-GB", { day: "2-digit", month: "2-digit" })}
+            tickFormatter={(t: number) => axisTick(t, span, lang)}
             stroke="#8d95b3"
             fontSize={11}
             minTickGap={40}

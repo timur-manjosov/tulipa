@@ -173,13 +173,13 @@ export function ActivityFeed({ items }: { items: FeedItem[] }) {
 const STATE_TONE = { ok: "success", degraded: "amber", down: "danger", unknown: "muted" } as const;
 
 export function SourceChips({ sources }: { sources: SourceStatus[] }) {
-  const { pick } = useI18n();
+  const { pick, t } = useI18n();
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Datenquellen / data sources">
+    <ul className="flex flex-wrap gap-2" aria-label={t("cockpit.sources")}>
       {sources.map((s) => (
         <li key={s.name} title={`${pick(s.state_text)}${s.last_error ? ` – ${pick(s.last_error)}` : ""}`}>
           <Badge tone={STATE_TONE[s.state]}>
-            {s.label}
+            {pick(s.label)}
             {s.latency_ms !== null && <span className="tabular ml-1.5 opacity-80">{s.latency_ms} ms</span>}
           </Badge>
         </li>

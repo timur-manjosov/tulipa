@@ -46,8 +46,20 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await response.json()) as T;
 }
 
+// Identical GET requests that are already on their way share one network request
+// (several components asking for the same path at the same moment).
+const inflight = new Map<string, Promise<unknown>>();
+
+function getOnce<T>(path: string): Promise<T> {
+  const running = inflight.get(path);
+  if (running) return running as Promise<T>;
+  const promise = request<T>("GET", path).finally(() => inflight.delete(path));
+  inflight.set(path, promise);
+  return promise;
+}
+
 export const api = {
-  get: <T>(path: string) => request<T>("GET", path),
+  get: <T>(path: string) => getOnce<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body ?? {}),
 };

@@ -18,7 +18,8 @@
     "logout": "Log out",
     "menu": "Menu",
     "loadError": "Data could not be loaded.",
-    "sessionExpired": "Your login has expired. Please log in again."
+    "sessionExpired": "Your login has expired. Please log in again.",
+    "skip": "Skip to content"
   },
   "nav": {
     "overview": "Overview",
@@ -60,7 +61,8 @@
     "blue": "Blue (warming up)",
     "showOthers": "Show {n} more messages",
     "hideOthers": "Hide other messages",
-    "serious": "{n} of them important"
+    "serious": "{n} of them important",
+    "showOther": "Show 1 more message"
   },
   "overview": {
     "title": "Overview",

@@ -231,7 +231,7 @@ def render(data: dict[str, Any], de: bool, color: bool = True) -> str:
             dot = {"ok": "32", "degraded": "33", "down": "31"}.get(s["state"], "2")
             lat = f"{s['latency_ms']} ms" if s["latency_ms"] is not None else "–"
             out.append(
-                f"  {_c(dot, '●', color)} {s['label']:<26} {lat:>8}  "
+                f"  {_c(dot, '●', color)} {s['label']['de' if de else 'en']:<28} {lat:>8}  "
                 f"{t('Budget', 'budget')} {s['utilization_pct']} %"
             )
     return "\n".join(out)

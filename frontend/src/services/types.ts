@@ -202,6 +202,7 @@ export interface ActiveWarning {
 
 export interface SourceHealth {
   name: string;
+  label?: Bilingual;
   healthy: boolean;
   ok_count: number;
   error_count: number;
@@ -346,7 +347,7 @@ export interface Pipeline {
 
 export interface SourceStatus {
   name: string;
-  label: string;
+  label: Bilingual;
   chain: string | null;
   state: "ok" | "degraded" | "down" | "unknown";
   state_text: Bilingual;

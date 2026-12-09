@@ -86,6 +86,13 @@ export function formatTime(iso: string | null | undefined, lang: Lang): string {
   return new Intl.DateTimeFormat(locale(lang), { timeStyle: "medium", timeZone: "Europe/Berlin" }).format(d);
 }
 
+/** Chart axis label: clock time for short spans (≤ 36 h), otherwise the day. Berlin time. */
+export function axisTick(ms: number, spanMs: number, lang: Lang): string {
+  const options: Intl.DateTimeFormatOptions =
+    spanMs <= 36 * 3600_000 ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit" };
+  return new Intl.DateTimeFormat(locale(lang), { ...options, timeZone: "Europe/Berlin" }).format(new Date(ms));
+}
+
 export function shortAddress(address: string): string {
   return address.length > 12 ? `${address.slice(0, 5)}…${address.slice(-4)}` : address;
 }

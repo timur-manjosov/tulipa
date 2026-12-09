@@ -33,3 +33,12 @@ describe("format", () => {
     expect(shortAddress("So11111111111111111111111111111111111111112")).toBe("So111…1112");
   });
 });
+
+describe("axisTick", () => {
+  it("shows the time of day for short spans and the date for long ones (Berlin time)", async () => {
+    const { axisTick } = await import("../services/format");
+    const t = Date.UTC(2026, 11, 9, 9, 5);
+    expect(axisTick(t, 6 * 3600_000, "de")).toBe("10:05");
+    expect(axisTick(t, 7 * 24 * 3600_000, "de")).toBe("09.12.");
+  });
+});

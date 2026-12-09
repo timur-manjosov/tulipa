@@ -57,7 +57,7 @@ export function StartPage() {
           )}
           <Link
             to={status === "in" ? "/app/cockpit" : "/login"}
-            className="glow mt-8 inline-flex min-h-12 items-center rounded-2xl bg-accent px-8 text-base font-semibold text-white transition hover:bg-accent/85"
+            className="glow mt-8 inline-flex min-h-12 items-center rounded-2xl bg-accent-fill px-8 text-base font-semibold text-white transition hover:bg-accent-fill/85"
           >
             {t("start.open")} →
           </Link>

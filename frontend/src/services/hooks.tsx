@@ -18,8 +18,10 @@ export function useApi<T>(path: string, options: { refreshMs?: number; events?: 
   const [loading, setLoading] = useState(true);
   const mounted = useRef(true);
   const pending = useRef<number | undefined>(undefined);
+  const lastLoad = useRef(0);
 
   const load = useCallback(async () => {
+    lastLoad.current = Date.now();
     try {
       const result = await api.get<T>(path);
       if (!mounted.current) return;
@@ -36,11 +38,19 @@ export function useApi<T>(path: string, options: { refreshMs?: number; events?: 
     mounted.current = true;
     setLoading(true);
     void load();
-    const timer = window.setInterval(() => void load(), refreshMs);
+    // No polling while the tab is hidden; catch up as soon as it is visible again.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") void load();
+    }, refreshMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoad.current >= refreshMs) void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       mounted.current = false;
       window.clearInterval(timer);
       window.clearTimeout(pending.current);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [load, refreshMs]);
 

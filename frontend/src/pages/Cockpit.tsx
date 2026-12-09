@@ -2,9 +2,9 @@
  * activity and the equity curve on one screen. */
 import { useCallback, useEffect, useState } from "react";
 import { ActivityFeed, ChainChips, LoopList, PositionCard, SourceChips, useNow, WarmupPanel, type ChecklistInput, type FeedItem, FunnelView } from "../components/cockpit";
-import { EquityChart } from "../components/EquityChart";
+import { LazyEquityChart as EquityChart } from "../components/LazyEquityChart";
 import { MessageStack, StatusLight } from "../components/status";
-import { Badge, Card, Empty, Info, LoadState, PageHeader } from "../components/ui";
+import { Badge, Card, Empty, Info, LoadState, PageHeader, Tabs } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { formatDuration, formatPct } from "../services/format";
@@ -14,7 +14,8 @@ import type { EquityRange, EquityResponse, Pipeline, Position, PublicInfo, Sourc
 
 const CHECKLIST_KEY = "tulipa.checklist.dismissed";
 const FEED_MAX = 40;
-const RANGES: EquityRange[] = ["1d", "7d", "30d", "all"];
+const RANGES: readonly EquityRange[] = ["1d", "7d", "30d", "all"];
+const WINDOWS = ["1h", "24h"] as const;
 
 function readDismissed(): boolean {
   try {
@@ -33,22 +34,7 @@ interface LogRow {
 
 export function RangeTabs({ value, onChange }: { value: EquityRange; onChange: (r: EquityRange) => void }) {
   const { t } = useI18n();
-  return (
-    <div className="inline-flex rounded-xl border border-line bg-surface2 p-0.5 text-xs" role="tablist" aria-label={t("cockpit.range")}>
-      {RANGES.map((r) => (
-        <button
-          key={r}
-          type="button"
-          role="tab"
-          aria-selected={value === r}
-          onClick={() => onChange(r)}
-          className={`rounded-lg px-2.5 py-1 font-semibold ${value === r ? "bg-accent text-white" : "text-muted hover:text-text"}`}
-        >
-          {t(`cockpit.ranges.${r}`)}
-        </button>
-      ))}
-    </div>
-  );
+  return <Tabs value={value} options={RANGES} onChange={onChange} label={t("cockpit.range")} render={(r) => t(`cockpit.ranges.${r}`)} />;
 }
 
 export function CockpitPage() {
@@ -153,20 +139,7 @@ export function CockpitPage() {
             </span>
           }
           action={
-            <div className="inline-flex rounded-xl border border-line bg-surface2 p-0.5 text-xs" role="tablist">
-              {(["1h", "24h"] as const).map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  role="tab"
-                  aria-selected={win === w}
-                  onClick={() => setWin(w)}
-                  className={`rounded-lg px-2.5 py-1 font-semibold ${win === w ? "bg-accent text-white" : "text-muted hover:text-text"}`}
-                >
-                  {t(`cockpit.windows.${w}`)}
-                </button>
-              ))}
-            </div>
+            <Tabs value={win} options={WINDOWS} onChange={setWin} label={t("cockpit.funnel")} render={(w) => t(`cockpit.windows.${w}`)} />
           }
         >
           {pipeline.data ? <FunnelView data={pipeline.data.windows[win]} /> : <LoadState loading={pipeline.loading} error={pipeline.error} onRetry={pipeline.reload} />}

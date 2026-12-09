@@ -225,7 +225,7 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 | **Bericht** | Zwischenstand und – nach Tag 30 – der Abschlussbericht zum Herunterladen. |
 | **Live-Logs**, **Einstellungen**, **Hilfe & Glossar** | Alles, was passiert · Sprache, optionale Keys, Passwort · Erklärungen aller Fachbegriffe. |
 
-<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agenten-Seite"></p>
+<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agenten-Seite (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 **Was ist in den ersten Stunden normal?** (siehe auch [die ersten Minuten](#was-ist-in-den-ersten-minuten-normal))
 
@@ -233,7 +233,7 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 - **Viele Signale werden abgelehnt, weil die Kosten zu hoch wären.** Bei Positionen von ca. 2 € machen Netzwerkgebühren – vor allem auf **Ethereum** bei höheren Gaspreisen – fast jeden Trade unrentabel. Der Bot rechnet bei jedem Signal mit dem **aktuellen** Gaspreis nach und lehnt solche Trades korrekt ab (sichtbar auf der Seite Agenten).
 - Leere Felder zeigen **„–“** oder „Noch keine Daten – der Bot sammelt gerade Informationen“. Es werden nie Beispielwerte angezeigt.
 
-<p align="center"><img src="docs/screenshots/mobile-overview.png" width="300" alt="Dashboard auf dem Handy"></p>
+<p align="center"><img src="docs/screenshots/mobile-cockpit.png" width="300" alt="Dashboard auf dem Handy (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 **Die festen Sicherheitsregeln** (kann niemand umgehen, auch kein Agent):
 
@@ -301,7 +301,7 @@ Der Doctor prüft Docker und Compose-Version, die Dienste, die laufende Version,
 IPv4/IPv6, Namensauflösung, jede Datenquelle per HTTPS mit Antwortzeit, Datenbank, Speicherplatz, Arbeitsspeicher und Uhrzeit
 (und erkennt WSL2/macOS). Jeder Punkt bekommt ✅, ⚠️ oder ❌ – und bei Problemen steht darunter, was zu tun ist.
 
-<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Sicherheitsseite mit Not-Aus"></p>
+<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Sicherheitsseite mit Not-Aus (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 Die Codes (`TUL-…`) sind überall dieselben: in den Logs, im Dashboard und hier.
 

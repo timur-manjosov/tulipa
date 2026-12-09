@@ -224,7 +224,7 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 | **Report** | Interim status and – after day 30 – the final report to download. |
 | **Live logs**, **Settings**, **Help & glossary** | Everything that happens · language, optional keys, password · explanations of all terms. |
 
-<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agents page"></p>
+<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agents page (simulated market data)"><br><sub>Screenshot with simulated market data</sub></p>
 
 **What is normal during the first hours?** (see also [the first minutes](#what-is-normal-during-the-first-minutes))
 
@@ -232,7 +232,7 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 - **Many signals are rejected because costs would be too high.** With positions of about €2, network fees – especially on **Ethereum** at higher gas prices – make almost every trade unprofitable. The bot recalculates every signal with the **current** gas price and correctly rejects such trades (visible on the Agents page).
 - Empty fields show **"–"** or "No data yet – the bot is collecting information". Example values are never shown.
 
-<p align="center"><img src="docs/screenshots/mobile-overview.png" width="300" alt="Dashboard on a phone"></p>
+<p align="center"><img src="docs/screenshots/mobile-cockpit.png" width="300" alt="Dashboard on a phone (simulated market data)"><br><sub>Screenshot with simulated market data</sub></p>
 
 **The fixed safety rules** (nobody can bypass them, not even an agent):
 
@@ -300,7 +300,7 @@ The doctor checks Docker and the Compose version, the services, the running vers
 IPv4/IPv6, name resolution, every data source via HTTPS with response time, database, disk space, memory and clock
 (and detects WSL2/macOS). Every item gets ✅, ⚠️ or ❌ – and for problems it says what to do.
 
-<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Safety page with emergency stop"></p>
+<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Safety page with emergency stop (simulated market data)"><br><sub>Screenshot with simulated market data</sub></p>
 
 The codes (`TUL-…`) are the same everywhere: in the logs, in the dashboard and here.
 

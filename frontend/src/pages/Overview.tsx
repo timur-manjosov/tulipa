@@ -1,4 +1,4 @@
-import { EquityChart } from "../components/EquityChart";
+import { LazyEquityChart as EquityChart } from "../components/LazyEquityChart";
 import { StatusLight } from "../components/status";
 import { Card, LoadState, PageHeader, ProgressBar, Stat } from "../components/ui";
 import { useI18n } from "../i18n";

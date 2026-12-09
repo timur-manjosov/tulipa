@@ -91,7 +91,7 @@ export function MessageStack({ system }: { system: SystemLight }) {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? t("status.hideOthers") : t("status.showOthers", { n: others.length })}
+        {open ? t("status.hideOthers") : others.length === 1 ? t("status.showOther") : t("status.showOthers", { n: others.length })}
         {!open && serious > 0 && <span className="ml-1 text-amber">({t("status.serious", { n: serious })})</span>}
       </button>
       {open && (
