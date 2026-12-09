@@ -18,11 +18,27 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - New codes TUL-107 (server internet disrupted) and TUL-108 (warm-up).
 - Release workflow publishing multi-arch images (amd64/arm64) to GHCR; Dependabot.
 - `VERSION` file as the single version source.
+- Dashboard: skeletons while loading, keyboard-friendly tabs, skip link, inline SVG icons.
+- `python -m bench.demo`: the real app with a simulated market (for screenshots and trying it out).
+- Tests: read isolation, migration from a real v1.0.0 database, deterministic pipeline regression
+  in virtual time; CI runs ShellCheck and a Docker smoke test (build, healthy, login).
 
 ### Changed
 - `./tulipa update`: backup first, pull or build, health check (≤ 90 s), automatic rollback to the previous image, shows what's new.
 - `./tulipa doctor`: IPv4/IPv6, DNS time, HTTPS and response time per data source, image version, WSL/macOS detection, clock, Compose version.
 - Equity chart is downsampled (≤ 600 points); drawdown still uses the full history.
+- Dashboard loads per page; the chart library only loads when there is a curve to draw
+  (first load 103 kB instead of 226 kB JavaScript, gzip). Fonts: latin woff2 only, preloaded.
+- "Live connected" is only shown while the server really sends data; hidden tabs stop polling.
+- Contrast of white text on coloured buttons raised to WCAG AA.
+- `.env.example` documents mode, image tag and local compose file; validated ranges for
+  log retention and backups.
+
+### Fixed
+- Dashboard reads no longer see half-written data of a running transaction (second,
+  read-only database connection).
+- Installer: a successful source check no longer ended the script; `/etc/os-release` no longer
+  overwrote the version number.
 
 ### Unchanged
 - Paper trading only. Strategy, risk rules, filter thresholds and ANALYST score are untouched. Rate limits stay below the documented limits.

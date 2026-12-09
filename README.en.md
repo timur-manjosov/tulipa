@@ -528,7 +528,14 @@ python -m bench.pipeline              # pipeline simulation: 2 h virtual time, 5
 python -m bench.pipeline --scenario normal --seeds 1 --hours 1
 python -m bench.inprocess             # Python/SQLite cost of watch_cycle and FILTER (real time)
 python -m bench.frontend              # bundle sizes from frontend/dist (run npm run build first)
+TULIPA_DATA_DIR=/tmp/demo python -m core.cli set-password   # once
+TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # real app + simulated market, http://127.0.0.1:8010
 ```
+
+`tests/test_regression.py` runs the pipeline simulation with a fixed seed in virtual time and checks
+fixed thresholds (≥ 2.5× checks/h compared with v1.0.0, limits, no loop stalls).
+`tests/test_migration_v1.py` migrates a real v1.0.0 database and starts the app on it.
+Screenshots are made with `bench.demo` and carry the label "simulated market data".
 
 The simulation runs the real orchestrator, real rate limiters and a real SQLite file against mock
 APIs (`bench/world.py`) in virtual time. Results and assumptions: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
