@@ -353,6 +353,36 @@ and the `.env` are untouched). Then run `./tulipa update` again.
 **Solution:** `./tulipa doctor` (disk space!). If needed restore the last backup with `./tulipa restore`.
 </details>
 
+<details>
+<summary><b>16. "Server internet connection disrupted" (TUL-107)</b></summary>
+
+**Cause:** Several data sources are unreachable at the same time – almost always the internet connection of the server or your computer, not the sources.
+**Is it bad?** No. Without data the bot opens no new trades; as soon as the connection is back it continues.
+**Fix:** 1. Check that the computer has internet. 2. `./tulipa doctor` shows which sources are reachable. 3. With WSL2 or a VPN: reconnect or restart the computer.
+</details>
+
+<details>
+<summary><b>17. "Warming up" (TUL-108, blue light)</b></summary>
+
+**Cause:** The bot has just started: it loads the exchange rate, checks the data sources and looks for the first tokens.
+**Is it bad?** No, this is normal and usually takes only a few minutes (at most 5; after that the bot shows a specific message if something is missing).
+**Fix:** Nothing. The individual steps are shown in the cockpit.
+</details>
+
+<details>
+<summary><b>18. "30-day report ready" (TUL-501) / "No password set" (TUL-602)</b></summary>
+
+**TUL-501:** The test phase is over; the final report is ready to download under **Report**. Nothing to fix.
+**TUL-602:** No dashboard password is set yet. **Fix:** run `./tulipa password`.
+</details>
+
+<details>
+<summary><b>19. "Unexpected error" (TUL-901)</b></summary>
+
+**Cause:** Part of the program ran into an error. The bot keeps running; capital and locks are not affected.
+**Fix:** If it happens often: `./tulipa logs` and `./tulipa doctor`. Details are in the expandable part of the message.
+</details>
+
 ## 7. Glossary
 
 | Term | One-sentence explanation |

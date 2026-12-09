@@ -23,6 +23,7 @@ def build_sources(coingecko_demo_key: str | None = None) -> Sources:
         honeypot=honeypot,
         fx=fx.make_client(),
         rpc={chain: rpc.make_client(chain) for chain in ("ethereum", "base")},
+        fx_fallback=fx.make_fallback_client(),
     )
 
 

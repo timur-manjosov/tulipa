@@ -145,7 +145,7 @@ def create_app(
                     "type": "hello",
                     "data": {
                         "system": system_light(bot),
-                        "warnings": [w.as_dict() for w in bot.warnings.active()],
+                        "warnings": [w.as_dict() for w in bot.warnings.visible()],
                     },
                 }
             )

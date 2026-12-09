@@ -153,3 +153,26 @@ geschrieben statt Zeile für Zeile. Neue Indizes (Migration 2) beschleunigen War
 Trichter-Auswertung (`GET /api/pipeline`). Die Auswertung liest nur vorhandene Tabellen – es
 gibt keine zusätzliche Buchführung, die nach einem Neustart falsch sein könnte.
 
+## D21 – Ruhige, ehrliche Ampel: Schwere nach Wirkung und Dauer (v1.1.0)
+Bisher machte jede nicht-„info"-Meldung die Ampel sofort gelb – auch eine Quelle, die nur
+eine Minute hakte (simuliert: 2 min Wechselkurs-Ausfall → 30 min gelb). Jetzt:
+* **Rot** bleibt unverändert (Not-Aus, Sicherheitsstopp, Tagesverlustgrenze).
+* **Blau „Aufwärmen" (TUL-108)** direkt nach dem Start, bis Wechselkurs, Selbsttest der
+  Quellen, erste Suche und erste Marktdaten da sind – höchstens 5 Minuten.
+* Kurze Quellen-Probleme (TUL-101, TUL-105, TUL-304) sind die ersten **5 Minuten** nur
+  „info"; danach „warning" (gelb).
+* Probleme nur einer Chain (deren Gebühren-RPC) erscheinen als **Chip an der Chain**, nie
+  als globale Warnung.
+* Sind ≥ 3 Quellen gleichzeitig mit Netzwerkfehlern weg, gibt es **eine** Karte
+  „Internetverbindung des Servers gestört" (TUL-107, sofort gelb) statt vieler Einzelkarten.
+* Es gibt eine Hauptmeldung, alle weiteren sind aufklappbar (`others`).
+Die Sicherheitsregeln selbst ändern sich nicht: Die Datenpause greift wie bisher sofort, nur
+die *Anzeige* wartet die 5 Minuten ab.
+
+## D22 – Wechselkurs: gespeichert und mit EZB als Ersatz (v1.1.0)
+Der letzte gültige USD→EUR-Kurs wird in `settings` (`fx_last`) gespeichert und beim Start
+geladen, wenn er jünger als `fx_max_age_hours` (96 h) ist. Fällt Frankfurter aus, wird der
+gleiche EZB-Referenzkurs direkt beim EZB Data Portal geholt (ohne Schlüssel). Die
+Plausibilitätsgrenze 0,5 < Kurs < 2 gilt für beide Quellen und für den gespeicherten Wert.
+Ohne gültigen Kurs versucht der Bot es nach 60 s erneut statt erst nach 30 min.
+

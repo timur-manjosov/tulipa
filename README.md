@@ -356,6 +356,36 @@ liegen in `~/tulipa/data/app/backups` und können gelöscht werden. Danach `./tu
 **Lösung:** `./tulipa doctor` (Speicherplatz!). Notfalls mit `./tulipa restore` die letzte Sicherung einspielen.
 </details>
 
+<details>
+<summary><b>16. „Internetverbindung des Servers gestört“ (TUL-107)</b></summary>
+
+**Ursache:** Mehrere Datenquellen sind gleichzeitig nicht erreichbar – das liegt fast immer an der Internetverbindung des Servers bzw. deines Rechners, nicht an den Quellen.
+**Ist das schlimm?** Nein. Ohne Daten eröffnet der Bot keine neuen Trades; sobald die Verbindung zurück ist, arbeitet er weiter.
+**Lösung:** 1. Prüfen, ob der Rechner Internet hat. 2. `./tulipa doctor` zeigt, welche Quellen erreichbar sind. 3. Bei WSL2 oder VPN: Verbindung neu aufbauen bzw. Rechner neu starten.
+</details>
+
+<details>
+<summary><b>17. „Aufwärmphase“ (TUL-108, blaue Ampel)</b></summary>
+
+**Ursache:** Der Bot ist gerade gestartet: Er lädt den Wechselkurs, prüft die Datenquellen und sucht die ersten Token.
+**Ist das schlimm?** Nein, das ist normal und dauert meist nur wenige Minuten (höchstens 5; danach zeigt der Bot eine konkrete Meldung, falls etwas fehlt).
+**Lösung:** Nichts tun. Die einzelnen Schritte stehen im Cockpit.
+</details>
+
+<details>
+<summary><b>18. „30-Tage-Bericht fertig“ (TUL-501) / „Kein Passwort gesetzt“ (TUL-602)</b></summary>
+
+**TUL-501:** Die Testphase ist vorbei, der Abschlussbericht liegt unter **Bericht** zum Herunterladen bereit. Nichts zu reparieren.
+**TUL-602:** Es ist noch kein Dashboard-Passwort gesetzt. **Lösung:** `./tulipa password` ausführen.
+</details>
+
+<details>
+<summary><b>19. „Unerwarteter Fehler“ (TUL-901)</b></summary>
+
+**Ursache:** Ein Programmteil ist auf einen Fehler gelaufen. Der Bot läuft weiter; Kapital und Sperren sind nicht betroffen.
+**Lösung:** Tritt es öfter auf: `./tulipa logs` und `./tulipa doctor`. Details stehen im ausklappbaren Bereich der Meldung.
+</details>
+
 ## 7. Glossar
 
 | Begriff | Erklärung in einem Satz |

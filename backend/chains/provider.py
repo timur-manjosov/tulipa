@@ -41,6 +41,7 @@ class Sources:
     honeypot: SourceClient
     fx: SourceClient
     rpc: dict[str, SourceClient]
+    fx_fallback: SourceClient | None = None  # ECB Data Portal (v1.1.0)
 
     def all(self) -> list[SourceClient]:
         return [
@@ -51,6 +52,7 @@ class Sources:
             self.rugcheck,
             self.honeypot,
             self.fx,
+            *([self.fx_fallback] if self.fx_fallback is not None else []),
             *self.rpc.values(),
         ]
 

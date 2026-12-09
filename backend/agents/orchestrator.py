@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from agents.analyst import AnalystAgent
 from agents.base import Agent
@@ -21,9 +23,10 @@ from agents.executor import ExecutorAgent
 from agents.filter import FilterAgent
 from agents.logger import LoggerAgent
 from agents.scout import ScoutAgent
+from agents.status import loops_status, sources_status, system_status
 from chains.models import PairSnapshot
 from chains.provider import ChainDataProvider, Sources
-from chains.sources.fx import FxService
+from chains.sources.fx import FxRate, FxService
 from core import clock
 from core.config import Settings
 from core.errors import (
@@ -31,6 +34,7 @@ from core.errors import (
     DATA_STALE,
     FX_UNAVAILABLE,
     INTERNAL_ERROR,
+    NETWORK_DOWN,
     NO_CANDIDATES,
     RATE_LIMITED,
     RESTART_RECOVERED,
@@ -50,6 +54,15 @@ log = logging.getLogger("tulipa")
 # Sources whose outage pauses new trades (market prices + exchange rate are essential).
 CRITICAL_SOURCES = ("dexscreener",)
 POSITION_STALE_AFTER = timedelta(minutes=10)
+FX_SETTING = "fx_last"
+RUNTIME_SETTING = "runtime_status"  # read by ./tulipa watch
+SNAPSHOT_EVERY = timedelta(seconds=10)
+# TUL-107: this many sources failing with network errors at once = our connection.
+NETWORK_DOWN_SOURCES = 3
+NETWORK_KINDS = frozenset({"network", "timeout"})
+# The same Base token ./tulipa check-sources uses for the honeypot.is probe.
+SELFTEST_EVM_TOKEN = "0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed"
+FX_RETRY_S = 60.0
 NO_CANDIDATES_AFTER = timedelta(minutes=30)
 
 # Request priority per loop (budget scheduler, see core/http.py):
@@ -108,7 +121,7 @@ class Orchestrator:
         self.sources = sources
         self.providers = providers
         self.warnings = WarningCenter(bus)
-        self.fx = FxService(sources.fx, settings.fx_max_age_hours)
+        self.fx = FxService(sources.fx, settings.fx_max_age_hours, sources.fx_fallback)
         self.logger = LoggerAgent(db, bus, settings, self.warnings)
         self.scout = ScoutAgent(db, bus, self.logger, providers, settings.max_watchlist_per_chain)
         self.filter = FilterAgent(
@@ -140,10 +153,18 @@ class Orchestrator:
         self.loops: dict[str, LoopStatus] = {}
         self._last_perf: datetime | None = None
         self._last_candidate_at = clock.now()
+        self.running_since: datetime | None = None  # set when the loops start
+        self.selftest: dict[str, dict[str, object]] = {}
+        self.selftest_done = False
+        self._last_snapshot: datetime | None = None
 
     # ------------------------------------------------------------------- lifecycle
     async def startup(self) -> None:
         restarted = await self.risk.load()
+        # v1.1.0: the last good exchange rate survives a restart (no yellow light while
+        # Frankfurter is briefly unreachable right after a start).
+        if self.fx.restore(FxRate.from_json(await self.db.get_setting(FX_SETTING, "") or "")):
+            log.info("restored stored USD/EUR rate %s", self.fx.rate)
         await self.strategies.ensure_defaults()
         if self.risk.rstate.manual_kill:
             self.warnings.raise_("TUL-301", "manual")
@@ -188,9 +209,49 @@ class Orchestrator:
             ("health", self.health_cycle, 5),
             ("maintenance", self.maintenance_cycle, 3600),
         ]
+        self.running_since = clock.now()
         for name, fn, interval in loops:
             self.loops[name] = LoopStatus(name, interval)
             self._tasks.append(asyncio.create_task(self._loop(name, fn, interval), name=name))
+        self._tasks.append(asyncio.create_task(self.self_test(), name="selftest"))
+
+    async def self_test(self) -> None:
+        """One probe per security source right after the start (like ./tulipa
+        check-sources, but through the normal rate limiters). Market sources, the
+        exchange rate and the fee RPCs are judged by their first real request."""
+        set_priority(Priority.SEARCH)
+        probes: dict[str, tuple[SourceClient, str, dict[str, object] | None]] = {
+            "goplus": (self.sources.goplus, "/api/v1/supported_chains", None),
+            "rugcheck": (self.sources.rugcheck, "/v1/stats/new_tokens", None),
+            "honeypot.is": (
+                self.sources.honeypot,
+                "/v2/IsHoneypot",
+                {"address": SELFTEST_EVM_TOKEN, "chainID": 8453},
+            ),
+        }
+
+        async def probe(name: str, client: SourceClient, path: str, params: Any) -> None:
+            started = clock.monotonic()
+            ok: bool
+            error: str | None = None
+            try:
+                await client.get_json(path, params)
+                ok = True
+            except SourceError as exc:
+                # Answered with an HTTP error or a limit -> reachable all the same.
+                ok = not (exc.network or exc.circuit_open)
+                error = str(exc)
+            self.selftest[name] = {
+                "ok": ok,
+                "latency_ms": round((clock.monotonic() - started) * 1000),
+                "error": error,
+                "checked_at": clock.iso(clock.now()),
+            }
+
+        try:
+            await asyncio.gather(*(probe(n, *p) for n, p in probes.items()))
+        finally:
+            self.selftest_done = True
 
     async def stop(self) -> None:
         for task in self._tasks:
@@ -239,6 +300,21 @@ class Orchestrator:
         """Turn source health into warnings, outage records and the data pause."""
         for client in self.sources.all():
             await self._track_source(client)
+        offline = [
+            c.name
+            for c in self.sources.all()
+            if c.health.consecutive_failures and c.health.last_error_kind in NETWORK_KINDS
+        ]
+        if len(offline) >= NETWORK_DOWN_SOURCES:
+            if self.warnings.raise_(NETWORK_DOWN, "network", ", ".join(offline)):
+                await self.logger.log_code("warning", "SCOUT", NETWORK_DOWN, ", ".join(offline))
+        elif len(offline) <= 1 and self.warnings.clear(NETWORK_DOWN, "network"):
+            await self.logger.log(
+                "info",
+                "SCOUT",
+                "Internetverbindung wieder da.",
+                "Internet connection is back.",
+            )
         critical_down = [
             c.name
             for c in self.sources.all()
@@ -274,15 +350,38 @@ class Orchestrator:
     async def health_cycle(self) -> None:
         """Every 5 s: turn source health into warnings at once (v1.0.0: end of a cycle)."""
         await self.update_data_health()
+        now = clock.now()
+        if self._last_snapshot is None or now - self._last_snapshot >= SNAPSHOT_EVERY:
+            self._last_snapshot = now
+            await self.write_runtime_snapshot()
+
+    async def write_runtime_snapshot(self) -> None:
+        """Compact live state for ``./tulipa watch`` / ``status`` (separate process)."""
+        light = system_status(self)
+        snapshot = {
+            "at": clock.iso(clock.now()),
+            "running_since": clock.iso(self.running_since) if self.running_since else None,
+            "light": {k: light[k] for k in ("color", "code", "reason")},
+            "warmup": light["warmup"]["active"],
+            "warnings": [w["code"] for w in light["others"]],
+            "loops": loops_status(self),
+            "sources": [
+                {k: s[k] for k in ("name", "label", "state", "latency_ms", "utilization_pct")}
+                for s in sources_status(self)
+            ],
+        }
+        await self.db.set_setting(RUNTIME_SETTING, json.dumps(snapshot))
 
     async def fx_cycle(self) -> float | None:
         try:
-            await self.fx.refresh()
+            rate = await self.fx.refresh()
+            await self.db.set_setting(FX_SETTING, rate.to_json())
             self.warnings.clear(FX_UNAVAILABLE, "fx")
         except SourceError as exc:
-            if self.fx.current() is None and self.warnings.raise_(FX_UNAVAILABLE, "fx", str(exc)):
-                await self.logger.log_code("warning", "RISK", FX_UNAVAILABLE, str(exc))
-        await self.update_data_health()
+            if self.fx.current() is None:
+                if self.warnings.raise_(FX_UNAVAILABLE, "fx", str(exc)):
+                    await self.logger.log_code("warning", "RISK", FX_UNAVAILABLE, str(exc))
+                return FX_RETRY_S  # no usable rate: try again soon instead of in 30 min
         return None
 
     async def discovery_cycle(self) -> float | None:

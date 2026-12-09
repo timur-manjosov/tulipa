@@ -26,6 +26,7 @@ without a key on 2026-11-27.
 | RugCheck | `https://api.rugcheck.xyz/v1/tokens/{mint}/report/summary` | Solana-Risiken (Level `danger`/`warn`), LP gesperrt % | nicht veröffentlicht | 20/min, Cache 30 min | nein (diese Route) |
 | Honeypot.is | `https://api.honeypot.is/v2/IsHoneypot?address=&chainID=&pair=` | Kauf/Verkauf-Simulation, Steuern (Ethereum, Base) | nicht veröffentlicht | 20/min, Cache 30 min | nein ("not yet implemented") |
 | Frankfurter (EZB) | `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR` | Wechselkurs USD→EUR | keine Quoten, Missbrauchsschutz | 6/min, Cache 1 h | nein |
+| EZB Data Portal (Ersatz, v1.1.0) | `https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=1&format=csvdata` | Wechselkurs USD→EUR, **nur** wenn Frankfurter nicht antwortet (gleicher EZB-Referenzkurs; Wert = US-Dollar je Euro, Tulipa rechnet 1/x) | keine Quoten veröffentlicht | 6/min, Cache 1 h | nein |
 | publicnode RPC | `https://ethereum-rpc.publicnode.com`, `https://base-rpc.publicnode.com` | **nur** `eth_gasPrice` (Gaspreis für Kostenmodell) | nicht veröffentlicht | 6/min, Cache 60 s | nein |
 
 ### Hinweise zur Prüfung vom 2026-12-09 / Notes on the 2026-12-09 check
@@ -46,6 +47,12 @@ without a key on 2026-11-27.
 * Quellen / sources: docs.dexscreener.com/api/reference, docs.coingecko.com/docs/keyless-public-api,
   docs.coingecko.com/reference/latest-pools-network, gopluslabs.io/security-api,
   docs.gopluslabs.io/reference/support.
+
+Wechselkurs-Ersatz / exchange-rate fallback: Das URL-Muster (`/service/data/EXR/<Schlüssel>`,
+`format=csvdata`, `lastNObservations`) stammt aus der Doku des EZB Data Portals
+(https://data.ecb.europa.eu/help/api/data, geprüft 2026-12-09 per Websuche; der Server war aus
+der Sandbox nicht erreichbar). Der letzte gute Kurs wird zusätzlich in der Datenbank gespeichert
+und nach einem Neustart weiterverwendet, solange er jünger als 96 h ist (D22).
 
 ## Optional (kostenlos / free)
 

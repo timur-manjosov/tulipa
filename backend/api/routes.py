@@ -16,6 +16,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, field_validator
 
 from agents.orchestrator import Orchestrator
+from agents.status import loops_status, sources_status, system_status
 from api import auth
 from chains.sources import geckoterminal
 from core import clock, testphase
@@ -25,6 +26,7 @@ from database.db import Database
 from database.pipeline_stats import pipeline_stats
 from goals import report
 from goals.comparison import compare_chains
+from goals.equity import Range, equity_series
 from goals.goal import days_since, evaluate_goal
 from optimization.optimizer import Optimizer
 from risk.orders import OperatorConfirmation
@@ -185,57 +187,8 @@ async def change_password(
 
 # ------------------------------------------------------------------ status helpers
 def system_light(bot: Orchestrator) -> dict[str, Any]:
-    rs = bot.risk.rstate
-    if rs.manual_kill:
-        return {
-            "color": "red",
-            "code": "TUL-301",
-            "reason": {
-                "de": "Gestoppt: Der Not-Aus ist eingeschaltet.",
-                "en": "Stopped: the emergency stop is on.",
-            },
-        }
-    if rs.system_halt:
-        return {
-            "color": "red",
-            "code": "TUL-303",
-            "reason": {
-                "de": "Gestoppt: Sicherheitsstopp wegen einer Unstimmigkeit.",
-                "en": "Stopped: safety stop due to an inconsistency.",
-            },
-        }
-    if rs.daily_limit_active:
-        return {
-            "color": "red",
-            "code": "TUL-302",
-            "reason": {
-                "de": "Gestoppt bis Mitternacht: Tagesverlustgrenze erreicht.",
-                "en": "Stopped until midnight: daily loss limit reached.",
-            },
-        }
-    serious = [w for w in bot.warnings.active() if w.as_dict()["severity"] != "info"]
-    if bot.risk.data_pause or serious:
-        code = serious[0].code if serious else "TUL-304"
-        entry = CATALOG[code]
-        return {
-            "color": "yellow",
-            "code": code,
-            "reason": {"de": f"Warnung: {entry.title.de}.", "en": f"Warning: {entry.title.en}."},
-        }
-    if not bot.settings.agents_enabled:
-        return {
-            "color": "yellow",
-            "code": None,
-            "reason": {"de": "Agenten sind deaktiviert.", "en": "Agents are disabled."},
-        }
-    return {
-        "color": "green",
-        "code": None,
-        "reason": {
-            "de": "Alles in Ordnung – der Bot arbeitet im Paper-Modus.",
-            "en": "All good – the bot is working in paper mode.",
-        },
-    }
+    """Main light + other messages + warm-up (see ``agents.status``)."""
+    return system_status(bot)
 
 
 # ----------------------------------------------------------------------- overview
@@ -246,11 +199,10 @@ async def overview(request: Request) -> dict[str, Any]:
     view = await bot.risk.equity()
     trades = await metrics.closed_trades(db)
     m = metrics.compute(trades, settings.start_capital_eur)
-    curve = await metrics.equity_curve(db, limit=1500)
-    m.max_drawdown_pct = max(
-        m.max_drawdown_pct,
-        metrics.max_drawdown_pct([settings.start_capital_eur, *[v for _, v in curve]]),
-    )
+    # v1.1.0: whole history, downsampled (v1.0.0 sent only the last 1500 rows ≈ 5 days).
+    series = await equity_series(db, settings.start_capital_eur, "all")
+    curve = [(p["ts"], D(p["equity_eur"])) for p in series["points"]]
+    m.max_drawdown_pct = max(m.max_drawdown_pct, D(series["max_drawdown_pct"]))
     progress = await testphase.progress(db, settings.test_phase_days)
     day_pnl = view.equity_eur - bot.risk.rstate.day_start_equity_eur
     unrealized = view.open_value_eur - view.open_cost_eur
@@ -277,8 +229,31 @@ async def pipeline(request: Request) -> dict[str, Any]:
     """Funnel (1 h / 24 h), throughput, wait times, rejection reasons and loop status."""
     bot = _bot(request)
     stats = await pipeline_stats(_db(request))
-    stats["loops"] = [status.as_dict() for status in bot.loops.values()]
+    stats["loops"] = loops_status(bot)
     return stats
+
+
+RANGE_QUERY = Query("7d", alias="range")
+
+
+@router.get("/equity", dependencies=[Auth])
+async def equity(request: Request, span: Range = RANGE_QUERY) -> dict[str, Any]:
+    """Equity curve for 1d/7d/30d/all, max. 600 points (minima kept), drawdown from all."""
+    bot = _bot(request)
+    return await equity_series(_db(request), bot.settings.start_capital_eur, span)
+
+
+@router.get("/sources", dependencies=[Auth])
+async def sources(request: Request) -> dict[str, Any]:
+    """Health, latency, budget use and last error (plain text) of every data source."""
+    bot = _bot(request)
+    uptime = (clock.now() - bot.running_since).total_seconds() if bot.running_since else None
+    return {
+        "sources": sources_status(bot),
+        "loops": loops_status(bot),
+        "uptime_s": None if uptime is None else round(uptime),
+        "paper_only": True,
+    }
 
 
 @router.get("/goal", dependencies=[Auth])
@@ -450,7 +425,7 @@ async def safety(request: Request) -> dict[str, Any]:
         "system_halt": rs.system_halt,
         "system_halt_reason": rs.system_halt_reason,
         "data_pause": bot.risk.data_pause,
-        "warnings": [w.as_dict() for w in bot.warnings.active()],
+        "warnings": [w.as_dict() for w in bot.warnings.visible()],
         "sources": [c.health.as_dict() for c in bot.sources.all()],
         "events": [dict(e) for e in events],
         "system": system_light(bot),
