@@ -57,6 +57,7 @@ PROTECTED = [
     "/api/proposals",
     "/api/report",
     "/api/logs",
+    "/api/pipeline",
     "/api/settings",
     "/api/auth/me",
     "/api/report/download",

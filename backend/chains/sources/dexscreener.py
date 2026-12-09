@@ -1,7 +1,8 @@
 """DexScreener API (https://docs.dexscreener.com/api/reference) – no key needed.
 
-Documented limits (checked 2026-11-27): 60 req/min for token-profiles,
-300 req/min for /tokens/v1 and pair endpoints. We stay well below.
+Documented limits (checked 2026-12-09): 60 req/min for token-profiles. The official
+reference names no limit for /tokens/v1 (third-party pages say 300/min – not confirmed).
+Tulipa uses at most 30/min (profiles) and 120/min (pairs).
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ async def latest_profiles(client: SourceClient, chain_ids: dict[str, str]) -> li
     """Newest token profiles. ``chain_ids`` maps DexScreener chainId -> our chain name."""
     data = await client.get_json("/token-profiles/latest/v1")
     if not isinstance(data, list):
+        client.record_invalid("unexpected response shape")
         raise SourceError(client.name, "unexpected response shape")
     now = clock.now()
     out: list[Candidate] = []
@@ -53,6 +55,7 @@ async def pairs_for_tokens(
         chunk = unique[start : start + MAX_ADDRESSES_PER_CALL]
         data = await client.get_json(f"/tokens/v1/{ds_chain}/{','.join(chunk)}")
         if not isinstance(data, list):
+            client.record_invalid("unexpected response shape")
             raise SourceError(client.name, "unexpected response shape")
         wanted = {a.lower(): a for a in chunk}
         for raw in data:

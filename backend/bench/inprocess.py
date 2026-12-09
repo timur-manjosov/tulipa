@@ -29,9 +29,8 @@ CHAINS = ("solana", "ethereum", "base")
 
 
 async def _setup(n: int, workdir: Path, status: str) -> tuple[object, Database]:
-    settings = Settings(
-        data_dir=workdir, fill_latency_s=0, max_watchlist_per_chain=max(60, n // 3 + 1)
-    )
+    settings = Settings(data_dir=workdir, fill_latency_s=0)
+    settings.max_watchlist_per_chain = max(60, n // 3 + 1)  # benchmark only: above the cap
     db = Database(settings.db_path)
     await db.connect()
     providers: dict[str, ChainDataProvider] = {

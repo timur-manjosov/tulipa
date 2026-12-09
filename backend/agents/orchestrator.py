@@ -9,7 +9,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -34,7 +36,7 @@ from core.errors import (
     RESTART_RECOVERED,
 )
 from core.events import EventBus
-from core.http import SourceClient, SourceError
+from core.http import Priority, SourceClient, SourceError, set_priority
 from core.money import D
 from core.warnings import WarningCenter
 from database import repo
@@ -48,6 +50,47 @@ log = logging.getLogger("tulipa")
 # Sources whose outage pauses new trades (market prices + exchange rate are essential).
 CRITICAL_SOURCES = ("dexscreener",)
 POSITION_STALE_AFTER = timedelta(minutes=10)
+NO_CANDIDATES_AFTER = timedelta(minutes=30)
+
+# Request priority per loop (budget scheduler, see core/http.py):
+# open positions > watchlist > security checks > search.
+LOOP_PRIORITY = {
+    "monitor": Priority.POSITION,
+    "watch": Priority.WATCH,
+    "fx": Priority.WATCH,
+    "health": Priority.WATCH,
+    "maintenance": Priority.WATCH,
+    "filter": Priority.SECURITY,
+    "discovery": Priority.SEARCH,
+}
+
+
+@dataclass
+class LoopStatus:
+    """What each independent loop did last (shown in the cockpit)."""
+
+    name: str
+    interval_s: float
+    runs: int = 0
+    last_ok_at: str | None = None
+    last_error_at: str | None = None
+    last_error: str | None = None
+    last_duration_s: float | None = None
+    running_since: str | None = None
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "name": self.name,
+            "interval_s": self.interval_s,
+            "runs": self.runs,
+            "last_ok_at": self.last_ok_at,
+            "last_error_at": self.last_error_at,
+            "last_error": self.last_error,
+            "last_duration_s": None
+            if self.last_duration_s is None
+            else round(self.last_duration_s, 2),
+            "running": self.running_since is not None,
+        }
 
 
 class Orchestrator:
@@ -68,7 +111,14 @@ class Orchestrator:
         self.fx = FxService(sources.fx, settings.fx_max_age_hours)
         self.logger = LoggerAgent(db, bus, settings, self.warnings)
         self.scout = ScoutAgent(db, bus, self.logger, providers, settings.max_watchlist_per_chain)
-        self.filter = FilterAgent(db, bus, self.logger, providers, settings.watch_minutes)
+        self.filter = FilterAgent(
+            db,
+            bus,
+            self.logger,
+            providers,
+            settings.watch_minutes,
+            workers=settings.security_workers,
+        )
         self.analyst = AnalystAgent(db, bus)
         self.risk = RiskManager(db, bus, settings, self.logger, self.warnings, providers, self.fx)
         self.executor = ExecutorAgent(db, bus, settings, self.logger, self.risk, providers)
@@ -87,8 +137,9 @@ class Orchestrator:
         self._outages: dict[str, int] = {}
         self.started_at = clock.now()
         self.last_cycle: dict[str, str] = {}
+        self.loops: dict[str, LoopStatus] = {}
         self._last_perf: datetime | None = None
-        self._empty_cycles = 0
+        self._last_candidate_at = clock.now()
 
     # ------------------------------------------------------------------- lifecycle
     async def startup(self) -> None:
@@ -127,14 +178,18 @@ class Orchestrator:
     def start(self) -> None:
         if not self.settings.agents_enabled:
             return
-        loops: list[tuple[str, Callable[[], Awaitable[None]], float]] = [
+        st = self.settings
+        loops: list[tuple[str, Callable[[], Awaitable[float | None]], float]] = [
             ("fx", self.fx_cycle, 1800),
-            ("discovery", self.discovery_cycle, self.settings.scout_interval_s),
-            ("watch", self.watch_cycle, 45),
-            ("monitor", self.monitor_cycle, self.settings.monitor_interval_s),
+            ("discovery", self.discovery_cycle, 15),
+            ("filter", self.filter_cycle, st.filter_interval_s),
+            ("watch", self.watch_cycle, st.watch_interval_s),
+            ("monitor", self.monitor_cycle, st.monitor_interval_s),
+            ("health", self.health_cycle, 5),
             ("maintenance", self.maintenance_cycle, 3600),
         ]
         for name, fn, interval in loops:
+            self.loops[name] = LoopStatus(name, interval)
             self._tasks.append(asyncio.create_task(self._loop(name, fn, interval), name=name))
 
     async def stop(self) -> None:
@@ -145,22 +200,39 @@ class Orchestrator:
                 await task
         self._tasks.clear()
 
-    async def _loop(self, name: str, fn: Callable[[], Awaitable[None]], interval: float) -> None:
+    async def _loop(
+        self, name: str, fn: Callable[[], Awaitable[float | None]], interval: float
+    ) -> None:
+        """One independent loop. A slow or hanging source in one loop never blocks the
+        others; every loop reports its last successful run."""
+        set_priority(LOOP_PRIORITY.get(name, Priority.WATCH))
+        status = self.loops.setdefault(name, LoopStatus(name, interval))
         await asyncio.sleep(1)
         while True:
+            delay: float | None = None
+            started = time.perf_counter()
+            status.running_since = clock.iso(clock.now())
             try:
-                await fn()
-                self.last_cycle[name] = clock.iso(clock.now())
+                delay = await fn()
+                now = clock.iso(clock.now())
+                self.last_cycle[name] = now
+                status.last_ok_at = now
+                status.runs += 1
                 self.warnings.clear(INTERNAL_ERROR, name)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:  # never crash the bot loop; report in plain language
                 log.exception("cycle %s failed", name)
+                status.last_error_at = clock.iso(clock.now())
+                status.last_error = f"{type(exc).__name__}: {exc}"
                 if self.warnings.raise_(INTERNAL_ERROR, name, f"{type(exc).__name__}: {exc}"):
                     await self.logger.log_code(
                         "error", "LOGGER", INTERNAL_ERROR, f"{name}: {type(exc).__name__}: {exc}"
                     )
-            await asyncio.sleep(interval)
+            finally:
+                status.running_since = None
+                status.last_duration_s = time.perf_counter() - started
+            await asyncio.sleep(interval if delay is None else delay)
 
     # -------------------------------------------------------------------- health
     async def update_data_health(self) -> None:
@@ -199,7 +271,11 @@ class Orchestrator:
             self.warnings.clear(RATE_LIMITED, client.name)
 
     # --------------------------------------------------------------------- cycles
-    async def fx_cycle(self) -> None:
+    async def health_cycle(self) -> None:
+        """Every 5 s: turn source health into warnings at once (v1.0.0: end of a cycle)."""
+        await self.update_data_health()
+
+    async def fx_cycle(self) -> float | None:
         try:
             await self.fx.refresh()
             self.warnings.clear(FX_UNAVAILABLE, "fx")
@@ -207,25 +283,32 @@ class Orchestrator:
             if self.fx.current() is None and self.warnings.raise_(FX_UNAVAILABLE, "fx", str(exc)):
                 await self.logger.log_code("warning", "RISK", FX_UNAVAILABLE, str(exc))
         await self.update_data_health()
+        return None
 
-    async def discovery_cycle(self) -> None:
-        new = await self.scout.discover()
+    async def discovery_cycle(self) -> float | None:
+        """ONE planned discovery request; the GeckoTerminal limiter sets the pace."""
+        cold = not await repo.watched_tokens(self.db)
+        new = await self.scout.discover_step(cold)
         for c in new:
             if c.reference_price_usd:
                 self.reference_prices[(c.chain, c.address)] = (c.reference_price_usd, c.seen_at)
-        accepted = await self.filter.process_pending()
         if len(self.reference_prices) > 5000:
             self.reference_prices.clear()
-        self._empty_cycles = (
-            0 if accepted or await repo.watched_tokens(self.db) else (self._empty_cycles + 1)
-        )
-        if self._empty_cycles >= 20:  # ~30 minutes without any usable token
+        now = clock.monotonic()
+        return min(15.0, max(1.0, self.scout.planner.seconds_until_next(now, cold)))
+
+    async def filter_cycle(self) -> float | None:
+        accepted = await self.filter.process_pending()
+        now = clock.now()
+        if accepted or await repo.watched_tokens(self.db):
+            self._last_candidate_at = now
+        if now - self._last_candidate_at >= NO_CANDIDATES_AFTER:
             self.warnings.raise_(NO_CANDIDATES, "filter")
         else:
             self.warnings.clear(NO_CANDIDATES, "filter")
-        await self.update_data_health()
+        return None
 
-    async def watch_cycle(self) -> None:
+    async def watch_cycle(self) -> float | None:
         by_chain = await self.scout.observe()
         active = await self.strategies.active()
         for snaps in by_chain.values():
@@ -254,7 +337,7 @@ class Orchestrator:
                         signal.reason_en,
                     )
                     break  # one strategy per token per cycle
-        await self.update_data_health()
+        return None
 
     async def try_entry(
         self,
@@ -324,7 +407,7 @@ class Orchestrator:
         assert isinstance(decision, ApprovedOrder)
         return await self.executor.execute_entry(decision)
 
-    async def monitor_cycle(self) -> None:
+    async def monitor_cycle(self) -> float | None:
         await self.risk.sync_from_db()
         await self.risk.roll_day_if_needed()
         positions = await self.risk.open_positions()
@@ -342,6 +425,7 @@ class Orchestrator:
         await self._record_performance()
         for hook in self.hooks:
             await hook()
+        return None
 
     async def _monitor_positions(self, positions: list[Row]) -> None:
         by_chain: dict[str, list[Row]] = {}
@@ -421,5 +505,6 @@ class Orchestrator:
         )
         self.bus.publish("equity", {"ts": clock.iso(now), "equity_eur": str(view.equity_eur)})
 
-    async def maintenance_cycle(self) -> None:
+    async def maintenance_cycle(self) -> float | None:
         await self.logger.maintenance()
+        return None

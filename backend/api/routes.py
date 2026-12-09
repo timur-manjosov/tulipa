@@ -22,6 +22,7 @@ from core import clock, testphase
 from core.errors import CATALOG, LOGIN_LOCKED, NO_PASSWORD
 from core.money import ZERO, D
 from database.db import Database
+from database.pipeline_stats import pipeline_stats
 from goals import report
 from goals.comparison import compare_chains
 from goals.goal import days_since, evaluate_goal
@@ -269,6 +270,15 @@ async def overview(request: Request) -> dict[str, Any]:
         "system": system_light(bot),
         "open_positions": len(await bot.risk.open_positions()),
     }
+
+
+@router.get("/pipeline", dependencies=[Auth])
+async def pipeline(request: Request) -> dict[str, Any]:
+    """Funnel (1 h / 24 h), throughput, wait times, rejection reasons and loop status."""
+    bot = _bot(request)
+    stats = await pipeline_stats(_db(request))
+    stats["loops"] = [status.as_dict() for status in bot.loops.values()]
+    return stats
 
 
 @router.get("/goal", dependencies=[Auth])

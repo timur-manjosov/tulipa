@@ -72,9 +72,10 @@ class ChainDataProvider(abc.ABC):
         self._native_usd: tuple[Decimal, float] | None = None
 
     # --- discovery & market data ------------------------------------------------
-    async def discover(self) -> list[Candidate]:
-        return await geckoterminal.new_pools(
-            self.sources.geckoterminal, self.geckoterminal_network, self.chain
+    async def discover(self, kind: str = "new_pools", page: int = 1) -> list[Candidate]:
+        """One GeckoTerminal pool list (``new_pools`` or ``trending_pools``) – ONE request."""
+        return await geckoterminal.pools(
+            self.sources.geckoterminal, self.geckoterminal_network, self.chain, kind, page
         )
 
     async def pairs_for_tokens(self, addresses: Iterable[str]) -> dict[str, PairSnapshot]:

@@ -68,6 +68,10 @@ Token, die nur zu jung, zu dünn oder zu ruhig sind, bekommen den Status "späte
 werden bis zu 6 Stunden lang alle 15 Minuten erneut geprüft. Sicherheitsprobleme (Honeypot,
 Mint-Authority, hohe Steuern …) führen dagegen zum dauerhaften Ausschluss.
 
+> **Vermerk (2026-12-09, v1.1.0):** Die festen 15 Minuten wurden durch einen geplanten
+> Zeitpunkt `retry_at` ersetzt (siehe D17). Die Unterscheidung „noch nicht bereit" ≠ „abgelehnt"
+> und die Höchstdauer von 6 Stunden bleiben unverändert.
+
 ## D10 – Passwort in der Datenbank statt in der .env
 Der argon2-Hash wird in der Datenbank gespeichert. So kann `./tulipa password` und das
 Dashboard das Passwort ändern, ohne dass jemand die `.env` bearbeiten muss, und es gibt keine
@@ -88,3 +92,64 @@ schlechter ist als die aktive Version. Er wird nie automatisch aktiviert.
 Momentum: Stop-Loss 10 %, Kursziel 35 %; Liquiditäts-Ausbruch: 9 % / 30 %. Mit typischen
 Solana-Kosten (~3–4 % für Kauf + Verkauf bei 2 €) ergibt das knapp über 2:1 nach Kosten. Engere
 Ziele würden die 2:1-Regel nach Kosten fast nie erfüllen.
+
+## D14 – GeckoTerminal: 4 Abfragen/Minute, eine Abfrage pro Zeitfenster (v1.1.0)
+Die öffentliche GeckoTerminal-API erlaubt ohne Schlüssel laut Dokumentation **ca. 5 Abfragen pro
+Minute** (nicht ~10, wie im Überarbeitungs-Auftrag angenommen – siehe `DATA_SOURCES.md`) und
+erneuert ihre Listen nur alle 60 Sekunden. v1.0.0 nutzte 5/min und lag damit genau am Limit.
+v1.1.0 nutzt **4/min** und einen Planer (`DiscoveryPlanner`), der pro Zeitfenster genau *eine*
+Abfrage stellt: Seite 1 der neuen Pools je Chain höchstens alle 60 s (öfter liefert der Cache
+nichts Neues), reihum statt drei Abfragen auf einmal. Ist die Beobachtungsliste leer
+(Kaltstart), kommen alle 300 s abwechselnd „Trending Pools" und Seite 2 der neuen Pools hinzu.
+Ein Schlüssel ist weiterhin nicht nötig; mit CoinGecko-Demo-Schlüssel gilt das höhere Limit.
+
+## D15 – Getrennte Schleifen und ein Budget mit Vorrang (v1.1.0)
+Statt eines 90-Sekunden-Zyklus, in dem Suche, Prüfung und Beobachtung nacheinander liefen,
+gibt es eigene Schleifen: Suche (Schritt alle ≤ 15 s), Prüfung (10 s), Beobachtung (45 s),
+offene Positionen (5 s), Gesundheit (5 s). Jede meldet ihren letzten erfolgreichen Lauf. Alle
+teilen sich die Rate-Limiter der Quellen; wer wartet, wird nach Vorrang bedient:
+**Positionen > Beobachtungsliste > Sicherheitsprüfung > Suche**. Damit niemand verhungert,
+steigt die Priorität wartender Anfragen alle 20 s um eine Stufe (Positionen bleiben immer
+vorne). Die Limiter vergeben Abfragen gleichmäßig verteilt (Eimer-Größe 1) – die
+dokumentierten Limits werden nie überschritten (Test in virtueller Zeit).
+
+## D16 – Schnell aufgeben statt warten: Fail-fast und Schutzschalter (v1.1.0)
+Netzwerkfehler und Zeitüberschreitungen werden nicht mehr mehrfach wiederholt. Nach 3 Fehlern
+in Folge öffnet ein Schutzschalter (Circuit Breaker): Die Quelle wird 30 s (dann 60, 120 … bis
+300 s, ±20 % Zufall) nicht gefragt, danach testet *eine* Probeanfrage, ob sie wieder da ist. So
+blockiert eine hängende Quelle keine andere Schleife mehr (v1.0.0: Suche stand bis zu 6 min
+still, siehe `PERFORMANCE.md`). HTTP 429 zählt nicht als Ausfall: Der Limiter wartet die
+angegebene `Retry-After`-Zeit ab. Kurze Wiederholungen gibt es nur bei 5xx und kaputtem JSON.
+
+## D17 – Geplante Neuprüfung (`retry_at`) und faire Warteschlange (v1.1.0)
+Migration 2 ergänzt `tokens.retry_at` und `tokens.retry_count` (nur neue Spalten, keine
+Daten werden verändert). „Zu jung" wird genau dann erneut geprüft, wenn das Paar alt genug ist
+(Erstellung + Mindestalter + 1 min); andere „noch nicht bereit"-Gründe nach 5, 10, dann alle
+15 Minuten, höchstens 6 Stunden lang. Die Warteschlange wird nach Fälligkeit
+(`COALESCE(retry_at, updated_at)`) und reihum je Chain abgearbeitet – v1.0.0 nahm immer die 60
+neuesten Token, ältere fällige verhungerten bei viel Betrieb. Alte Zeilen ohne `retry_at`
+werden wie bisher nach 15 Minuten wieder fällig.
+
+## D18 – Sicherheitsprüfung nach Budget statt fester Anzahl (v1.1.0)
+`max_checks_per_cycle = 4` entfällt. Pro Durchlauf wird so viel geprüft, wie das kleinste
+Sicherheits-Limit in 60 s erlaubt (heute GoPlus 10/min → 10 Prüfungen), mit 3 parallelen
+Arbeitern (`TULIPA_SECURITY_WORKERS`, 1–5). Die Quellen eines Tokens (z. B. GoPlus + RugCheck) werden
+gleichzeitig gefragt; fällt eine aus, gilt dieselbe `safe()`-Regel wie bisher. Reihenfolge:
+früher Verschobene zuerst, dann nach Qualität (Liquidität × Volumen). **Was** akzeptiert wird,
+ist unverändert (FilterRules, Sicherheitsregeln).
+
+## D19 – Positionen alle 5 s, Beobachtungsliste bis 90 je Chain (v1.1.0)
+DexScreener erlaubt 300 Abfragen/min für Paar-Daten; Tulipa nutzt höchstens 120/min (unverändert).
+Planung (je Minute, 3 Chains): Positionen alle 5 s, eine Abfrage je Chain mit offener Position
+→ max. 36; Beobachtung alle 45 s, 30 Adressen je Abfrage, 90 Token je Chain → 3 × 3 × 60/45 =
+12; Prüfung realistisch ≤ 1 Abfrage je Chain und Durchlauf (10 s) → ≤ 18; Wechselkurs der
+Grundwährung ~1,5. Summe ≈ 67,5/min ≈ **56 % von 120** (mit 100 Token je Chain ≈ 60 %). Damit
+bleibt Reserve; mehr als 90 je Chain wird nicht erlaubt (`TULIPA_MAX_WATCHLIST_PER_CHAIN`, 10–100).
+Gemessen in der Simulation: siehe `PERFORMANCE.md`.
+
+## D20 – Gebündelte Schreibzugriffe (v1.1.0)
+Marktdaten der Beobachtungsliste werden je Chain in *einer* Transaktion mit `executemany`
+geschrieben statt Zeile für Zeile. Neue Indizes (Migration 2) beschleunigen Warteschlange und
+Trichter-Auswertung (`GET /api/pipeline`). Die Auswertung liest nur vorhandene Tabellen – es
+gibt keine zusätzliche Buchführung, die nach einem Neustart falsch sein könnte.
+

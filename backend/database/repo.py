@@ -28,13 +28,22 @@ async def known_token(db: Database, chain: str, address: str) -> Row | None:
 
 
 async def insert_candidate(db: Database, c: Candidate) -> bool:
-    """Insert a newly found token. Returns False if it was already known."""
-    now = clock.iso(clock.now())
+    """Insert a newly found token. Returns False if it was already known.
+
+    A known token that is waiting for a planned re-check (``retry``) is only put back into
+    the queue when its re-check is due; an expired one after 30 minutes.
+    """
+    now_dt = clock.now()
+    now = clock.iso(now_dt)
     row = await known_token(db, c.chain, c.address)
     if row is not None:
-        retry_ok = row["status"] in (RETRY, EXPIRED) and row["updated_at"] < clock.iso(
-            clock.now() - timedelta(minutes=30)
-        )
+        if row["status"] == RETRY:
+            due = row["retry_at"] or clock.iso(clock.parse_iso(row["updated_at"]) + REQUEUE_LEGACY)
+            retry_ok = due <= now
+        else:
+            retry_ok = row["status"] == EXPIRED and row["updated_at"] < clock.iso(
+                now_dt - timedelta(minutes=30)
+            )
         if not retry_ok:
             return False
         await db.execute(
@@ -61,10 +70,29 @@ async def insert_candidate(db: Database, c: Candidate) -> bool:
     return True
 
 
-async def pending_tokens(db: Database, limit: int) -> list[Row]:
-    return await db.fetchall(
-        "SELECT * FROM tokens WHERE status = ? ORDER BY first_seen DESC LIMIT ?", (NEW, limit)
-    )
+async def pending_tokens(db: Database, per_chain: int) -> list[Row]:
+    """Fair FILTER queue: oldest *due* token first, chains interleaved round-robin.
+
+    "Due" = never checked (``retry_at`` empty) or the planned re-check time has passed.
+    Ordering by the time a token became due means re-checked tokens can never be pushed
+    back by a flood of fresh ones (v1.0.0 took the newest 60, which starved them).
+    """
+    now = clock.iso(clock.now())
+    chains = await db.fetchall("SELECT DISTINCT chain FROM tokens WHERE status = ?", (NEW,))
+    queues: list[list[Row]] = []
+    for row in chains:
+        queues.append(
+            await db.fetchall(
+                "SELECT * FROM tokens WHERE status = ? AND chain = ? "
+                "AND (retry_at IS NULL OR retry_at <= ?) "
+                "ORDER BY COALESCE(retry_at, updated_at) ASC LIMIT ?",
+                (NEW, row["chain"], now, per_chain),
+            )
+        )
+    out: list[Row] = []
+    for i in range(max((len(q) for q in queues), default=0)):
+        out.extend(q[i] for q in queues if i < len(q))
+    return out
 
 
 async def expire_stale_new(db: Database, older_than: timedelta) -> int:
@@ -79,23 +107,67 @@ async def expire_stale_new(db: Database, older_than: timedelta) -> int:
     return len(rows)
 
 
-async def requeue_retries(db: Database, after: timedelta, max_age: timedelta) -> int:
-    """Put tokens that were 'not yet ready' back into the FILTER queue.
+# Tokens that were set to "retry" by v1.0.0 have no planned time: treat them as due 15
+# minutes after their last update (the old fixed interval).
+REQUEUE_LEGACY = timedelta(minutes=15)
 
-    Only non-critical reasons are retried (too new, too little volume …); tokens with
-    security problems stay rejected forever.
+
+async def requeue_due(db: Database, max_age: timedelta) -> int:
+    """Put tokens whose planned re-check is due back into the FILTER queue.
+
+    Only non-critical reasons are ever planned for a re-check (too new, too little
+    volume …); tokens with security problems stay rejected forever. Tokens first seen
+    longer than ``max_age`` ago are not re-checked any more.
     """
     now = clock.now()
+    legacy_due = clock.iso(now - REQUEUE_LEGACY)
     rows = await db.fetchall(
-        "SELECT chain, address FROM tokens WHERE status = ? AND updated_at < ? AND first_seen > ?",
-        (RETRY, clock.iso(now - after), clock.iso(now - max_age)),
+        "SELECT chain, address FROM tokens WHERE status = ? AND first_seen > ? AND "
+        "((retry_at IS NOT NULL AND retry_at <= ?) OR (retry_at IS NULL AND updated_at < ?))",
+        (RETRY, clock.iso(now - max_age), clock.iso(now), legacy_due),
     )
-    for row in rows:
-        await db.execute(
+    if rows:
+        await db.executemany(
             "UPDATE tokens SET status = ?, updated_at = ? WHERE chain = ? AND address = ?",
-            (NEW, clock.iso(now), row["chain"], row["address"]),
+            [(NEW, clock.iso(now), r["chain"], r["address"]) for r in rows],
         )
     return len(rows)
+
+
+async def schedule_retry(
+    db: Database,
+    chain: str,
+    address: str,
+    retry_at: datetime,
+    *,
+    reject_code: str,
+    reason_de: str,
+    reason_en: str,
+) -> None:
+    """ "Not ready yet": re-check at a planned time instead of a fixed interval."""
+    await db.execute(
+        "UPDATE tokens SET status = ?, reject_code = ?, reject_reason_de = ?, "
+        "reject_reason_en = ?, retry_at = ?, retry_count = retry_count + 1, updated_at = ? "
+        "WHERE chain = ? AND address = ?",
+        (
+            RETRY,
+            reject_code,
+            reason_de,
+            reason_en,
+            clock.iso(retry_at),
+            clock.iso(clock.now()),
+            chain,
+            address,
+        ),
+    )
+
+
+async def defer(db: Database, chain: str, address: str, until: datetime) -> None:
+    """Keep a token in the queue but skip it until ``until`` (e.g. not indexed yet)."""
+    await db.execute(
+        "UPDATE tokens SET retry_at = ? WHERE chain = ? AND address = ? AND status = ?",
+        (clock.iso(until), chain, address, NEW),
+    )
 
 
 async def set_status(
@@ -129,21 +201,57 @@ async def set_status(
 
 
 async def update_market(db: Database, snap: PairSnapshot) -> None:
-    await db.execute(
-        "UPDATE tokens SET symbol = ?, name = ?, pair_address = ?, dex_id = ?, price_usd = ?, "
-        "liquidity_usd = ?, pair_created_at = ? WHERE chain = ? AND address = ?",
-        (
-            snap.symbol,
-            snap.name,
-            snap.pair_address,
-            snap.dex_id,
-            str(snap.price_usd),
-            str(snap.liquidity_usd),
-            clock.iso(snap.pair_created_at) if snap.pair_created_at else None,
-            snap.chain,
-            snap.token_address,
-        ),
+    await db.execute(_MARKET_SQL, _market_params(snap))
+
+
+def _market_params(snap: PairSnapshot) -> tuple[Any, ...]:
+    return (
+        snap.symbol,
+        snap.name,
+        snap.pair_address,
+        snap.dex_id,
+        str(snap.price_usd),
+        str(snap.liquidity_usd),
+        clock.iso(snap.pair_created_at) if snap.pair_created_at else None,
+        snap.chain,
+        snap.token_address,
     )
+
+
+_MARKET_SQL = (
+    "UPDATE tokens SET symbol = ?, name = ?, pair_address = ?, dex_id = ?, price_usd = ?, "
+    "liquidity_usd = ?, pair_created_at = ? WHERE chain = ? AND address = ?"
+)
+_SNAPSHOT_SQL = (
+    "INSERT INTO snapshots(chain, address, ts, price_usd, liquidity_usd, volume_m5, "
+    "volume_h1) VALUES(?, ?, ?, ?, ?, ?, ?)"
+)
+
+
+def _snapshot_params(snap: PairSnapshot) -> tuple[Any, ...]:
+    return (
+        snap.chain,
+        snap.token_address,
+        clock.iso(snap.fetched_at),
+        str(snap.price_usd),
+        str(snap.liquidity_usd),
+        str(snap.volume_m5),
+        str(snap.volume_h1),
+    )
+
+
+async def record_market(db: Database, snaps: list[PairSnapshot]) -> None:
+    """Snapshots + market columns for many tokens in ONE transaction (one commit)."""
+    if not snaps:
+        return
+    async with db.transaction():
+        await db.executemany(_SNAPSHOT_SQL, [_snapshot_params(s) for s in snaps])
+        await db.executemany(_MARKET_SQL, [_market_params(s) for s in snaps])
+
+
+async def update_markets(db: Database, snaps: list[PairSnapshot]) -> None:
+    if snaps:
+        await db.executemany(_MARKET_SQL, [_market_params(s) for s in snaps])
 
 
 async def watched_tokens(db: Database) -> list[Row]:
@@ -153,19 +261,7 @@ async def watched_tokens(db: Database) -> list[Row]:
 
 
 async def add_snapshot(db: Database, snap: PairSnapshot) -> None:
-    await db.execute(
-        "INSERT INTO snapshots(chain, address, ts, price_usd, liquidity_usd, volume_m5, "
-        "volume_h1) VALUES(?, ?, ?, ?, ?, ?, ?)",
-        (
-            snap.chain,
-            snap.token_address,
-            clock.iso(snap.fetched_at),
-            str(snap.price_usd),
-            str(snap.liquidity_usd),
-            str(snap.volume_m5),
-            str(snap.volume_h1),
-        ),
-    )
+    await db.execute(_SNAPSHOT_SQL, _snapshot_params(snap))
 
 
 async def liquidity_history(

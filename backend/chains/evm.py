@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 
 from chains.provider import ChainCostParams, ChainDataProvider, Sources, safe
@@ -28,16 +29,18 @@ class EvmProvider(ChainDataProvider):
     async def _security_checks(
         self, address: str, pair_address: str
     ) -> list[tuple[str, SecurityFindings | None]]:
-        return [
-            await safe(
+        # Both sources at the same time (v1.0.0 asked them one after the other).
+        results = await asyncio.gather(
+            safe(
                 "goplus",
                 security.goplus_evm(self.sources.goplus, self.chain_id, address, pair_address),
             ),
-            await safe(
+            safe(
                 "honeypot.is",
                 security.honeypot(self.sources.honeypot, self.chain_id, address, pair_address),
             ),
-        ]
+        )
+        return list(results)
 
 
 class EthereumProvider(EvmProvider):

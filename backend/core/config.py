@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Language = Literal["de", "en"]
@@ -44,10 +45,16 @@ class Settings(BaseSettings):
 
     # --- Agent loop -----------------------------------------------------------
     agents_enabled: bool = True
-    scout_interval_s: int = 90
-    monitor_interval_s: int = 20
+    # v1.1: independent loops. Discovery has no fixed interval any more – it spreads the
+    # GeckoTerminal budget evenly over the chains (see agents/scout.py).
+    filter_interval_s: int = Field(default=10, ge=5, le=300)  # pause between FILTER passes
+    security_workers: int = Field(default=3, ge=1, le=5)  # parallel security checks
+    watch_interval_s: int = Field(default=45, ge=15, le=600)  # watchlist market data
+    # Open positions: every 5 s (v1.0.0: 20 s). Budget: docs/PERFORMANCE.md.
+    monitor_interval_s: int = Field(default=5, ge=3, le=60)
     watch_minutes: int = 120  # how long an accepted token stays on the watchlist
-    max_watchlist_per_chain: int = 60
+    # 90 per chain keeps DexScreener at <= ~56 % of Tulipa's own 120/min (PERFORMANCE.md).
+    max_watchlist_per_chain: int = Field(default=90, ge=10, le=100)
     fill_latency_s: float = 2.0  # simulated delay between decision and fill
     max_data_age_s: int = 120  # older market data counts as stale
     max_price_conflict_pct: Decimal = Decimal("15")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from decimal import Decimal
 
 from chains.provider import ChainCostParams, ChainDataProvider, Sources, safe
@@ -36,9 +37,9 @@ class SolanaProvider(ChainDataProvider):
     async def _security_checks(
         self, address: str, pair_address: str
     ) -> list[tuple[str, SecurityFindings | None]]:
-        return [
-            await safe(
-                "goplus", security.goplus_solana(self.sources.goplus, address, pair_address)
-            ),
-            await safe("rugcheck", security.rugcheck(self.sources.rugcheck, address)),
-        ]
+        # Both sources at the same time (v1.0.0 asked them one after the other).
+        results = await asyncio.gather(
+            safe("goplus", security.goplus_solana(self.sources.goplus, address, pair_address)),
+            safe("rugcheck", security.rugcheck(self.sources.rugcheck, address)),
+        )
+        return list(results)
