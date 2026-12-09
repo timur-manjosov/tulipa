@@ -6,6 +6,7 @@ import { useLive } from "../services/live";
 import { Disclaimer, LanguageSwitch, Logo } from "./ui";
 
 const NAV = [
+  ["cockpit", "◉"],
   ["overview", "◎"],
   ["goal", "◇"],
   ["chains", "⛓"],

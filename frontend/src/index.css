@@ -9,6 +9,7 @@
   --color-amber: #ffb454;
   --color-success: #43d6a0;
   --color-danger: #ff5c7a;
+  --color-info: #5ab0ff; /* neutral: info messages and warm-up (v1.1) */
   --color-text: #e8eaf6;
   --color-muted: #8d95b3;
   --font-sans: "Sora", ui-sans-serif, system-ui, sans-serif;

@@ -31,7 +31,8 @@
     "report": "Bericht",
     "logs": "Live-Logs",
     "settings": "Einstellungen",
-    "help": "Hilfe & Glossar"
+    "help": "Hilfe & Glossar",
+    "cockpit": "Cockpit"
   },
   "start": {
     "tagline": "Ein Bot, der Memecoins auf Solana, Ethereum und Base beobachtet und mit Spielgeld handelt.",
@@ -55,7 +56,11 @@
     "title": "Systemstatus",
     "green": "Grün",
     "yellow": "Gelb",
-    "red": "Rot"
+    "red": "Rot",
+    "blue": "Blau (Aufwärmen)",
+    "showOthers": "{n} weitere Meldungen anzeigen",
+    "hideOthers": "Weitere Meldungen ausblenden",
+    "serious": "{n} davon wichtig"
   },
   "overview": {
     "title": "Übersicht",
@@ -419,6 +424,94 @@
     "holder": [
       "Holder",
       "Wallets, die einen Token besitzen. Wenige große Holder können den Preis leicht abstürzen lassen."
+    ],
+    "funnel": [
+      "Trichter",
+      "Wie viele Token der Bot gefunden, geprüft, beobachtet und gekauft hat – von oben nach unten werden es immer weniger."
+    ],
+    "warmup": [
+      "Aufwärmphase",
+      "Die ersten Minuten nach dem Start, in denen der Bot Wechselkurs, Datenquellen und erste Token lädt; die Ampel ist dann blau."
+    ],
+    "latency": [
+      "Latenz",
+      "Wie lange eine Datenquelle für eine Antwort braucht, in Millisekunden – kleiner ist besser."
     ]
+  },
+  "cockpit": {
+    "title": "Cockpit",
+    "intro": "Alles Wichtige auf einen Blick: Was der Bot gerade tut, was er findet und wie es den offenen Positionen geht.",
+    "paper": "Paper-Modus – nur Spielgeld",
+    "uptime": "Läuft seit",
+    "sources": "Datenquellen und Antwortzeit",
+    "loops": "Letzter erfolgreicher Lauf",
+    "loop": {
+      "fx": "Wechselkurs",
+      "discovery": "Suche",
+      "filter": "Prüfung",
+      "watch": "Beobachtung",
+      "monitor": "Positionen",
+      "health": "Gesundheit",
+      "maintenance": "Wartung"
+    },
+    "ago": "vor {d}",
+    "chainIssue": "Gebühren-Daten gestört",
+    "funnel": "Trichter",
+    "windows": {
+      "1h": "1 Std.",
+      "24h": "24 Std."
+    },
+    "stage": {
+      "found": "Gefunden",
+      "checked": "Geprüft",
+      "watched": "Beobachtet",
+      "bought": "Gekauft"
+    },
+    "throughput": "Prüfungen pro Stunde",
+    "perHour": "{n} / Std.",
+    "waitToCheck": "Wartezeit bis zur Prüfung (Median)",
+    "blocked": "Vom Risk Manager abgelehnt",
+    "topReasons": "Häufigste Gründe für „nein“",
+    "noRejections": "In diesem Zeitraum wurde noch nichts aussortiert.",
+    "activity": "Was gerade passiert",
+    "positions": "Offene Positionen",
+    "noPositions": "Keine offenen Positionen – der Bot kauft nur, wenn alle Prüfungen und Regeln passen.",
+    "invested": "eingesetzt {v}",
+    "priceRange": "Kurs zwischen Stop-Loss und Kursziel",
+    "stop": "Stopp",
+    "entry": "Kauf",
+    "target": "Ziel",
+    "now": "Aktueller Kurs:",
+    "belowStop": "unter dem Stopp – wird verkauft",
+    "aboveTarget": "über dem Ziel – wird verkauft",
+    "timeStop": "Zeit-Stopp in",
+    "timeStopDue": "fällig",
+    "chart": "Chart auf DexScreener ↗",
+    "range": "Zeitraum",
+    "ranges": {
+      "1d": "1T",
+      "7d": "7T",
+      "30d": "30T",
+      "all": "Alles"
+    },
+    "drawdownAll": "Größter Rückgang seit Start (alle Daten): {v}",
+    "done": "erledigt",
+    "open": "offen",
+    "check": {
+      "password": "Passwort gesetzt",
+      "sources": "Datenquellen geprüft",
+      "fx": "Wechselkurs geladen",
+      "found": "Erste Token gefunden",
+      "watched": "Erster Token auf der Beobachtungsliste"
+    },
+    "warmup": {
+      "title": "Erste Schritte",
+      "intro": "Nach dem Start braucht der Bot ein paar Minuten, um Daten zu sammeln. Hier siehst du, wie weit er ist.",
+      "dismiss": "Ausblenden",
+      "selftest": "Selbsttest der Sicherheitsquellen:",
+      "expectation": "Was ist normal? In unserer Simulation mit erfundenen Marktdaten stand der erste Token nach etwa {first} Minuten auf der Beobachtungsliste. Echte Märkte können schneller oder deutlich langsamer sein – ein Trade kann Stunden dauern.",
+      "demoKey": "Optional: Mit einem kostenlosen CoinGecko-Demo-Key (Einstellungen) sucht der Bot schneller nach neuen Pools.",
+      "https": "Tipp: Mit einer eigenen Domain bekommst du automatisch HTTPS (verschlüsselte Verbindung). Siehe README, Abschnitt Domain."
+    }
   }
 }

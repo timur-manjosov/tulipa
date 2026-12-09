@@ -96,3 +96,23 @@ export function pnlClass(value: string | number | null | undefined): string {
   if (n === null || n === 0) return "text-muted";
   return n > 0 ? "text-success" : "text-danger";
 }
+
+/** "1 h 05 min", "4 min", "35 s" – for countdowns and uptime. */
+export function formatDuration(seconds: number | null | undefined, lang: Lang): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return DASH;
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const days = Math.floor(s / 86_400);
+  const hours = Math.floor((s % 86_400) / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  if (days > 0) return lang === "de" ? `${days} T ${hours} h` : `${days} d ${hours} h`;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, "0")} min`;
+  return `${minutes} min`;
+}
+
+/** Seconds since an ISO timestamp (null if unknown). */
+export function secondsSince(iso: string | null | undefined, now: number = Date.now()): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? Math.max(0, (now - t) / 1000) : null;
+}

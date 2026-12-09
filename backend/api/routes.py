@@ -249,6 +249,7 @@ async def sources(request: Request) -> dict[str, Any]:
     bot = _bot(request)
     uptime = (clock.now() - bot.running_since).total_seconds() if bot.running_since else None
     return {
+        "system": system_status(bot),
         "sources": sources_status(bot),
         "loops": loops_status(bot),
         "uptime_s": None if uptime is None else round(uptime),

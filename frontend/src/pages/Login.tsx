@@ -19,7 +19,7 @@ export function LoginPage() {
 
   if (status === "in") {
     const from = (location.state as { from?: string } | null)?.from;
-    return <Navigate to={from ?? "/app/overview"} replace />;
+    return <Navigate to={from ?? "/app/cockpit"} replace />;
   }
 
   const submit = async (e: FormEvent) => {
@@ -28,7 +28,7 @@ export function LoginPage() {
     setError(null);
     try {
       await login(password);
-      navigate("/app/overview", { replace: true });
+      navigate("/app/cockpit", { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) setError(t("login.locked"));
       else if (err instanceof ApiError && err.status === 409) setError(t("start.noPassword"));

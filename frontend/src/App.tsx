@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { I18nProvider } from "./i18n";
 import { AgentsPage } from "./pages/Agents";
 import { ChainsPage } from "./pages/Chains";
+import { CockpitPage } from "./pages/Cockpit";
 import { GoalPage } from "./pages/Goal";
 import { HelpPage } from "./pages/Help";
 import { LoginPage } from "./pages/Login";
@@ -49,7 +50,8 @@ export default function App() {
                     </RequireAuth>
                   }
                 >
-                  <Route index element={<Navigate to="overview" replace />} />
+                  <Route index element={<Navigate to="cockpit" replace />} />
+                  <Route path="cockpit" element={<CockpitPage />} />
                   <Route path="overview" element={<OverviewPage />} />
                   <Route path="goal" element={<GoalPage />} />
                   <Route path="chains" element={<ChainsPage />} />
