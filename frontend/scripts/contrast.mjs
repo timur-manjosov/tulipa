@@ -95,7 +95,7 @@ add("--focus", ["--bg", "--surface-1", "--surface-2"], UI, "Fokusring");
 add("--line-strong", ["--surface-1", "--surface-2"], UI, "Eingabe-Rahmen");
 add("--primary", ["--surface-1", "--surface-2", "--surface-3"], UI, "Aktiver Reiter (Zustand)");
 for (const chain of ["--chain-solana", "--chain-ethereum", "--chain-base"]) add(chain, ["--surface-1", "--surface-2"], UI, "Chain-Punkt");
-for (const stop of ["--aurora-1", "--aurora-2", "--aurora-3", "--aurora-4"]) add(stop, ["--surface-1", "--surface-2"], UI, "Verlauf (Balken/Ring)");
+for (const stop of ["--aurora-1", "--aurora-2", "--aurora-3", "--aurora-4"]) add(stop, ["--bg", "--surface-1", "--surface-2"], UI, "Verlauf (Balken/Ring, Display-Text)");
 
 const tokens = parseTokens(css);
 // White text on every stop of the primary gradient.

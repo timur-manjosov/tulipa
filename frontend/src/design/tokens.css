@@ -137,3 +137,11 @@
     --dur-slow: 0ms;
   }
 }
+
+/* Print (report): always the light theme, whatever is chosen on screen. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}

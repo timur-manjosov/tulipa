@@ -520,3 +520,41 @@ Testphase) – zusammen würde das Cockpit wieder überladen. Route `/app/overvi
 **Not-Aus erreichbar von jeder Seite:** der Status-Chip in der Kopfzeile ist ein Link zur
 Sicherheitsseite; bei Gelb/Rot hat er einen farbigen Ring, Symbol und Text. Der Not-Aus selbst
 bleibt ein Klick + ein Bestätigungsdialog (Fokus liegt direkt auf „Not-Aus“), nichts in Menüs.
+
+## D49 – Cockpit als Referenzseite: eine Hauptzahl, gebündelte Aktivität (v1.3.0)
+Oben steht genau eine große Zahl: das aktuelle Kapital (Karte „Kapital“ mit Verlaufsakzent),
+darunter „seit Start“ und „heute“ als Pfeil + Vorzeichen + Text (nie nur Farbe) und die
+Kapitalkurve. Vier Kennzahl-Kacheln (offene Positionen, Ergebnis heute, Ergebnis gesamt,
+Trefferquote) mit kleinen Verlaufslinien, die aus der vorhandenen `equity_curve` von
+`/api/overview` berechnet werden – keine neue API, kein neues Datenfeld. Der Systemstatus ist
+eine Zeile; Details (Chains, Quellen, Schleifen, weitere Meldungen) klappen auf und öffnen sich
+bei Gelb/Rot von selbst. **Aktivität:** Filter-Chips (Alle, Käufe/Verkäufe, Ablehnungen, System)
+und Bündelung gleicher Meldungen hintereinander („3× in 4 Min.“) – reine Anzeige
+(`services/activity.ts`, getestet), die Logs selbst bleiben unverändert. Der Funnel zeigt die
+drei häufigsten Ablehnungsgründe, der Rest liegt hinter „Alle anzeigen“.
+
+## D50 – Muster für die übrigen Seiten (v1.3.0)
+- **Ein Dialog-Baustein:** `useModalFocus` (erster Fokus, Fokusfalle, Esc, Rückgabe des Fokus)
+  steckt hinter dem Bestätigungsdialog, dem neuen Detail-Blatt (`Sheet`), dem „Mehr“-Blatt am
+  Handy und dem Dialog „Neuer Testlauf“. Der Esc-Handler liegt in einer Ref, damit eine
+  Live-Aktualisierung der Seite den Fokus im offenen Dialog nicht zurücksetzt (vorher möglich).
+- **Sicherheit in vier Zonen:** Not-Aus · Tageslimit (mit festen Regeln) · Datenquellen und
+  Warnungen · Ereignisse. Einschalten: ein Klick + *ein* Dialog, Fokus auf „NOT-AUS“.
+  Aufheben (Not-Aus und automatischer Stopp): weiter bestätigungspflichtig, Fokus auf
+  „Abbrechen“. Beides getestet (`pages.test.tsx`).
+- **Handel:** offene Positionen als Karten; geschlossene als Tabelle mit festem Kopf und
+  rechtsbündigen Zahlen (am Handy als Zeilenliste), Filter Alle/Gewinne/Verluste, Details im
+  Blatt. Es werden nur Felder gezeigt, die `/api/positions` schon liefert – eine Kosten-
+  aufschlüsselung pro Trade gibt die API nicht her und wird nicht erfunden.
+- **Lange Listen** (Agenten-Token, Entscheidungen) in Seiten zu je 30 mit „Mehr anzeigen“ statt
+  8.400 px Scrollen; Filter als Chips mit Anzahl statt Auswahlliste.
+- **Ziel:** der Ring zeigt „Anteil der nötigen Rendite, den das hochgerechnete Paper-Ergebnis
+  erreicht“ (tatsächlich ÷ nötig, auf 0–100 % begrenzt, nur bei genug Daten) – gerechnet aus
+  den vorhandenen Werten, keine Prognose. **Kennzahlen:** Ring für den Fortschritt der Testphase.
+- **Verlaufstext** nur für Wörter in Display-Größe (Startseite); jede Verlaufsfarbe ist gegen
+  Seiten- und Kartenhintergrund ≥ 3:1 geprüft (große Schrift). Bei erzwungenen Farben
+  (Windows-Kontrastmodus) fällt der Verlauf weg.
+- **Bericht:** Lesebreite 72 Zeichen, Knopf „Drucken“, Druckstil immer hell, ohne Navigation,
+  Überschriften bleiben bei ihrem Text.
+- **Startseite:** der Hinweis „Nur Spielgeld“ steht einmal groß; die Fußzeile lässt ihn dort weg
+  (vorher doppelt). Alle anderen Seiten zeigen ihn in der Fußzeile.

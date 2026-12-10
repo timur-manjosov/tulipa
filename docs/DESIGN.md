@@ -33,7 +33,7 @@ werden als `light-dark(HELL, DUNKEL)` geschrieben – der Browser wählt den Wer
 | Akzent | `--accent` (Text/Icons), `--primary`/`--on-primary` (gefüllte Schaltfläche, aktiver Reiter), `--accent-container`/`--on-accent-container`, `--focus` | `text-accent`, `bg-primary`, … |
 | Bedeutung | `--gain`, `--loss`, `--warn`, `--info` – je mit `*-container` und `on-*-container`; `--loss-fill`/`--on-loss-fill` für den Not-Aus | `text-gain`, `bg-loss-container`, … |
 | Chains | `--chain-solana`, `--chain-ethereum`, `--chain-base` (nur Punkte; Text bleibt `--on-surface`) | `bg-chain-solana` … |
-| Verlauf | `--aurora-1…4`, `--gradient-accent`, `--gradient-primary`, `--gradient-accent-soft`, `--mesh-a/b/c` (≤ 8 %) | `.bg-aurora`, `.bg-aurora-primary`, `.bg-aurora-soft`, `.bg-mesh` |
+| Verlauf | `--aurora-1…4`, `--gradient-accent`, `--gradient-primary`, `--gradient-accent-soft`, `--mesh-a/b/c` (≤ 8 %) | `.bg-aurora`, `.bg-aurora-primary`, `.bg-aurora-soft`, `.bg-mesh`, `.text-aurora` (nur Display-Schrift) |
 | Diagramme | `--chart-line`, `--chart-fill-from`, `--chart-fill-to`, `--chart-grid`, `--chart-axis`, `--chart-ref` | – |
 | Form | `--r-sm` 8 px, `--r-md` 12 px, `--r-lg` 16 px, `--r-xl` 24 px, `--r-pill`; 4-px-Raster (Tailwind-Abstände) | `rounded-sm/md/lg/xl/full` |
 | Schatten | `--elev-1…3`: weich im Hellen, im Dunkeln fast keine (dort trägt der Ton) | `shadow-1/2/3` |
@@ -77,7 +77,7 @@ Themas); die Datei liegt auf dem eigenen Server, weil die CSP Inline-Skripte ver
 | `Tabs` | Segment-Reiter mit gleitendem Indikator; Pfeiltasten, Pos1/Ende |
 | `ProgressBar`, `ProgressRing` | Fortschritt mit Aurora-Verlauf, Wert immer als Text daneben |
 | `Skeleton`, `EmptyState`, `LoadState` | Lade-, Leer- und Fehlerzustände – nie Beispielwerte |
-| `ConfirmDialog` | Fokusfalle, Esc, Fokus kehrt zurück; Not-Aus fokussiert direkt „Bestätigen“ |
+| `ConfirmDialog`, `Sheet`, `useModalFocus` | ein Dialog-Baustein: erster Fokus, Fokusfalle, Esc, Fokus kehrt zurück; Not-Aus fokussiert direkt „NOT-AUS“, Aufheben fokussiert „Abbrechen“; `Sheet` = Detail-Blatt (Handy: von unten) |
 | `Info` | ⓘ-Erklärung aus dem Glossar (Esc schließt) |
 | `Switch`, `inputClass`, `selectClass` | Formulare mit sichtbarem Rahmen und Fokusring |
 | `Toast`/`useToast` | kurze Rückmeldung in einer `aria-live`-Region |

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { glossaryTerm, useI18n } from "../i18n";
 import { THEME_CHOICES, useTheme, type ThemeChoice } from "../services/theme";
 import { Icon, type IconName } from "./icons";
@@ -367,6 +367,78 @@ export function ProgressRing({ percent, size = 160, stroke = 12, label, children
   );
 }
 
+const FOCUSABLE = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/** Dialogs and sheets: first focus, focus trap, Esc to close and focus return to the trigger. */
+export function useModalFocus(panel: RefObject<HTMLElement | null>, open: boolean, onClose: () => void, initial?: string) {
+  // Latest handler in a ref: a parent re-render (live refresh) must not reset focus inside the dialog.
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const root = panel.current;
+    root?.querySelector<HTMLElement>(initial ?? FOCUSABLE)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close.current();
+        return;
+      }
+      if (e.key !== "Tab" || !root) return;
+      const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      trigger?.focus();
+    };
+  }, [panel, open, initial]);
+}
+
+/** Detail sheet: slides up from the bottom on phones, centred panel from sm upwards. */
+export function Sheet({ open, title, onClose, children, wide = false }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const { t } = useI18n();
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalFocus(panel, open, onClose);
+  if (!open) return null;
+  return (
+    <div className="fade-enter fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+        className={`sheet-enter pb-safe max-h-[90dvh] w-full overflow-y-auto rounded-t-xl bg-surface p-5 shadow-3 sm:rounded-xl sm:p-6 ${wide ? "max-w-2xl" : "max-w-lg"}`}
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h2 id={titleId} className="text-title min-w-0 font-semibold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} aria-label={t("nav.close")} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted hover:text-text">
+            <Icon name="close" className="h-5 w-5" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** Dialog with focus trap, Esc to cancel and focus return to the trigger. */
 export function ConfirmDialog({
   open,
@@ -392,36 +464,7 @@ export function ConfirmDialog({
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const textId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const root = panel.current;
-    root?.querySelector<HTMLButtonElement>(`[data-focus="${initialFocus}"]`)?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-        return;
-      }
-      if (e.key !== "Tab" || !root) return;
-      const items = Array.from(root.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, select, textarea"));
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      trigger?.focus();
-    };
-  }, [open, onCancel, initialFocus]);
+  useModalFocus(panel, open, onCancel, `[data-focus="${initialFocus}"]`);
   if (!open) return null;
   return (
     <div className="fade-enter fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={onCancel}>
@@ -630,22 +673,25 @@ export function LanguageSwitch() {
 const THEME_ICON: Record<ThemeChoice, IconName> = { system: "monitor", light: "sun", dark: "moon" };
 
 /** Light / dark / system. The choice is remembered (if storage is available). */
-export function ThemeSwitch() {
+export function ThemeSwitch({ labels = false }: { labels?: boolean }) {
   const { t } = useI18n();
   const [choice, setChoice] = useTheme();
   return (
-    <div className="inline-flex rounded-full bg-surface2 p-1" role="group" aria-label={t("theme.label")}>
+    <div className="inline-flex flex-wrap rounded-full bg-surface2 p-1" role="group" aria-label={t("theme.label")}>
       {THEME_CHOICES.map((c) => (
         <button
           key={c}
           type="button"
           onClick={() => setChoice(c)}
           aria-pressed={choice === c}
-          aria-label={t(`theme.${c}`)}
-          title={t(`theme.${c}`)}
-          className={`hit-44 inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors ${choice === c ? "bg-primary text-on-primary" : "text-muted hover:text-text"}`}
+          aria-label={labels ? undefined : t(`theme.${c}`)}
+          title={labels ? undefined : t(`theme.${c}`)}
+          className={`inline-flex items-center justify-center gap-2 rounded-full transition-colors ${labels ? "min-h-11 px-4 text-sm font-medium" : "hit-44 h-8 w-8"} ${
+            choice === c ? "bg-primary text-on-primary" : "text-muted hover:text-text"
+          }`}
         >
           <Icon name={THEME_ICON[c]} className="h-4 w-4" />
+          {labels && t(`theme.${c}`)}
         </button>
       ))}
     </div>

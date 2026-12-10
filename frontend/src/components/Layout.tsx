@@ -6,7 +6,7 @@ import { useApi, useAuth } from "../services/hooks";
 import { useLive } from "../services/live";
 import type { LightColor, PublicInfo, SourcesResponse } from "../services/types";
 import { Icon, NavIcon, type IconName, type NavKey } from "./icons";
-import { Disclaimer, LanguageSwitch, Logo, Skeleton, ThemeSwitch, ToastProvider } from "./ui";
+import { Disclaimer, LanguageSwitch, Logo, Skeleton, ThemeSwitch, ToastProvider, useModalFocus } from "./ui";
 
 /** Sidebar groups (v1.3). "overview" is the second level of the cockpit (Live | Kennzahlen). */
 export const NAV_GROUPS: readonly { key: "overview" | "run" | "system" | "help"; items: readonly NavKey[] }[] = [
@@ -29,11 +29,12 @@ export function navKeyFor(pathname: string): NavKey | null {
   return null;
 }
 
-export function Footer() {
+/** Footer with version. `disclaimer={false}` only where the page already shows the full disclaimer (Start). */
+export function Footer({ disclaimer = true }: { disclaimer?: boolean }) {
   const { t } = useI18n();
   return (
     <footer className="mt-12 space-y-2 pt-4 pb-6">
-      <Disclaimer compact />
+      {disclaimer && <Disclaimer compact />}
       <p className="text-2xs text-muted">
         Y NOT AI TRADING {APP_VERSION} · {t("app.poweredBy")}
       </p>
@@ -205,29 +206,7 @@ function MoreSheet({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { logout } = useAuth();
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    panel.current?.querySelector<HTMLElement>("button, a")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key !== "Tab" || !panel.current) return;
-      const items = Array.from(panel.current.querySelectorAll<HTMLElement>("button, a"));
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      trigger?.focus();
-    };
-  }, [onClose]);
+  useModalFocus(panel, true, onClose);
   return (
     <div className="fade-enter fixed inset-0 z-50 bg-black/40 lg:hidden" onClick={onClose}>
       <div
