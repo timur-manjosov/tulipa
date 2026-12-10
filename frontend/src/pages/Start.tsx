@@ -32,7 +32,7 @@ export function StartPage() {
   const { status } = useAuth();
   const info = usePublicInfo();
   return (
-    <div className="bg-grid flex min-h-dvh flex-col">
+    <div className="bg-mesh flex min-h-dvh flex-col">
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:py-10">
         <div className="flex items-center justify-between">
           <Logo size={40} />
@@ -41,7 +41,7 @@ export function StartPage() {
         <section className="mt-12 flex flex-1 flex-col items-center text-center sm:mt-20">
           <Logo size={88} withText={false} />
           <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-5xl">
-            Y <span className="text-amber">NOT</span> AI TRADING
+            Y <span className="text-warn">NOT</span> AI TRADING
           </h1>
           <p className="mt-4 max-w-xl text-lg text-text/90">{t("start.tagline")}</p>
           <p className="mt-3 max-w-xl text-sm text-muted">{t("start.description")}</p>
@@ -58,11 +58,11 @@ export function StartPage() {
             <Disclaimer />
           </div>
           {info && !info.has_password && (
-            <p className="mt-4 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm">{t("start.noPassword")}</p>
+            <p className="mt-4 rounded-md border border-loss/40 bg-loss/10 p-3 text-sm">{t("start.noPassword")}</p>
           )}
           <Link
             to={status === "in" ? "/app/cockpit" : "/login"}
-            className="glow mt-8 inline-flex min-h-12 items-center rounded-2xl bg-accent-fill px-8 text-base font-semibold text-white transition hover:bg-accent-fill/85"
+            className="shadow-2 mt-8 inline-flex min-h-12 items-center rounded-lg bg-primary px-8 text-base font-semibold text-on-primary transition hover:bg-primary/85"
           >
             {t("start.open")} →
           </Link>

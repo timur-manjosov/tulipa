@@ -41,7 +41,7 @@ export function SafetyPage() {
 
       <Card title={t("safety.killSwitch")}>
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className={`text-sm font-medium ${data.manual_kill ? "text-danger" : "text-muted"}`}>
+          <p className={`text-sm font-medium ${data.manual_kill ? "text-loss" : "text-muted"}`}>
             {data.manual_kill ? t("safety.killOn") : t("safety.killOff")}
             {data.manual_kill_at && <span className="block text-xs text-muted">{formatDateTime(data.manual_kill_at, lang)}</span>}
           </p>
@@ -54,16 +54,16 @@ export function SafetyPage() {
               type="button"
               onClick={() => setPending("activate")}
               disabled={busy}
-              className="min-h-16 w-full rounded-2xl bg-danger-fill px-8 text-lg font-bold tracking-widest text-white shadow-lg shadow-danger/30 transition hover:bg-danger-fill/85 sm:w-auto"
+              className="min-h-16 w-full rounded-lg bg-loss-fill px-8 text-lg font-bold tracking-widest text-on-loss-fill shadow-lg shadow-loss/30 transition hover:bg-loss-fill/85 sm:w-auto"
             >
               ⏻ {t("safety.activate")}
             </button>
           )}
         </div>
-        {data.daily_limit_active && <p className="mt-4 rounded-xl border border-amber/40 bg-amber/10 p-3 text-sm text-amber">{t("safety.dailyActive")}</p>}
-        {data.data_pause && <p className="mt-3 rounded-xl border border-amber/40 bg-amber/10 p-3 text-sm text-amber">{t("safety.dataPause")}</p>}
+        {data.daily_limit_active && <p className="mt-4 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">{t("safety.dailyActive")}</p>}
+        {data.data_pause && <p className="mt-3 rounded-md border border-warn/40 bg-warn/10 p-3 text-sm text-warn">{t("safety.dataPause")}</p>}
         {data.system_halt && (
-          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-3 rounded-md border border-loss/40 bg-loss/10 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span>
               <strong>{t("safety.halt")}:</strong> {data.system_halt_reason}
             </span>

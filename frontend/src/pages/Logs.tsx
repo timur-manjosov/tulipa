@@ -46,7 +46,7 @@ export function LogsPage() {
     <div className="space-y-5">
       <PageHeader title={t("logs.title")}>
         <div className="flex flex-wrap gap-2">
-          <select value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-xl border border-line bg-surface2 px-3 py-2 text-sm" aria-label="Level">
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-md border border-line bg-surface2 px-3 py-2 text-sm" aria-label="Level">
             <option value="">{t("logs.all")}</option>
             {LEVELS.map((l) => (
               <option key={l} value={l}>
@@ -72,7 +72,7 @@ export function LogsPage() {
                   <span className="text-muted">{r.agent}</span>
                 </span>
                 <span className="min-w-0 flex-1 font-sans text-sm break-words">
-                  {r.code && <span className="mr-2 text-amber">{r.code}</span>}
+                  {r.code && <span className="mr-2 text-warn">{r.code}</span>}
                   {pick(r.message)}
                   {r.details && <span className="block text-xs text-muted break-all">{r.details}</span>}
                 </span>

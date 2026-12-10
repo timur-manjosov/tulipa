@@ -22,7 +22,7 @@ import type {
   Severity,
 } from "../services/types";
 import { ErrorCard } from "./status";
-import { Badge, Button, Card, Info, Tabs } from "./ui";
+import { Badge, Button, Card, Info, Tabs, inputClass } from "./ui";
 
 export const CHECK_DEBOUNCE_MS = 300;
 const RUN_KEYS = ["goal_net_eur", "goal_days", "test_phase_days"] as const;
@@ -35,7 +35,6 @@ const GLOSSARY: Record<string, string> = {
   daily_loss_limit_pct: "daily_limit",
   min_reward_risk: "reward_risk",
 };
-const inputClass = "mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-base outline-none focus:border-accent";
 
 // ------------------------------------------------------------------------- helpers
 function plainNumber(value: string, lang: Lang, maxDigits = 4): string {
@@ -127,17 +126,17 @@ export function useProfileCheck(values: ProfileValues | null, tradesPerDay: stri
 
 // ---------------------------------------------------------------- presentation
 const SEVERITY_TONE: Record<Severity, string> = {
-  ok: "border-success/40 bg-success/10",
+  ok: "border-gain/40 bg-gain/10",
   info: "border-info/40 bg-info/10",
-  warn: "border-amber/50 bg-amber/10",
-  severe: "border-danger/50 bg-danger/10",
+  warn: "border-warn/50 bg-warn/10",
+  severe: "border-loss/50 bg-loss/10",
 };
 
 export function FindingCard({ finding, onApply }: { finding: Finding; onApply?: (suggestion: Record<string, string>) => void }) {
   const { t, pick } = useI18n();
   const suggestion = finding.suggestion;
   return (
-    <article className={`rounded-2xl border p-3 text-sm ${SEVERITY_TONE[finding.severity]}`} data-code={finding.code}>
+    <article className={`rounded-lg border p-3 text-sm ${SEVERITY_TONE[finding.severity]}`} data-code={finding.code}>
       <h4 className="flex items-start gap-2 font-semibold">
         <span aria-hidden="true">{finding.symbol}</span>
         <span>
@@ -218,7 +217,7 @@ function SettingField({ spec, value, onChange }: { spec: SettingSpec; value: str
 function SevereCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useI18n();
   return (
-    <label className="flex items-start gap-2 rounded-xl border border-danger/50 bg-danger/10 p-3 text-sm">
+    <label className="flex items-start gap-2 rounded-md border border-loss/50 bg-loss/10 p-3 text-sm">
       <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{t("profile.severeConfirm")}</span>
     </label>
@@ -278,7 +277,7 @@ function NewRunDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="newrun-title">
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-lg border border-line bg-surface p-5 shadow-2xl">
         <h2 id="newrun-title" className="text-lg font-semibold">
           {t("profile.newrunTitle")}
         </h2>
@@ -379,7 +378,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
     <>
       <Card title={t("profile.runTitle")} className="scroll-mt-20">
         <p className="text-sm text-muted">{t("profile.runIntro")}</p>
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-surface2/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-md border border-line bg-surface2/50 p-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs text-muted">{t("profile.capital")}</div>
             <div className="tabular text-2xl font-bold">{eurText(data.values.start_capital_eur ?? "", lang)}</div>
@@ -392,7 +391,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted">{t("profile.capitalHint")}</p>
-        {data.pending_newrun && <p className="mt-2 rounded-xl border border-info/40 bg-info/10 p-3 text-sm">{t("profile.pending")}</p>}
+        {data.pending_newrun && <p className="mt-2 rounded-md border border-info/40 bg-info/10 p-3 text-sm">{t("profile.pending")}</p>}
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {RUN_KEYS.map((key) => (specs[key] ? <SettingField key={key} spec={specs[key]} value={draft[key] ?? ""} onChange={(v) => set(key, v)} /> : null))}
         </div>
@@ -417,7 +416,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
         <div className="mt-4">
           <ConsequenceList c={consequences} capital={draft.start_capital_eur ?? ""} />
         </div>
-        <details className="mt-4 rounded-xl border border-line p-3" open={customOpen} onToggle={(e) => setCustomOpen((e.target as HTMLDetailsElement).open)}>
+        <details className="mt-4 rounded-md border border-line p-3" open={customOpen} onToggle={(e) => setCustomOpen((e.target as HTMLDetailsElement).open)}>
           <summary className="cursor-pointer text-sm font-semibold select-none">{t("profile.customTitle")}</summary>
           <p className="mt-2 text-xs text-muted">{t("profile.customHint")}</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -481,7 +480,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
               <Button variant="ghost" onClick={() => setDraft(data.values)}>
                 {t("profile.reset")}
               </Button>
-              <span className="text-xs text-amber">{t("profile.unsaved")}</span>
+              <span className="text-xs text-warn">{t("profile.unsaved")}</span>
             </>
           )}
         </div>
@@ -490,7 +489,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
             {"error" in notice ? (
               <ProfileError error={notice.error} />
             ) : (
-              <p className={`text-sm ${notice.tone === "success" ? "text-success" : notice.tone === "danger" ? "text-danger" : "text-info"}`}>{notice.text}</p>
+              <p className={`text-sm ${notice.tone === "success" ? "text-gain" : notice.tone === "danger" ? "text-loss" : "text-info"}`}>{notice.text}</p>
             )}
           </div>
         )}
@@ -598,12 +597,12 @@ export function ProfileReminder() {
   if (!data || data.meta.confirmed) return null;
   const v = data.values;
   return (
-    <Card className="border-amber/50">
+    <Card className="border-warn/50">
       <h2 className="font-semibold">{t("profile.cockpitTitle")}</h2>
       <p className="mt-1 text-sm text-muted">
         {t("profile.cockpitText", { capital: eurText(v.start_capital_eur ?? "", lang), goal: goalText(t, lang, v.goal_net_eur ?? "0", v.goal_days ?? "30") })}
       </p>
-      <Link to="/app/settings#profile" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-accent-fill px-4 text-sm font-semibold text-white hover:bg-accent-fill/85">
+      <Link to="/app/settings#profile" className="mt-3 inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary/85">
         {t("profile.cockpitOpen")} →
       </Link>
     </Card>

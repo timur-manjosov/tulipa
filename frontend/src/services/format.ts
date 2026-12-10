@@ -101,7 +101,7 @@ export function shortAddress(address: string): string {
 export function pnlClass(value: string | number | null | undefined): string {
   const n = toNumber(value);
   if (n === null || n === 0) return "text-muted";
-  return n > 0 ? "text-success" : "text-danger";
+  return n > 0 ? "text-gain" : "text-loss";
 }
 
 /** "1 h 05 min", "4 min", "35 s" – for countdowns and uptime. */

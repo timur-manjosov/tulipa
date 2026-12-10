@@ -63,7 +63,7 @@ export function FunnelView({ data }: { data: PipelineWindow }) {
                   <span className="tabular text-muted">{r.count}</span>
                 </div>
                 <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface2" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-amber/70" style={{ width: `${widths[i]}%` }} />
+                  <span className="block h-full rounded-full bg-warn/70" style={{ width: `${widths[i]}%` }} />
                 </span>
               </li>
             ))}
@@ -79,9 +79,9 @@ export function PositionCard({ p, now }: { p: Position; now: number }) {
   const { t, lang } = useI18n();
   const bar = positionBar(p.entry_price_usd, p.last_price_usd, p.stop_price_usd, p.tp_price_usd);
   const left = (new Date(p.time_stop_at).getTime() - now) / 1000;
-  const markerTone = bar.state === "below_stop" ? "bg-danger" : bar.state === "above_target" ? "bg-success" : "bg-text";
+  const markerTone = bar.state === "below_stop" ? "bg-loss" : bar.state === "above_target" ? "bg-gain" : "bg-text";
   return (
-    <article className="rounded-2xl border border-line bg-surface p-4">
+    <article className="rounded-lg border border-line bg-surface p-4">
       <header className="flex items-start justify-between gap-3">
         <div>
           <div className="font-semibold">{p.symbol}</div>
@@ -93,7 +93,7 @@ export function PositionCard({ p, now }: { p: Position; now: number }) {
         </div>
       </header>
       <div className="mt-4" aria-label={t("cockpit.priceRange")}>
-        <div className="relative h-2.5 rounded-full bg-gradient-to-r from-danger/60 via-surface2 to-success/60">
+        <div className="relative h-2.5 rounded-full bg-gradient-to-r from-loss/60 via-surface2 to-gain/60">
           <span
             className="absolute top-1/2 h-4 w-0.5 -translate-y-1/2 bg-muted"
             style={{ left: `${bar.entryPct}%` }}
@@ -106,7 +106,7 @@ export function PositionCard({ p, now }: { p: Position; now: number }) {
             aria-hidden="true"
           />
         </div>
-        <div className="tabular mt-1.5 flex justify-between text-[11px] text-muted">
+        <div className="tabular mt-1.5 flex justify-between text-2xs text-muted">
           <span>
             {t("cockpit.stop")} {formatUsdPrice(p.stop_price_usd, lang)}
           </span>
@@ -119,8 +119,8 @@ export function PositionCard({ p, now }: { p: Position; now: number }) {
         </div>
         <p className="mt-2 text-sm">
           {t("cockpit.now")} <span className="tabular font-semibold">{formatUsdPrice(p.last_price_usd, lang)}</span>
-          {bar.state === "below_stop" && <span className="ml-2 text-danger">{t("cockpit.belowStop")}</span>}
-          {bar.state === "above_target" && <span className="ml-2 text-success">{t("cockpit.aboveTarget")}</span>}
+          {bar.state === "below_stop" && <span className="ml-2 text-loss">{t("cockpit.belowStop")}</span>}
+          {bar.state === "above_target" && <span className="ml-2 text-gain">{t("cockpit.aboveTarget")}</span>}
         </p>
       </div>
       <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
@@ -150,9 +150,9 @@ export function ActivityFeed({ items }: { items: FeedItem[] }) {
   const { pick, lang } = useI18n();
   if (items.length === 0) return <Empty />;
   const tone: Record<string, string> = {
-    trade: "bg-success",
-    warning: "bg-amber",
-    error: "bg-danger",
+    trade: "bg-gain",
+    warning: "bg-warn",
+    error: "bg-loss",
     decision: "bg-accent",
     watch: "bg-info",
   };
@@ -199,7 +199,7 @@ export function LoopList({ loops, now }: { loops: LoopInfo[]; now: number }) {
         return (
           <li key={l.name} className="flex justify-between gap-2">
             <span className="text-muted">{t(`cockpit.loop.${l.name}`)}</span>
-            <span className={`tabular ${late ? "text-amber" : ""}`}>
+            <span className={`tabular ${late ? "text-warn" : ""}`}>
               {ago === null ? "–" : t("cockpit.ago", { d: formatDuration(ago, lang) })}
             </span>
           </li>
@@ -256,7 +256,7 @@ export function WarmupPanel({ input, onDismiss }: { input: ChecklistInput; onDis
   const items = checklistItems(input);
   const selftest = Object.entries(input.warmup?.selftest ?? {});
   return (
-    <section className="rounded-2xl border border-info/40 bg-info/10 p-4 sm:p-5" aria-labelledby="warmup-title">
+    <section className="rounded-lg border border-info/40 bg-info/10 p-4 sm:p-5" aria-labelledby="warmup-title">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="warmup-title" className="flex items-center gap-1 font-semibold">
@@ -272,7 +272,7 @@ export function WarmupPanel({ input, onDismiss }: { input: ChecklistInput; onDis
         {items.map((item) => (
           <li key={item.key} className="flex items-center gap-2 text-sm">
             <span
-              className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs ${item.done ? "bg-success text-bg" : "border border-line text-muted"}`}
+              className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs ${item.done ? "bg-gain text-bg" : "border border-line text-muted"}`}
               aria-hidden="true"
             >
               {item.done ? "✓" : ""}

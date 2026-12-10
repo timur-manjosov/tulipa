@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { ProfileSettings } from "../components/profile";
-import { Badge, Button, Card, LoadState, PageHeader } from "../components/ui";
+import { Badge, Button, Card, LoadState, PageHeader, inputClass } from "../components/ui";
 import { useI18n, type Lang } from "../i18n";
 import { api, ApiError, setCsrf } from "../services/api";
 import { useApi } from "../services/hooks";
 import type { SettingsData } from "../services/types";
 
-const inputClass = "mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-base outline-none focus:border-accent";
 
 export function SettingsPage() {
   const { t, setLang, lang } = useI18n();
@@ -104,7 +103,7 @@ export function SettingsPage() {
             {t("settings.repeat")}
             <input type="password" autoComplete="new-password" className={inputClass} value={pw.repeat} onChange={(e) => setPw({ ...pw, repeat: e.target.value })} required />
           </label>
-          {pwMsg && <p className={`text-sm ${pwMsg.ok ? "text-success" : "text-danger"}`}>{pwMsg.text}</p>}
+          {pwMsg && <p className={`text-sm ${pwMsg.ok ? "text-gain" : "text-loss"}`}>{pwMsg.text}</p>}
           <Button type="submit">{t("app.save")}</Button>
         </form>
       </Card>

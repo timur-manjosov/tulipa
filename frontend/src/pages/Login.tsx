@@ -41,13 +41,13 @@ export function LoginPage() {
   const insecure = typeof window !== "undefined" && window.location.protocol === "http:" && !["localhost", "127.0.0.1"].includes(window.location.hostname);
 
   return (
-    <div className="bg-grid flex min-h-dvh flex-col">
+    <div className="bg-mesh flex min-h-dvh flex-col">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-6">
         <div className="flex items-center justify-between">
           <Logo size={36} />
           <LanguageSwitch />
         </div>
-        <form onSubmit={submit} className="glow mt-16 rounded-2xl border border-line bg-surface p-6">
+        <form onSubmit={submit} className="shadow-2 mt-16 rounded-lg border border-line bg-surface p-6">
           <h1 className="text-xl font-bold">{t("login.title")}</h1>
           <label className="mt-5 block text-sm text-muted" htmlFor="password">
             {t("login.password")}
@@ -60,10 +60,10 @@ export function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-base outline-none focus:border-accent"
+            className="mt-1 w-full rounded-md border border-line bg-surface2 px-3 py-2.5 text-base outline-none focus:border-accent"
           />
           {error && (
-            <p className="mt-3 rounded-xl border border-danger/40 bg-danger/10 p-2.5 text-sm" role="alert">
+            <p className="mt-3 rounded-md border border-loss/40 bg-loss/10 p-2.5 text-sm" role="alert">
               {error}
             </p>
           )}
@@ -72,7 +72,7 @@ export function LoginPage() {
           </Button>
           <p className="mt-4 text-xs text-muted">{t("login.forgot")}</p>
           {(insecure || (info && !info.https && insecure)) && (
-            <p className="mt-3 rounded-xl border border-amber/30 bg-amber/10 p-2.5 text-xs text-amber">{t("login.httpWarning")}</p>
+            <p className="mt-3 rounded-md border border-warn/30 bg-warn/10 p-2.5 text-xs text-warn">{t("login.httpWarning")}</p>
           )}
         </form>
         <div className="flex-1" />

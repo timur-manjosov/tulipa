@@ -54,7 +54,7 @@ export function AgentsPage() {
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="rounded-lg border border-line bg-surface2 px-2 py-1 text-xs"
+            className="rounded-sm border border-line bg-surface2 px-2 py-1 text-xs"
             aria-label="Filter"
           >
             <option value="all">{t("logs.all")}</option>

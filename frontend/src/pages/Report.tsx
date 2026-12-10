@@ -15,7 +15,7 @@ export function ReportPage() {
       <PageHeader title={data ? t("report.title", { days: data.test_phase.total_days }) : t("nav.report")}>
         <a
           href={`/api/report/download?lang=${lang}`}
-          className="inline-flex min-h-10 items-center rounded-xl border border-line bg-surface2 px-4 text-sm font-semibold hover:border-accent/60"
+          className="inline-flex min-h-10 items-center rounded-md border border-line bg-surface2 px-4 text-sm font-semibold hover:border-accent/60"
         >
           ⬇ {t("report.download")}
         </a>

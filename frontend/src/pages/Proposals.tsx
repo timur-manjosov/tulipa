@@ -141,7 +141,7 @@ export function ProposalsPage() {
                 <p className="mt-1 text-sm text-muted">{pick(s.description)}</p>
                 <ul className="mt-3 space-y-2">
                   {s.versions.map((v) => (
-                    <li key={v.version} className="rounded-xl border border-line bg-surface2/60 p-3 text-xs">
+                    <li key={v.version} className="rounded-md border border-line bg-surface2/60 p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold">
                           v{v.version} · {v.note || v.source} · {formatDateTime(v.created_at, lang)}

@@ -52,7 +52,7 @@ export function Markdown({ source }: { source: string }) {
       continue;
     }
     if (line.startsWith("> ")) {
-      out.push(<blockquote key={i} className="my-3 rounded-xl border border-amber/30 bg-amber/10 p-3 text-sm text-amber">{inline(line.slice(2))}</blockquote>);
+      out.push(<blockquote key={i} className="my-3 rounded-md border border-warn/30 bg-warn/10 p-3 text-sm text-warn">{inline(line.slice(2))}</blockquote>);
     } else if (line.startsWith("### ")) {
       out.push(<h4 key={i} className="mt-4 mb-1 font-semibold capitalize">{line.slice(4)}</h4>);
     } else if (line.startsWith("## ")) {

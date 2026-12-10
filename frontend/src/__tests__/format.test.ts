@@ -27,8 +27,8 @@ describe("format", () => {
   });
 
   it("colours profit and loss", () => {
-    expect(pnlClass("1")).toBe("text-success");
-    expect(pnlClass("-1")).toBe("text-danger");
+    expect(pnlClass("1")).toBe("text-gain");
+    expect(pnlClass("-1")).toBe("text-loss");
     expect(pnlClass(null)).toBe("text-muted");
     expect(shortAddress("So11111111111111111111111111111111111111112")).toBe("So111…1112");
   });

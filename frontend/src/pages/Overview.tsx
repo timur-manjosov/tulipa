@@ -49,7 +49,7 @@ export function OverviewPage() {
             <span className="tabular text-muted">{tp.percent} %</span>
           </div>
           <ProgressBar percent={tp.percent} />
-          {tp.finished && <p className="mt-3 text-sm text-success">{t("overview.finished")}</p>}
+          {tp.finished && <p className="mt-3 text-sm text-gain">{t("overview.finished")}</p>}
         </Card>
         <Card>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

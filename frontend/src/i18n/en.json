@@ -19,7 +19,9 @@
     "menu": "Menu",
     "loadError": "Data could not be loaded.",
     "sessionExpired": "Your login has expired. Please log in again.",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "up": "up",
+    "down": "down"
   },
   "nav": {
     "overview": "Overview",
@@ -634,5 +636,11 @@
       "severe": "severe note"
     },
     "summary": "{n} notes, highest level: {level}"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "Match system",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

@@ -43,7 +43,7 @@ export function GoalPage() {
         </Card>
       ) : (
         <Card title={label("required")}>
-          <p className="tabular text-3xl font-bold text-amber">{formatPct(required, lang, 0, true)}</p>
+          <p className="tabular text-3xl font-bold text-warn">{formatPct(required, lang, 0, true)}</p>
           <p className="mt-2 text-sm text-muted">{unrealistic ? `${requiredText} ${t("goal.unrealistic")}` : requiredText}</p>
           <p className="mt-3 text-sm font-medium">{t(`goal.verdict.${data.verdict}`)}</p>
           {!data.enough_data && (
@@ -94,9 +94,9 @@ export function GoalPage() {
               <dt className="text-muted">{t("goal.gross")}</dt>
               <dd className="tabular text-right">{formatSignedEur(data.gross_before_costs_eur, lang, 4)}</dd>
               <dt className="text-muted">{t("goal.costsTotal")}</dt>
-              <dd className="tabular text-right text-danger">−{formatEur(data.costs_eur, lang, 4)}</dd>
+              <dd className="tabular text-right text-loss">−{formatEur(data.costs_eur, lang, 4)}</dd>
               <dt className="text-muted">{t("goal.lossesTotal")}</dt>
-              <dd className="tabular text-right text-danger">−{formatEur(data.losses_eur, lang, 4)}</dd>
+              <dd className="tabular text-right text-loss">−{formatEur(data.losses_eur, lang, 4)}</dd>
               <dt className="font-semibold">{t("overview.netProfit")}</dt>
               <dd className={`tabular text-right font-semibold ${pnlClass(data.net_profit_eur)}`}>{formatSignedEur(data.net_profit_eur, lang, 4)}</dd>
             </dl>

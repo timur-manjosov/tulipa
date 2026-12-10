@@ -9,7 +9,7 @@ import type { Position } from "../services/types";
 function PositionCard({ p, open, onClose }: { p: Position; open: boolean; onClose?: () => void }) {
   const { t, lang, pick } = useI18n();
   return (
-    <article className="rounded-2xl border border-line bg-surface2/60 p-4">
+    <article className="rounded-lg border border-line bg-surface2/60 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <ChainBadge chain={p.chain} />

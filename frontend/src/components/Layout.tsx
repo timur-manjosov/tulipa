@@ -50,7 +50,7 @@ export function Layout() {
           to={`/app/${key}`}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+            `flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition ${
               isActive ? "bg-accent/15 text-text" : "text-muted hover:bg-surface2 hover:text-text"
             }`
           }
@@ -64,16 +64,16 @@ export function Layout() {
 
   const liveBadge = (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted" role="status">
-      <span className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-amber animate-pulse"}`} aria-hidden="true" />
+      <span className={`h-2 w-2 rounded-full ${connected ? "bg-gain" : "bg-warn animate-pulse"}`} aria-hidden="true" />
       {connected ? t("app.live") : t("app.offline")}
     </span>
   );
 
   return (
-    <div className="bg-grid min-h-dvh">
+    <div className="bg-mesh min-h-dvh">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-accent-fill focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"
       >
         {t("app.skip")}
       </a>
@@ -87,7 +87,7 @@ export function Layout() {
           {liveBadge}
           <button
             type="button"
-            className="rounded-xl border border-line px-3 py-2 text-sm"
+            className="rounded-md border border-line px-3 py-2 text-sm"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
@@ -112,7 +112,7 @@ export function Layout() {
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-line p-4 lg:flex">
           <div>
             <Logo size={34} />
-            <div className="mt-1 text-[11px] tracking-[0.2em] text-muted">AI TRADING</div>
+            <div className="mt-1 text-2xs tracking-[0.2em] text-muted">AI TRADING</div>
           </div>
           <div className="flex-1 overflow-y-auto">{links}</div>
           <div className="space-y-3">

@@ -19,7 +19,9 @@
     "menu": "Menü",
     "loadError": "Daten konnten nicht geladen werden.",
     "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",
-    "skip": "Zum Inhalt springen"
+    "skip": "Zum Inhalt springen",
+    "up": "gestiegen",
+    "down": "gefallen"
   },
   "nav": {
     "overview": "Übersicht",
@@ -634,5 +636,11 @@
       "severe": "schwerer Hinweis"
     },
     "summary": "{n} Hinweise, höchste Stufe: {level}"
+  },
+  "theme": {
+    "label": "Aussehen",
+    "system": "Wie System",
+    "light": "Hell",
+    "dark": "Dunkel"
   }
 }

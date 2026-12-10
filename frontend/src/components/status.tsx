@@ -10,12 +10,12 @@ export function ErrorCard({ warning }: { warning: ActiveWarning }) {
   const entry = useCatalog()[warning.code];
   const tone =
     warning.severity === "critical"
-      ? "border-danger/50 bg-danger/10"
+      ? "border-loss/50 bg-loss/10"
       : warning.severity === "warning"
-        ? "border-amber/50 bg-amber/10"
+        ? "border-warn/50 bg-warn/10"
         : "border-info/40 bg-info/10";
   return (
-    <article className={`rounded-2xl border p-4 ${tone}`}>
+    <article className={`rounded-lg border p-4 ${tone}`}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{entry ? pick(entry.title) : warning.code}</h3>
         <span className="text-xs text-muted">
@@ -51,9 +51,9 @@ export function ErrorCard({ warning }: { warning: ActiveWarning }) {
 }
 
 const LIGHT_DOT: Record<LightColor, string> = {
-  green: "bg-success ring-success/30",
-  yellow: "bg-amber ring-amber/30",
-  red: "bg-danger ring-danger/30",
+  green: "bg-gain ring-gain/30",
+  yellow: "bg-warn ring-warn/30",
+  red: "bg-loss ring-loss/30",
   blue: "bg-info ring-info/30",
 };
 
@@ -92,7 +92,7 @@ export function MessageStack({ system }: { system: SystemLight }) {
         onClick={() => setOpen((v) => !v)}
       >
         {open ? t("status.hideOthers") : others.length === 1 ? t("status.showOther") : t("status.showOthers", { n: others.length })}
-        {!open && serious > 0 && <span className="ml-1 text-amber">({t("status.serious", { n: serious })})</span>}
+        {!open && serious > 0 && <span className="ml-1 text-warn">({t("status.serious", { n: serious })})</span>}
       </button>
       {open && (
         <div className="mt-3 grid gap-3">

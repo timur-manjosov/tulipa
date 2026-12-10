@@ -471,3 +471,38 @@ Frontend-CI-Job und im Image-Build (Dockerfile führt `npm ci` aus). Auf dem Bra
 TypeScript auf **6.0.3** zurückgesetzt (gemessen: `npm ci`, lint, typecheck, 55 Tests, Build grün).
 `.github/dependabot.yml` ignoriert TypeScript-Major-Sprünge; der Sprung auf 7 erfolgt von Hand,
 sobald typescript-eslint ihn in seinem Peer-Bereich führt.
+
+## D45 – Schrift: Google Sans (variabel) statt Sora (v1.3.0)
+Geprüft wurden Google Sans Flex (OFL 1.1), Google Sans (OFL 1.1) und als Ersatz Inter (OFL 1.1),
+alle über Fontsource (`@fontsource-variable/…`). Alle drei enthalten im latin-Subset Umlaute,
+ß, €, „“ und das OpenType-Merkmal `tnum` (mit fontTools gemessen). Gewählt: **Google Sans**
+(`@fontsource-variable/google-sans` 5.3.4, fest gepinnt): eine einzige Datei
+`google-sans-latin-wght-normal.woff2` mit Gewichtsachse 400–700, **36,0 kB** – kleiner als
+Google Sans Flex (51,1 kB, Achse 1–1000, die wir nicht brauchen) und als die bisherigen drei
+Sora-Dateien zusammen (44,9 kB). Lizenzdatei im Paket (`LICENSE`, SIL OFL 1.1), eingetragen in
+`docs/THIRD_PARTY.md`. Selbst ausgeliefert, vorab geladen (das Vite-Plugin `preloadFonts` sucht
+jetzt diesen Dateinamen), `font-display: swap`. Sora (`@fontsource/sora`) ist entfernt. ▲/▼ sind
+nicht im Subset – Pfeile sind deshalb Inline-SVG.
+
+## D46 – Keine UI-Bibliothek: eigene, kleine Bausteine statt Radix/shadcn (v1.3.0)
+Radix-Primitives wären erlaubt. Gebraucht werden aber nur Dialog (Fokusfalle, Esc,
+Fokus-Rückgabe), Tooltip, Segment-Reiter, Schalter, Blatt (Handy-„Mehr“) und Toast; das
+bestehende `ui.tsx` hatte davon schon die Hälfte. Die eigenen Bausteine kosten im ersten
+Aufruf wenige kB (gemessen in Phase 6, `PERFORMANCE.md`); die Radix-Größe wurde **nicht**
+gemessen. Zusätzlich lägen Radix-Pakete ohne Umbau der Chunk-Regel (alles aus `node_modules`
+außer React geht in `charts`) im falschen Chunk. Kein `tailwind-merge`/`clsx`/`cva` – die Varianten sind
+einfache Objekte. Tastaturverhalten ist getestet (`design.test.tsx`). Keine neue Abhängigkeit
+außer der Schrift (D45).
+
+## D47 – Ein Token-System mit `light-dark()` (v1.3.0)
+Alle Farben, Radien, Schatten, Dauern und Dichten stehen in `src/design/tokens.css`, Farben als
+OKLCH in `light-dark(HELL, DUNKEL)` – hell und dunkel kommen so aus *einer* Zeile und können
+nicht auseinanderlaufen. Tailwind liest sie über `@theme inline`; die alten Namen (`danger`,
+`success`, `amber`, `accent-fill`) sind überall durch die neuen ersetzt (`loss`, `gain`, `warn`,
+`primary`). Lightning CSS (in Tailwind) übersetzt `light-dark()` für ältere Browser in
+Variablen-Umschalter; `[data-theme]` und `prefers-color-scheme` funktionieren in beiden Wegen
+(im Build geprüft). Schatten wechseln über ihre Farbe, weil `light-dark()` nur Farben annimmt.
+Kontraste prüft `scripts/contrast.mjs` (läuft in `npm test`, Abbruch bei Unterschreitung).
+Abweichung vom ersten Entwurf, die das Skript erzwungen hat: im Dunkeln sind gefüllte
+Schaltflächen und der aktive Reiter hell mit dunkler Schrift (`--primary`/`--on-primary`), weil
+ein dunkles Indigo mit weißer Schrift sich nicht ≥ 3:1 von den dunklen Flächen abhebt.

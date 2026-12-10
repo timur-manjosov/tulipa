@@ -8,10 +8,11 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "node scripts/contrast.mjs && vitest run",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
-    "@fontsource/sora": "5.3.1",
+    "@fontsource-variable/google-sans": "5.3.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7",
