@@ -555,7 +555,6 @@
     "goal": "Gewinnziel (netto)",
     "goalDays": "Zeitraum für das Ziel",
     "testDays": "Testdauer",
-    "goalZero": "0 = kein Ziel",
     "newrun": "Neuen Testlauf starten …",
     "pending": "Ein neuer Testlauf ist bestellt und startet beim nächsten Neustart.",
     "riskTitle": "Risikoprofil",

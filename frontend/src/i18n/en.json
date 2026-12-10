@@ -555,7 +555,6 @@
     "goal": "Profit goal (net)",
     "goalDays": "Period for the goal",
     "testDays": "Test duration",
-    "goalZero": "0 = no goal",
     "newrun": "Start a new test run …",
     "pending": "A new test run is ordered and starts with the next restart.",
     "riskTitle": "Risk profile",

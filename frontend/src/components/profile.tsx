@@ -3,7 +3,7 @@
  * assessment. Nothing here forbids a value – the server validates and assesses; a severe
  * note (■) only needs an explicit tick. Paper trading only: no setting touches real money.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useI18n, type Lang } from "../i18n";
 import { api, ApiError } from "../services/api";
@@ -177,11 +177,15 @@ function FindingList({ assessment, checking, onApply }: { assessment: Assessment
   );
 }
 
-export function ConsequenceList({ c, positionPct }: { c: Consequences; positionPct: string }) {
+export function ConsequenceList({ c, capital }: { c: Consequences; capital: string }) {
   const { t, lang } = useI18n();
+  // Real share of the position (the risk budget can bind below the position cap).
+  const cap = toNumber(capital.replace(",", "."));
+  const pos = toNumber(c.position_eur);
+  const share = cap && pos !== null ? String((pos / cap) * 100) : null;
   return (
     <ul className="space-y-1 text-sm">
-      <li>{t("profile.conseqPosition", { eur: formatEur(c.position_eur, lang), pct: `${plainNumber(positionPct, lang)} %` })}</li>
+      <li>{t("profile.conseqPosition", { eur: formatEur(c.position_eur, lang), pct: share === null ? "–" : `${plainNumber(share, lang, 2)} %` })}</li>
       <li>{t("profile.conseqStop", { eur: formatEur(c.loss_at_stop_eur, lang) })}</li>
       <li>{t("profile.conseqDaily", { eur: formatEur(c.daily_stop_eur, lang), n: formatNumber(c.misses_until_daily_stop, lang, 1) })}</li>
       <li>{t("profile.conseqOpen", { n: c.max_open_positions, pct: formatPct(c.capital_in_use_pct, lang, 0) })}</li>
@@ -190,7 +194,7 @@ export function ConsequenceList({ c, positionPct }: { c: Consequences; positionP
   );
 }
 
-function SettingField({ spec, value, onChange, after }: { spec: SettingSpec; value: string; onChange: (v: string) => void; after?: ReactNode }) {
+function SettingField({ spec, value, onChange }: { spec: SettingSpec; value: string; onChange: (v: string) => void }) {
   const { pick } = useI18n();
   const id = `setting-${spec.key}`;
   const unit = pick(spec.unit);
@@ -205,7 +209,7 @@ function SettingField({ spec, value, onChange, after }: { spec: SettingSpec; val
       </div>
       <input id={id} className={inputClass} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={`${id}-help`} />
       <p id={`${id}-help`} className="mt-1 text-xs text-muted">
-        {pick(spec.help)} {after}
+        {pick(spec.help)}
       </p>
     </div>
   );
@@ -288,7 +292,7 @@ function NewRunDialog({
         </p>
         <div className="mt-4 space-y-3">
           {check.error && check.error !== "offline" && <ProfileError error={check.error} />}
-          {check.assessment && <ConsequenceList c={check.assessment.consequences} positionPct={candidate.max_position_pct ?? "0"} />}
+          {check.assessment && <ConsequenceList c={check.assessment.consequences} capital={candidate.start_capital_eur ?? ""} />}
           <FindingList assessment={check.assessment} checking={check.checking} />
           {needsTick && <SevereCheckbox checked={accepted} onChange={setAccepted} />}
           {error && <ProfileError error={error} />}
@@ -390,11 +394,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
         <p className="mt-2 text-xs text-muted">{t("profile.capitalHint")}</p>
         {data.pending_newrun && <p className="mt-2 rounded-xl border border-info/40 bg-info/10 p-3 text-sm">{t("profile.pending")}</p>}
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {RUN_KEYS.map((key) =>
-            specs[key] ? (
-              <SettingField key={key} spec={specs[key]} value={draft[key] ?? ""} onChange={(v) => set(key, v)} after={key === "goal_net_eur" ? t("profile.goalZero") : undefined} />
-            ) : null,
-          )}
+          {RUN_KEYS.map((key) => (specs[key] ? <SettingField key={key} spec={specs[key]} value={draft[key] ?? ""} onChange={(v) => set(key, v)} /> : null))}
         </div>
       </Card>
 
@@ -415,7 +415,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
           />
         </div>
         <div className="mt-4">
-          <ConsequenceList c={consequences} positionPct={draft.max_position_pct ?? "0"} />
+          <ConsequenceList c={consequences} capital={draft.start_capital_eur ?? ""} />
         </div>
         <details className="mt-4 rounded-xl border border-line p-3" open={customOpen} onToggle={(e) => setCustomOpen((e.target as HTMLDetailsElement).open)}>
           <summary className="cursor-pointer text-sm font-semibold select-none">{t("profile.customTitle")}</summary>
@@ -509,7 +509,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
                   <th className="pb-2">{t("profile.setting")}</th>
                   <th className="pb-2 text-right">{t("profile.from")}</th>
                   <th className="pb-2 text-right">{t("profile.to")}</th>
-                  <th className="pb-2">{t("profile.source")}</th>
+                  <th className="pb-2 pl-4">{t("profile.source")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -519,7 +519,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
                     <td className="py-2">{pick(specs[row.key]?.title) || row.key}</td>
                     <td className="tabular py-2 text-right text-muted">{formatSetting(specs[row.key], row.old, lang)}</td>
                     <td className="tabular py-2 text-right">{formatSetting(specs[row.key], row.new, lang)}</td>
-                    <td className="py-2">{t(`profile.sources.${row.source}`)}</td>
+                    <td className="py-2 pl-4">{t(`profile.sources.${row.source}`)}</td>
                   </tr>
                 ))}
               </tbody>

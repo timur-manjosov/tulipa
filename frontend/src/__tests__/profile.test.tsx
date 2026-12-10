@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHECK_DEBOUNCE_MS, formatSetting, goalText, presetOf, ProfileReminder, ProfileSettings } from "../components/profile";
+import { CHECK_DEBOUNCE_MS, ConsequenceList, formatSetting, goalText, presetOf, ProfileReminder, ProfileSettings } from "../components/profile";
 import { I18nProvider, translate, type Lang } from "../i18n";
 import { GoalPage } from "../pages/Goal";
 import { StartPage } from "../pages/Start";
@@ -192,6 +192,13 @@ describe("helpers", () => {
     expect(formatSetting(spec("start_capital_eur"), "1000", "de")).toBe("1.000 €");
     expect(formatSetting(spec("max_risk_per_trade_pct"), "0.25", "de")).toBe("0,25 %");
     expect(formatSetting(spec("chains"), "solana,base", "en")).toBe("solana, base");
+  });
+
+  it("shows the real position share when the risk budget binds (bold preset at 100 €)", () => {
+    const bold = PROFILE.presets.mutig?.consequences;
+    if (!bold) throw new Error("fixture without bold preset");
+    wrap("de", <ConsequenceList c={bold} capital="100" />);
+    expect(screen.getByText("Pro Trade höchstens 4,85 € (4,85 % vom Kapital)")).toBeTruthy();
   });
 
   it("recognises presets numerically", () => {
