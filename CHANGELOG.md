@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.3.0] – 2026-12-10
+
+### Highlights
+- **New design:** calm, airy surfaces without borders, one large number per screen, the "Aurora" gradient only as an accent (main figure, equity curve, progress, the one main action).
+- **Light, dark or system:** chosen in the header, the phone "More" sheet or Settings → *Appearance*; remembered per browser, set before the first paint (no flash).
+- **New navigation:** groups (Overview · My run · System · Help), collapsible sidebar, phone bottom bar with Cockpit, Trading, Goal, Safety and "More"; status chip in the header links to the safety page from every page.
+- **Cockpit as the reference page:** capital as the main number with "since start"/"today", equity curve, four KPI tiles with sparklines, one-line system status with details on demand, activity with filters and grouping of repeated messages.
+
+### Added
+- Design tokens in one file (`frontend/src/design/tokens.css`, OKLCH, `light-dark()`), documented in `docs/DESIGN.md` including "how to change the look" in one line.
+- Contrast check for 118 colour pairs in both themes (`npm run contrast`, part of `npm test`).
+- Browser checks `python -m bench.screenshots --qa` (layout shift, 200 % zoom, 320 px reflow, target size, focus, reduced motion, landmarks, disclaimer) and screenshots `python -m bench.screenshots`.
+- Detail sheet for closed trades, filters (all/wins/losses), password show/hide on login, print button and print style for the report, progress rings on Goal and Key figures.
+- Tests: activity grouping, page behaviour (emergency stop, release, password toggle, trade filter and sheet), design components, navigation.
+
+### Changed
+- Font: Google Sans (variable, OFL, self-hosted, one 36 kB file) instead of Sora (three files, 44.9 kB) – see `docs/THIRD_PARTY.md`.
+- All pages restyled; long lists (agent tokens, decisions) shown in pages of 20 with "Show more"; Safety in four zones (emergency stop · daily limit · sources · events).
+- Emergency stop: still one click plus one confirmation (focus now directly on the confirm button); releasing it stays confirmation-required.
+- "Overview" is now "Key figures", the second level of the cockpit (same route).
+- First-load JavaScript 107.3 → 114.8 kB gzip, CSS 7.2 → 9.7 kB gzip – inside the budgets (`docs/PERFORMANCE.md`, v1.3.0).
+- TypeScript pinned to 6.0.3 (Dependabot 7.x broke `npm ci`).
+
+### Unchanged (on purpose)
+- Paper trading only. Backend, API contracts, security logic, data model, strategies and risk rules are unchanged; strict CSP, no external requests, no telemetry.
+
 ## [1.2.0] – 2026-12-10
 
 ### Highlights

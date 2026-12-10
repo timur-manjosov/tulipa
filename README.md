@@ -575,7 +575,8 @@ Browser ──HTTPS──▶ Caddy (Reverse Proxy, Auto-HTTPS)
   Datenbank-Transaktion.
 - **Geld** ist überall `Decimal` (in SQLite als TEXT).
 - **Frontend** (`frontend/`): React 19, TypeScript strict, Vite, Tailwind CSS 4, Recharts, eigene i18n (DE/EN).
-  Schrift Sora wird lokal ausgeliefert (keine Google-Fonts-Anfragen).
+  Design-Tokens in `frontend/src/design/tokens.css` (hell/dunkel, siehe [docs/DESIGN.md](docs/DESIGN.md));
+  Schrift Google Sans (OFL) wird lokal ausgeliefert – keine Anfragen an Google oder andere Server.
 
 ### Lokale Entwicklung
 

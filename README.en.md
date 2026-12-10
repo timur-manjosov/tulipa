@@ -571,7 +571,8 @@ Browser ──HTTPS──▶ Caddy (reverse proxy, automatic HTTPS)
   accept sealed objects, and the ledger re-checks the kill switches inside the database transaction.
 - **Money** is `Decimal` everywhere (stored as TEXT in SQLite).
 - **Frontend** (`frontend/`): React 19, strict TypeScript, Vite, Tailwind CSS 4, Recharts, own i18n (DE/EN).
-  The Sora font is self-hosted (no Google Fonts requests).
+  Design tokens in `frontend/src/design/tokens.css` (light/dark, see [docs/DESIGN.md](docs/DESIGN.md));
+  the Google Sans font (OFL) is self-hosted – no requests to Google or any other server.
 
 ### Local development
 
