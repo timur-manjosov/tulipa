@@ -39,7 +39,7 @@ three blockchains (Solana, Ethereum, Base), checks them for typical scam pattern
 buys and sells – with realistic fees, but only with play money. In the "Y NOT AI TRADING" dashboard
 you can always see what the bot does, why it does it and how well (or badly) it is going.
 
-<p align="center"><img src="docs/screenshots/cockpit-en.png" width="860" alt="Cockpit (with simulated market data)"><br><sub>Cockpit – screenshot with simulated market data</sub></p>
+<p align="center"><img src="docs/screenshots/cockpit-en-light.png" width="425" alt="Cockpit, light theme (simulated market data)"> <img src="docs/screenshots/cockpit-en-dark.png" width="425" alt="Cockpit, dark theme (simulated market data)"><br><sub>Cockpit light and dark – screenshots with simulated market data</sub></p>
 
 **Good to know:**
 
@@ -221,15 +221,17 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 
 ## 5. First steps in the dashboard
 
+Navigation has three groups – **Overview** (Cockpit, Trading, Chains), **My run** (Goal, Report, Proposals, Settings) and **System** (Agents, Safety, Live logs) – plus Help. On a phone, Cockpit, Trading, Goal and Safety sit at the bottom; everything else is behind "More".
+
 | Page | What you see there |
 |---|---|
 | **Cockpit** (start page) | Traffic light with one sentence why · **funnel** found → checked → watched → blocked → bought (with waiting times and most frequent rejection reasons) · open positions with stop-loss/target bars · activity · data sources with response time and budget · equity curve (1 d / 7 d / 30 d / all). |
-| **Overview** | Starting capital, current capital, P&L today and in total, metrics, equity curve, 30-day progress and the **"System status" light** (green = all good, yellow = warning, red = stopped – always with one sentence why). |
+| **Key figures** (second level in the Cockpit) | Starting capital, current capital, P&L today and in total, metrics, equity curve, 30-day progress and the **"System status" light** (green = all good, yellow = warning, red = stopped – always with one sentence why). |
 | **Goal** | Your goal (default "€1,000 net per month") – sober maths. With €100 of capital that needs **+1,000 % per month**. The module says so honestly. |
 | **Chains** | Solana / Ethereum / Base compared: where the movement is, where liquidity is sufficient, where fees are lowest. |
-| **Trading** | Open and closed (paper) positions with entry, stop-loss, target, size and P&L – with a link to DexScreener. |
+| **Trading** | Open positions as cards, closed (paper) positions as a table with an all/wins/losses filter and a detail view – with entry, stop-loss, target, size, P&L and a link to DexScreener. |
 | **Agents** | What the six agents are doing, which tokens were found, accepted or rejected – **each with a reason**. |
-| **Safety** | Daily loss, remaining daily budget, big **emergency stop button**, current warnings as plain-language cards. |
+| **Safety** | Four zones: state, big **emergency stop button** (one click + one confirmation), daily loss and remaining daily budget, current warnings as plain-language cards. |
 | **Proposals** | Improvement proposals for the strategies. Nothing changes without your click on "Approve". |
 | **Report** | Interim status and – after day 30 – the final report to download. |
 | **Live logs**, **Settings**, **Help & glossary** | Everything that happens · **my test run, risk profile with assessment**, language, optional keys, password · explanations of all terms. |
@@ -250,6 +252,10 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 - **1 % daily loss** → no new trades until midnight (Berlin time). *The 1 % is a stop threshold, not a guarantee – slippage and price gaps can make the loss slightly larger.*
 - mandatory stop-loss, never adding to losers, at least **2:1** reward:risk **after** all costs
 - no trades on stale, incomplete or conflicting data, unclear fees or a missing exchange rate
+
+### Appearance: light/dark/system
+
+The dashboard has a light and a dark theme. The default is **System** – it follows your computer's or phone's setting. Switch it at the top right of the header (on a phone under "More") or under **Settings → Appearance**; the choice is stored only in your browser. Both themes meet the contrast rules (WCAG 2.2 AA), meaning is never carried by colour alone, and if "reduce motion" is set in your system you see no animations. The report always prints light.
 
 ### Settings & assessment
 
@@ -571,7 +577,8 @@ Browser ──HTTPS──▶ Caddy (reverse proxy, automatic HTTPS)
   accept sealed objects, and the ledger re-checks the kill switches inside the database transaction.
 - **Money** is `Decimal` everywhere (stored as TEXT in SQLite).
 - **Frontend** (`frontend/`): React 19, strict TypeScript, Vite, Tailwind CSS 4, Recharts, own i18n (DE/EN).
-  The Sora font is self-hosted (no Google Fonts requests).
+  Design tokens in `frontend/src/design/tokens.css` (light/dark, see [docs/DESIGN.md](docs/DESIGN.md));
+  the Google Sans font (OFL) is self-hosted – no requests to Google or any other server.
 
 ### Local development
 
@@ -601,6 +608,7 @@ python -m bench.pipeline              # pipeline simulation: 2 h virtual time, 5
 python -m bench.pipeline --scenario normal --seeds 1 --hours 1
 python -m bench.inprocess             # Python/SQLite cost of watch_cycle and FILTER (real time)
 python -m bench.frontend              # bundle sizes from frontend/dist (run npm run build first)
+python -m bench.screenshots --qa      # screenshots + checks (layout shift, 200 % zoom, targets ≥ 44 px, focus) – needs Chromium/Playwright
 TULIPA_DATA_DIR=/tmp/demo python -m core.cli set-password   # once
 TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # real app + simulated market, http://127.0.0.1:8010
 ```

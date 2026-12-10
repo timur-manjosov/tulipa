@@ -40,7 +40,7 @@ Memecoins auf drei Blockchains (Solana, Ethereum, Base), prüft sie auf typische
 Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum er es tut und wie gut
 (oder schlecht) es läuft.
 
-<p align="center"><img src="docs/screenshots/cockpit.png" width="860" alt="Cockpit (mit simulierten Marktdaten)"><br><sub>Cockpit – Bildschirmfoto mit simulierten Marktdaten</sub></p>
+<p align="center"><img src="docs/screenshots/cockpit-light.png" width="425" alt="Cockpit, helles Design (simulierte Marktdaten)"> <img src="docs/screenshots/cockpit-dark.png" width="425" alt="Cockpit, dunkles Design (simulierte Marktdaten)"><br><sub>Cockpit hell und dunkel – Bildschirmfotos mit simulierten Marktdaten</sub></p>
 
 **Wichtig zu wissen:**
 
@@ -222,15 +222,17 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 
 ## 5. Erste Schritte im Dashboard
 
+Die Navigation hat drei Gruppen – **Überblick** (Cockpit, Handel, Chains), **Mein Lauf** (Ziel, Bericht, Vorschläge, Einstellungen) und **System** (Agenten, Sicherheit, Live-Logs) – plus Hilfe. Auf dem Handy stehen Cockpit, Handel, Ziel und Sicherheit unten; alles andere liegt hinter „Mehr“.
+
 | Seite | Was du dort siehst |
 |---|---|
 | **Cockpit** (Startseite) | Ampel mit einem Satz, warum · **Trichter** gefunden → geprüft → beobachtet → blockiert → gekauft (mit Wartezeiten und häufigsten Ablehnungsgründen) · offene Positionen mit Stop-Loss/Kursziel-Balken · Aktivitäten · Datenquellen mit Antwortzeit und Budget · Kapitalkurve (1 T / 7 T / 30 T / alles). |
-| **Übersicht** | Startkapital, aktuelles Kapital, Gewinn/Verlust heute und gesamt, Kennzahlen, Kapitalkurve, 30-Tage-Fortschritt und die **Ampel „Systemstatus“** (Grün = alles ok, Gelb = Warnung, Rot = gestoppt – immer mit einem Satz, warum). |
+| **Kennzahlen** (zweite Ebene im Cockpit) | Startkapital, aktuelles Kapital, Gewinn/Verlust heute und gesamt, Kennzahlen, Kapitalkurve, 30-Tage-Fortschritt und die **Ampel „Systemstatus“** (Grün = alles ok, Gelb = Warnung, Rot = gestoppt – immer mit einem Satz, warum). |
 | **Ziel** | Dein Ziel (Standard „1.000 € netto pro Monat“) – nüchtern gerechnet. Bei 100 € Kapital wären dafür **+1.000 % pro Monat** nötig. Das Modul sagt das ehrlich. |
 | **Chains** | Vergleich Solana / Ethereum / Base: wo es Bewegung gibt, wo genug Liquidität ist, wo die Gebühren am niedrigsten sind. |
-| **Trading** | Offene und geschlossene (Paper-)Positionen mit Einstieg, Stop-Loss, Kursziel, Größe und Gewinn/Verlust – mit Link zu DexScreener. |
+| **Handel** | Offene Positionen als Karten, geschlossene (Paper-)Positionen als Tabelle mit Filter Alle/Gewinne/Verluste und Detailansicht – mit Einstieg, Stop-Loss, Kursziel, Größe, Gewinn/Verlust und Link zu DexScreener. |
 | **Agenten** | Was die sechs Agenten gerade tun, welche Token gefunden, akzeptiert oder abgelehnt wurden – **jeweils mit Begründung**. |
-| **Sicherheit** | Tagesverlust, verbleibendes Tagesbudget, großer **Not-Aus-Knopf**, aktuelle Warnungen als verständliche Karten. |
+| **Sicherheit** | Vier Bereiche: Zustand, großer **Not-Aus-Knopf** (ein Klick + eine Rückfrage), Tagesverlust und verbleibendes Tagesbudget, aktuelle Warnungen als verständliche Karten. |
 | **Vorschläge** | Verbesserungsvorschläge für die Strategien. Nichts ändert sich ohne deinen Klick auf „Freigeben“. |
 | **Bericht** | Zwischenstand und – nach Tag 30 – der Abschlussbericht zum Herunterladen. |
 | **Live-Logs**, **Einstellungen**, **Hilfe & Glossar** | Alles, was passiert · **Mein Testlauf, Risikoprofil mit Einordnung**, Sprache, optionale Keys, Passwort · Erklärungen aller Fachbegriffe. |
@@ -251,6 +253,10 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 - **1 % Tagesverlust** → bis Mitternacht (Berliner Zeit) keine neuen Trades. *Die 1 % sind eine Stopp-Schwelle, keine Garantie – durch Slippage und Kurslücken kann der Verlust etwas größer sein.*
 - Pflicht-Stop-Loss, kein Nachkaufen von Verlierern, mindestens **2:1** Chance-Risiko **nach** allen Kosten
 - keine Trades bei veralteten, unvollständigen oder widersprüchlichen Daten, unklaren Gebühren oder fehlendem Wechselkurs
+
+### Aussehen: Hell/Dunkel/System
+
+Das Dashboard hat ein helles und ein dunkles Design. Standard ist **System** – es folgt der Einstellung deines Rechners oder Handys. Umschalten kannst du oben rechts in der Kopfzeile (auf dem Handy unter „Mehr“) oder unter **Einstellungen → Aussehen**; die Wahl wird nur in deinem Browser gespeichert. Beide Designs erfüllen die Kontrastregeln (WCAG 2.2 AA), Bedeutung steht nie nur in Farbe, und wer im System „Bewegung reduzieren“ eingestellt hat, sieht keine Animationen. Der Bericht druckt immer hell.
 
 ### Einstellungen & Einordnung
 
@@ -575,7 +581,8 @@ Browser ──HTTPS──▶ Caddy (Reverse Proxy, Auto-HTTPS)
   Datenbank-Transaktion.
 - **Geld** ist überall `Decimal` (in SQLite als TEXT).
 - **Frontend** (`frontend/`): React 19, TypeScript strict, Vite, Tailwind CSS 4, Recharts, eigene i18n (DE/EN).
-  Schrift Sora wird lokal ausgeliefert (keine Google-Fonts-Anfragen).
+  Design-Tokens in `frontend/src/design/tokens.css` (hell/dunkel, siehe [docs/DESIGN.md](docs/DESIGN.md));
+  Schrift Google Sans (OFL) wird lokal ausgeliefert – keine Anfragen an Google oder andere Server.
 
 ### Lokale Entwicklung
 
@@ -605,6 +612,7 @@ python -m bench.pipeline              # Pipeline-Simulation: 2 h virtuelle Zeit,
 python -m bench.pipeline --scenario normal --seeds 1 --hours 1
 python -m bench.inprocess             # Python/SQLite-Kosten von watch_cycle und FILTER (echte Zeit)
 python -m bench.frontend              # Bundle-Größen aus frontend/dist (vorher npm run build)
+python -m bench.screenshots --qa      # Bildschirmfotos + Prüfung (Layout-Shift, Zoom 200 %, Ziele ≥ 44 px, Fokus) – braucht Chromium/Playwright
 TULIPA_DATA_DIR=/tmp/demo python -m core.cli set-password   # einmalig
 TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # echte App + simulierter Markt, http://127.0.0.1:8010
 ```

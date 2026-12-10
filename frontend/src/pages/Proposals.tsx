@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Badge, Button, Card, ConfirmDialog, Empty, Info, LoadState, PageHeader } from "../components/ui";
+import { Icon } from "../components/icons";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, Info, LoadState, PageHeader } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { formatDateTime, formatNumber, pnlClass } from "../services/format";
@@ -16,9 +17,11 @@ function SplitTable({ current, proposed }: { current?: Record<string, SplitResul
       <table className="w-full min-w-[420px] text-xs">
         <thead>
           <tr className="text-left text-muted">
-            <th className="py-1" />
+            <th className="py-1.5" scope="col">
+              <span className="sr-only">{t("proposals.backtest")}</span>
+            </th>
             {(["train", "validation", "test"] as const).map((s) => (
-              <th key={s} className="py-1 text-right">
+              <th key={s} scope="col" className="py-1.5 text-right font-medium">
                 {t(`proposals.${s}`)}
               </th>
             ))}
@@ -31,10 +34,10 @@ function SplitTable({ current, proposed }: { current?: Record<string, SplitResul
               ["proposed", proposed],
             ] as const
           ).map(([label, splits]) => (
-            <tr key={label} className="border-t border-line/60">
-              <td className="py-1.5 text-muted">{t(`proposals.${label}`)}</td>
+            <tr key={label} className="border-t border-line">
+              <th scope="row" className="py-2 text-left font-normal text-muted">{t(`proposals.${label}`)}</th>
               {(["train", "validation", "test"] as const).map((s) => (
-                <td key={s} className={`tabular py-1.5 text-right ${pnlClass(splits[s]?.net_usd)}`}>
+                <td key={s} className={`tabular py-2 text-right ${pnlClass(splits[s]?.net_usd)}`}>
                   {splits[s] ? `${splits[s].trades} · $${formatNumber(splits[s].net_usd, lang, 2)}` : "–"}
                 </td>
               ))}
@@ -79,14 +82,15 @@ export function ProposalsPage() {
           : "";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title={t("proposals.title")} intro={t("proposals.intro")}>
-        <Button variant="ghost" onClick={() => void startRun()} disabled={proposals.data?.running}>
+        <Button variant="tonal" onClick={() => void startRun()} disabled={proposals.data?.running}>
           {proposals.data?.running ? t("proposals.running") : t("proposals.run")}
         </Button>
       </PageHeader>
       {proposals.data?.last_run && (
-        <p className="text-xs text-muted">
+        <p className="-mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <Icon name="clock" className="h-3.5 w-3.5" />
           {t("proposals.lastRun")}: {formatDateTime(proposals.data.last_run, lang)}
         </p>
       )}
@@ -94,32 +98,32 @@ export function ProposalsPage() {
       {!proposals.data ? (
         <LoadState loading={proposals.loading} error={proposals.error} onRetry={proposals.reload} />
       ) : proposals.data.proposals.length === 0 ? (
-        <Card>
-          <Empty>{t("proposals.none")}</Empty>
+        <Card variant="flat">
+          <EmptyState>{t("proposals.none")}</EmptyState>
         </Card>
       ) : (
         <div className="grid gap-4">
           {proposals.data.proposals.map((p) => (
-            <Card key={p.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">#{p.id}</span>
+            <Card key={p.id} as="article">
+              <header className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex flex-wrap items-baseline gap-2 text-base font-semibold">
+                  <span className="tabular text-muted">#{p.id}</span>
                   <span>{p.strategy}</span>
-                  <span className="text-xs text-muted">v{p.base_version} →</span>
-                </div>
+                  <span className="text-xs font-normal text-muted">v{p.base_version} →</span>
+                </h2>
                 <Badge tone={p.status === "pending" ? "amber" : p.status === "approved" ? "success" : "muted"}>{t(`proposals.statusLabel.${p.status}`)}</Badge>
-              </div>
-              <p className="mt-3 text-sm">{pick(p.reason)}</p>
-              <h3 className="mt-4 mb-2 flex items-center gap-1 text-xs font-semibold text-muted uppercase">
+              </header>
+              <p className="mt-3 max-w-prose text-sm leading-relaxed">{pick(p.reason)}</p>
+              <h3 className="mt-5 mb-2 flex items-center gap-1 text-sm font-semibold">
                 {t("proposals.backtest")} <Info term="backtest" />
               </h3>
               <SplitTable current={p.metrics.baseline?.splits} proposed={p.metrics.backtest?.splits} />
               {p.status === "pending" && (
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                   <Button variant="success" onClick={() => setAction({ kind: "approve", id: p.id })}>
                     {t("proposals.approve")}
                   </Button>
-                  <Button variant="ghost" onClick={() => setAction({ kind: "reject", id: p.id })}>
+                  <Button variant="outlined" onClick={() => setAction({ kind: "reject", id: p.id })}>
                     {t("proposals.reject")}
                   </Button>
                 </div>
@@ -137,11 +141,11 @@ export function ProposalsPage() {
           <div className="grid gap-5">
             {strategies.data.strategies.map((s) => (
               <div key={s.name}>
-                <h3 className="font-semibold">{pick(s.title)}</h3>
-                <p className="mt-1 text-sm text-muted">{pick(s.description)}</p>
+                <h3 className="text-base font-semibold">{pick(s.title)}</h3>
+                <p className="mt-1 max-w-prose text-sm text-muted">{pick(s.description)}</p>
                 <ul className="mt-3 space-y-2">
                   {s.versions.map((v) => (
-                    <li key={v.version} className="rounded-xl border border-line bg-surface2/60 p-3 text-xs">
+                    <li key={v.version} className={`rounded-md p-3 text-xs ${v.active ? "bg-accent-container/60 ring-1 ring-accent/40" : "bg-surface2"}`}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold">
                           v{v.version} · {v.note || v.source} · {formatDateTime(v.created_at, lang)}
@@ -149,12 +153,12 @@ export function ProposalsPage() {
                         {v.active ? (
                           <Badge tone="success">{t("proposals.active")}</Badge>
                         ) : (
-                          <button className="text-accent hover:underline" onClick={() => setAction({ kind: "activate", name: s.name, version: v.version })}>
+                          <Button variant="text" onClick={() => setAction({ kind: "activate", name: s.name, version: v.version })}>
                             {t("proposals.activate")}
-                          </button>
+                          </Button>
                         )}
                       </div>
-                      <code className="mt-2 block break-all text-muted">
+                      <code className="mt-2 block font-mono text-2xs leading-relaxed break-all text-muted">
                         {Object.entries(v.params)
                           .map(([k, val]) => `${k}=${val}`)
                           .join(" · ")}

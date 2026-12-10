@@ -1,30 +1,84 @@
 @import "tailwindcss";
+@import "./design/tokens.css";
 
-@theme {
-  --color-bg: #090c15;
-  --color-surface: #111729;
-  --color-surface2: #171f36;
-  --color-line: #222c48;
-  --color-accent: #7a7cff;
-  --color-amber: #ffb454;
-  --color-success: #43d6a0;
-  --color-danger: #ff5c7a;
-  --color-info: #5ab0ff; /* neutral: info messages and warm-up (v1.1) */
-  /* Fills behind white text: ≥ 4.5:1 contrast (WCAG AA). The lighter accent/danger
-     stay for text and lines on the dark background. (v1.1) */
-  --color-accent-fill: #5b5ee6;
-  --color-danger-fill: #cf2f4a;
-  --color-text: #e8eaf6;
-  --color-muted: #8d95b3;
-  --font-sans: "Sora", ui-sans-serif, system-ui, sans-serif;
+/*
+ * Tailwind reads its colours, radii, fonts and type scale from the design tokens
+ * (src/design/tokens.css) – `inline` keeps the var() references, so a theme switch needs
+ * no rebuild. Utility names: bg-surface, text-muted, bg-gain-container, rounded-lg, …
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-1);
+  --color-surface2: var(--surface-2);
+  --color-surface3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--on-surface);
+  --color-muted: var(--on-surface-muted);
+  --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+  --color-gain: var(--gain);
+  --color-gain-container: var(--gain-container);
+  --color-on-gain-container: var(--on-gain-container);
+  --color-loss: var(--loss);
+  --color-loss-fill: var(--loss-fill);
+  --color-on-loss-fill: var(--on-loss-fill);
+  --color-loss-container: var(--loss-container);
+  --color-on-loss-container: var(--on-loss-container);
+  --color-warn: var(--warn);
+  --color-warn-container: var(--warn-container);
+  --color-on-warn-container: var(--on-warn-container);
+  --color-info: var(--info);
+  --color-info-container: var(--info-container);
+  --color-on-info-container: var(--on-info-container);
+  --color-chain-solana: var(--chain-solana);
+  --color-chain-ethereum: var(--chain-ethereum);
+  --color-chain-base: var(--chain-base);
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  --shadow-1: var(--elev-1);
+  --shadow-2: var(--elev-2);
+  --shadow-3: var(--elev-3);
+
+  --font-sans: "Google Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Type scale: Display 40–56, Headline 24–28, Title 18–20, Body 15–16, Label 12–13 px. */
+  --text-display: clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.025em;
+  --text-headline: clamp(1.5rem, 1.35rem + 0.5vw, 1.75rem);
+  --text-headline--line-height: 1.2;
+  --text-headline--letter-spacing: -0.015em;
+  --text-title: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  --text-title--line-height: 1.3;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.35;
+
+  --ease-standard: var(--motion-standard);
+  --ease-spring: var(--motion-spring);
 }
 
 html,
 body {
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--bg);
+  color: var(--on-surface);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -32,30 +86,55 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
 }
 
+/* Money, percent and time values: tabular figures so columns line up. */
 .tabular,
-table {
+table,
+time {
   font-variant-numeric: tabular-nums;
 }
 
-.glow {
-  box-shadow: 0 0 0 1px var(--color-line), 0 10px 40px -20px color-mix(in srgb, var(--color-accent) 45%, transparent);
+/* Calm page backdrop: Aurora mesh at ≤ 8 % opacity. */
+.bg-mesh {
+  background-image:
+    radial-gradient(60rem 30rem at 15% -10%, var(--mesh-a), transparent 70%),
+    radial-gradient(40rem 24rem at 95% 0%, var(--mesh-c), transparent 70%),
+    radial-gradient(50rem 30rem at 60% 110%, var(--mesh-b), transparent 70%);
+  background-attachment: fixed;
 }
 
-.bg-grid {
-  background-image:
-    radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 45%),
-    radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--color-amber) 10%, transparent), transparent 40%);
+.bg-aurora {
+  background-image: var(--gradient-accent);
+}
+.bg-aurora-primary {
+  background-image: var(--gradient-primary);
+}
+.bg-aurora-soft {
+  background-image: var(--gradient-accent-soft);
+}
+/* Gradient text: only for display-size words (large text, every Aurora stop ≥ 3:1 on the page). */
+.text-aurora {
+  color: var(--aurora-1);
+  background-image: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (forced-colors: active) {
+  .text-aurora {
+    -webkit-text-fill-color: currentColor;
+    background-image: none;
+  }
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-/* Loading placeholders pulse gently – unless the user prefers less motion. */
+/* Loading placeholders pulse gently. */
 .skeleton {
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
@@ -63,6 +142,98 @@ table {
   50% {
     opacity: 0.45;
   }
+}
+
+/* Page enter: short fade + 8 px rise. */
+.page-enter {
+  animation: page-enter var(--dur-base) var(--motion-standard) both;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Sheets (phone "Mehr") and dialogs. */
+.sheet-enter {
+  animation: sheet-enter var(--dur-slow) var(--motion-standard) both;
+}
+@keyframes sheet-enter {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.fade-enter {
+  animation: fade-enter var(--dur-base) var(--motion-standard) both;
+}
+@keyframes fade-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Collapsible content (grid-template-rows 0fr → 1fr). */
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-base) var(--motion-standard);
+}
+.collapse-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.collapse-grid > * {
+  overflow: hidden;
+}
+
+/* Touch target ≥ 44 px for visually small controls (chips, tabs, ⓘ): an invisible hit area. */
+.hit-44 {
+  position: relative;
+}
+.hit-44::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Recharts reads presentation attributes; CSS wins over them, so chart colours follow the
+   tokens (and the theme) without re-rendering. */
+.tulipa-chart .recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+.tulipa-chart .recharts-cartesian-axis-tick-value {
+  fill: var(--chart-axis);
+}
+.tulipa-chart .recharts-reference-line-line {
+  stroke: var(--chart-ref);
+}
+.tulipa-chart .recharts-tooltip-cursor {
+  stroke: var(--line-strong);
+}
+.tulipa-chart .recharts-active-dot circle {
+  fill: var(--accent);
+  stroke: var(--surface-1);
+}
+.tulipa-chart .recharts-surface:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* Long lists: let the browser skip off-screen rendering. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 48px;
+}
+
+/* Phone bottom navigation respects the home indicator. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -73,5 +244,53 @@ table {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Report and other pages print as plain black-on-white documents. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  html,
+  body,
+  .bg-mesh {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print,
+  nav,
+  aside,
+  header[data-app-header] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  section {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+  }
+  /* Report: plain sheet, readable measure, no shadows; headings stay with their text. */
+  .report-sheet {
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .report-prose h2,
+  .report-prose h3,
+  .report-prose h4 {
+    break-after: avoid;
+  }
+  .report-prose table,
+  .report-prose blockquote {
+    break-inside: avoid;
+  }
+  [role="note"] {
+    color: #000 !important;
   }
 }

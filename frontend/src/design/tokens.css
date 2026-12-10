@@ -1,0 +1,147 @@
+/*
+ * Tulipa design tokens – the ONE place that defines how the dashboard looks.
+ * Documentation, rules and the "So änderst du das Aussehen" section: docs/DESIGN.md.
+ *
+ * Colours are OKLCH. Every theme-dependent token is written as light-dark(LIGHT, DARK):
+ * the browser picks the value from `color-scheme`, which follows the system setting unless
+ * <html data-theme="light|dark"> pins it (see public/theme-init.js and services/theme.ts).
+ * scripts/contrast.mjs reads THIS file and checks every text/UI pair in both themes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ── Surfaces: tonal elevation instead of borders ─────────────────────────────── */
+  --bg: light-dark(oklch(0.972 0.006 275), oklch(0.165 0.02 275));
+  --surface-0: light-dark(oklch(0.972 0.006 275), oklch(0.165 0.02 275));
+  --surface-1: light-dark(oklch(0.998 0.002 275), oklch(0.205 0.022 275));
+  --surface-2: light-dark(oklch(0.952 0.01 275), oklch(0.245 0.024 275));
+  --surface-3: light-dark(oklch(0.918 0.016 275), oklch(0.292 0.028 275));
+  --on-surface: light-dark(oklch(0.235 0.03 275), oklch(0.955 0.01 275));
+  --on-surface-muted: light-dark(oklch(0.475 0.03 275), oklch(0.765 0.025 275));
+  /* Hairline: only where tone alone cannot separate (tables, inputs, dividers). */
+  --line: light-dark(oklch(0.885 0.014 275), oklch(0.315 0.026 275));
+  /* Borders of interactive controls (inputs, switches): ≥ 3:1 against their surface. */
+  --line-strong: light-dark(oklch(0.6 0.03 275), oklch(0.56 0.03 275));
+
+  /* ── Accent (indigo, origin #7a7cff) ──────────────────────────────────────────── */
+  --accent: light-dark(oklch(0.51 0.2 279), oklch(0.76 0.135 280)); /* text, icons, lines */
+  /* Filled buttons and the selected tab. Dark mode uses the light accent with dark text,
+     so the fill also stands out ≥ 3:1 from the dark surfaces (selected state). */
+  --primary: light-dark(oklch(0.5 0.21 279), oklch(0.76 0.135 280));
+  --on-primary: light-dark(oklch(1 0 0), oklch(0.2 0.05 279));
+  --on-gradient: oklch(1 0 0); /* text on --gradient-primary, both themes */
+  --accent-container: light-dark(oklch(0.93 0.04 280), oklch(0.32 0.07 280));
+  --on-accent-container: light-dark(oklch(0.36 0.16 279), oklch(0.9 0.06 280));
+  --focus: light-dark(oklch(0.5 0.21 279), oklch(0.8 0.13 280));
+
+  /* ── Semantic colours – always together with sign, arrow or symbol + text ────── */
+  --gain: light-dark(oklch(0.5 0.12 155), oklch(0.8 0.15 158));
+  --gain-container: light-dark(oklch(0.94 0.045 155), oklch(0.3 0.06 158));
+  --on-gain-container: light-dark(oklch(0.34 0.09 155), oklch(0.9 0.1 158));
+  --loss: light-dark(oklch(0.52 0.19 22), oklch(0.74 0.16 18));
+  --loss-fill: oklch(0.52 0.2 22); /* Not-Aus and destructive buttons, both themes */
+  --on-loss-fill: oklch(1 0 0);
+  --loss-container: light-dark(oklch(0.945 0.035 20), oklch(0.31 0.07 18));
+  --on-loss-container: light-dark(oklch(0.38 0.14 22), oklch(0.9 0.07 18));
+  --warn: light-dark(oklch(0.53 0.12 62), oklch(0.83 0.13 75));
+  --warn-container: light-dark(oklch(0.955 0.05 85), oklch(0.32 0.06 70));
+  --on-warn-container: light-dark(oklch(0.38 0.09 60), oklch(0.91 0.08 80));
+  --info: light-dark(oklch(0.5 0.13 245), oklch(0.79 0.1 240));
+  --info-container: light-dark(oklch(0.945 0.03 240), oklch(0.3 0.05 240));
+  --on-info-container: light-dark(oklch(0.36 0.1 245), oklch(0.9 0.05 240));
+
+  /* ── Y-NOT logo (tuned per theme; the wordmark's "NOT" uses --warn for contrast) ─ */
+  --logo-from: light-dark(oklch(0.62 0.19 280), oklch(0.7 0.16 281));
+  --logo-to: light-dark(oklch(0.47 0.22 278), oklch(0.53 0.21 278));
+  --logo-mark: oklch(1 0 0);
+  --logo-bar: oklch(0.83 0.13 75);
+
+  /* ── Chains (dots, chip text stays on-surface for readability) ───────────────── */
+  --chain-solana: light-dark(oklch(0.55 0.2 300), oklch(0.72 0.17 300));
+  --chain-ethereum: light-dark(oklch(0.52 0.13 270), oklch(0.72 0.1 270));
+  --chain-base: light-dark(oklch(0.5 0.22 262), oklch(0.68 0.17 262));
+
+  /* ── "Aurora" gradient: indigo → blue → violet → coral. Rules in DESIGN.md:
+        at most ONE strong gradient element per screen area; never on body text,
+        tables or gain/loss colours; less saturated in dark mode. ───────────────── */
+  --aurora-1: light-dark(oklch(0.6 0.2 280), oklch(0.66 0.15 280));
+  --aurora-2: light-dark(oklch(0.6 0.17 255), oklch(0.66 0.12 255));
+  --aurora-3: light-dark(oklch(0.58 0.21 305), oklch(0.64 0.15 305));
+  --aurora-4: light-dark(oklch(0.62 0.17 38), oklch(0.74 0.11 45));
+  --gradient-accent: linear-gradient(120deg, var(--aurora-2), var(--aurora-1) 35%, var(--aurora-3) 70%, var(--aurora-4));
+  /* Behind white text (primary button): dark stops only, ≥ 4.5:1 everywhere. */
+  --gradient-primary: linear-gradient(120deg, oklch(0.5 0.17 255), oklch(0.49 0.21 279) 50%, oklch(0.47 0.22 305));
+  --gradient-accent-soft: linear-gradient(120deg, color-mix(in oklab, var(--aurora-2) 14%, transparent), color-mix(in oklab, var(--aurora-3) 10%, transparent) 60%, color-mix(in oklab, var(--aurora-4) 10%, transparent));
+  /* Mesh backgrounds: ≤ 8 % opacity. */
+  --mesh-a: color-mix(in oklab, var(--aurora-1) 8%, transparent);
+  --mesh-b: color-mix(in oklab, var(--aurora-3) 6%, transparent);
+  --mesh-c: color-mix(in oklab, var(--aurora-4) 6%, transparent);
+
+  /* ── Charts ─────────────────────────────────────────────────────────────────── */
+  --chart-line: var(--accent);
+  --chart-fill-from: color-mix(in oklab, var(--aurora-1) 28%, transparent);
+  --chart-fill-to: color-mix(in oklab, var(--aurora-3) 0%, transparent);
+  --chart-grid: var(--line);
+  --chart-axis: var(--on-surface-muted);
+  --chart-ref: var(--warn);
+
+  /* ── Shape ──────────────────────────────────────────────────────────────────── */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  /* light-dark() only takes colours, so shadows switch through their colour:
+     soft shadows vanish in dark mode (tone does the work there), deep ones stay. */
+  --shadow-soft: light-dark(oklch(0.3 0.04 275 / 0.07), oklch(0 0 0 / 0));
+  --shadow-deep: light-dark(oklch(0.3 0.05 275 / 0.18), oklch(0 0 0 / 0.55));
+  --elev-1: 0 1px 2px var(--shadow-soft);
+  --elev-2: 0 1px 2px var(--shadow-soft), 0 6px 20px -8px var(--shadow-soft);
+  --elev-3: 0 16px 40px -12px var(--shadow-deep);
+
+  /* ── Motion: animate transform/opacity only ─────────────────────────────────── */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-exit: cubic-bezier(0.3, 0, 1, 1);
+  --motion-spring: cubic-bezier(0.34, 1.3, 0.64, 1); /* fallback */
+
+  /* ── Density ────────────────────────────────────────────────────────────────── */
+  --row-py: 10px;
+  --card-p: 20px;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --motion-spring: linear(0, 0.2 6%, 0.62 15%, 0.94 26%, 1.06 36%, 1.08 44%, 1.03 58%, 0.995 75%, 1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-density="compact"] {
+  --row-py: 6px;
+  --card-p: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+/* Print (report): always the light theme, whatever is chosen on screen. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+}

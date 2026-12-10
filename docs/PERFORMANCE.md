@@ -184,6 +184,29 @@ wenn eine Kurve zu zeichnen ist. Das Prompt-Ziel „≤ 35 % des alten Initial-J
 Playwright gegen `python -m bench.demo` (gemessen, Chromium, lokal): 9 API-Aufrufe beim Laden des
 Cockpits, keine doppelten, **keine Anfrage an fremde Server**.
 
+## v1.3.0 – Design (gemessen)
+
+Gemessen mit `python -m bench.frontend` nach `npm run build` (gzip-Werte, gleiche Einheit wie
+Vite). „Vorher“ = `main` (v1.2.0) mit TypeScript 6.0.3 (D44), „nachher“ = Branch `design`.
+Summary (EN): first-load JS +7.5 kB gzip (new theme/dialog code, Google Sans instead of Sora),
+CSS +2.5 kB, one font file of 36 kB instead of three of 44.9 kB; every value inside its budget.
+
+| Messgröße | Vorher | Nachher | Budget | |
+|---|---:|---:|---:|---|
+| Erstes Laden JS (gzip) | 107,3 kB | 114,8 kB | ≤ 130 kB | ✓ |
+| CSS (gzip) | 7,2 kB | 9,7 kB | ≤ 25 kB | ✓ |
+| größter Seiten-Chunk (gzip) | 5,59 kB (`profile`) | 7,20 kB (`Cockpit`) | ≤ 30 kB je Seite | ✓ |
+| Schrift, vorgeladen | 44,9 kB (3 × Sora) | 36,0 kB (1 × Google Sans, variabel) | – | |
+| alle JS-Dateien (gzip) | 250,2 kB in 20 Dateien | 265,4 kB in 21 Dateien | – | |
+| Diagramm-Chunk `charts` (gzip, nachgeladen) | 117,2 kB | 116,0 kB | – | |
+| Layoutverschiebung (CLS) je Seite | nicht gemessen | 0,000–0,019 | keine | ✓ |
+
+Seiten-Chunks nachher (gzip): Cockpit 7,20 · profile 5,96 · Trading 2,55 · Safety 2,44 ·
+Agents 2,07 · Proposals 1,89 · Settings 1,81 · Goal 1,80 · Report 1,47 · Logs 1,35 · Chains 1,35 ·
+Overview 1,28 · Help 0,70 kB. Keine neue Laufzeit-Abhängigkeit außer der Schrift (D45).
+CLS: `python -m bench.screenshots --qa` (Chromium, 1440 × 900, frischer Aufruf, 2,5 s
+beobachtet, beide Themen); Einzelausreißer siehe `docs/DESIGN.md`, Checkliste.
+
 ## Nicht geprüft / not checked
 
 * Echter Durchsatz gegen die Live-APIs (Sandbox ohne Zugang). Alle Pipeline-Zahlen oben sind

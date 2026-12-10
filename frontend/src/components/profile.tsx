@@ -3,7 +3,7 @@
  * assessment. Nothing here forbids a value – the server validates and assesses; a severe
  * note (■) only needs an explicit tick. Paper trading only: no setting touches real money.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useI18n, type Lang } from "../i18n";
 import { api, ApiError } from "../services/api";
@@ -22,7 +22,8 @@ import type {
   Severity,
 } from "../services/types";
 import { ErrorCard } from "./status";
-import { Badge, Button, Card, Info, Tabs } from "./ui";
+import { Icon } from "./icons";
+import { Badge, Button, Card, Info, Tabs, inputClass, useModalFocus } from "./ui";
 
 export const CHECK_DEBOUNCE_MS = 300;
 const RUN_KEYS = ["goal_net_eur", "goal_days", "test_phase_days"] as const;
@@ -35,7 +36,6 @@ const GLOSSARY: Record<string, string> = {
   daily_loss_limit_pct: "daily_limit",
   min_reward_risk: "reward_risk",
 };
-const inputClass = "mt-1 w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-base outline-none focus:border-accent";
 
 // ------------------------------------------------------------------------- helpers
 function plainNumber(value: string, lang: Lang, maxDigits = 4): string {
@@ -127,24 +127,24 @@ export function useProfileCheck(values: ProfileValues | null, tradesPerDay: stri
 
 // ---------------------------------------------------------------- presentation
 const SEVERITY_TONE: Record<Severity, string> = {
-  ok: "border-success/40 bg-success/10",
-  info: "border-info/40 bg-info/10",
-  warn: "border-amber/50 bg-amber/10",
-  severe: "border-danger/50 bg-danger/10",
+  ok: "bg-gain-container text-on-gain-container",
+  info: "bg-info-container text-on-info-container",
+  warn: "bg-warn-container text-on-warn-container",
+  severe: "bg-loss-container text-on-loss-container",
 };
 
 export function FindingCard({ finding, onApply }: { finding: Finding; onApply?: (suggestion: Record<string, string>) => void }) {
   const { t, pick } = useI18n();
   const suggestion = finding.suggestion;
   return (
-    <article className={`rounded-2xl border p-3 text-sm ${SEVERITY_TONE[finding.severity]}`} data-code={finding.code}>
+    <article className={`rounded-md p-3.5 text-sm ${SEVERITY_TONE[finding.severity]}`} data-code={finding.code}>
       <h4 className="flex items-start gap-2 font-semibold">
         <span aria-hidden="true">{finding.symbol}</span>
         <span>
           {pick(finding.title)} <span className="sr-only">({t(`profile.severity.${finding.severity}`)})</span>
         </span>
       </h4>
-      <div className="mt-1 space-y-0.5 text-text/90">
+      <div className="mt-1 space-y-0.5 leading-relaxed">
         {pick(finding.text)
           .split("\n")
           .map((line, i) => (
@@ -152,7 +152,7 @@ export function FindingCard({ finding, onApply }: { finding: Finding; onApply?: 
           ))}
       </div>
       {suggestion && onApply && (
-        <Button variant="ghost" className="mt-2" onClick={() => onApply(suggestion)}>
+        <Button variant="outlined" className="mt-2 border-current" onClick={() => onApply(suggestion)}>
           {t("profile.applySuggestion")}
         </Button>
       )}
@@ -218,8 +218,8 @@ function SettingField({ spec, value, onChange }: { spec: SettingSpec; value: str
 function SevereCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useI18n();
   return (
-    <label className="flex items-start gap-2 rounded-xl border border-danger/50 bg-danger/10 p-3 text-sm">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md bg-loss-container p-3 text-sm text-on-loss-container">
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--loss-fill)]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>{t("profile.severeConfirm")}</span>
     </label>
   );
@@ -256,11 +256,8 @@ function NewRunDialog({
   const check = useProfileCheck(candidate, tradesPerDay);
   const needsTick = Boolean(check.assessment?.needs_confirmation);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panel = useRef<HTMLDivElement>(null);
+  useModalFocus(panel, true, onClose, "#newrun-capital");
 
   const start = async () => {
     setBusy(true);
@@ -277,16 +274,22 @@ function NewRunDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="newrun-title">
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
-        <h2 id="newrun-title" className="text-lg font-semibold">
+    <div className="fade-enter fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4">
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="newrun-title"
+        className="sheet-enter pb-safe max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-xl bg-surface p-5 shadow-3 sm:rounded-xl sm:p-6"
+      >
+        <h2 id="newrun-title" className="text-title font-semibold">
           {t("profile.newrunTitle")}
         </h2>
         <p className="mt-2 text-sm text-muted">{t("profile.newrunIntro")}</p>
         <label className="mt-4 block text-sm font-medium" htmlFor="newrun-capital">
           {t("profile.newrunCapital")} (€)
         </label>
-        <input id="newrun-capital" className={inputClass} inputMode="decimal" autoComplete="off" autoFocus value={capital} onChange={(e) => setCapital(e.target.value)} />
+        <input id="newrun-capital" className={inputClass} inputMode="decimal" autoComplete="off" value={capital} onChange={(e) => setCapital(e.target.value)} />
         <p className="mt-1 text-xs text-muted">
           {t("profile.capital")}: {eurText(data.values.start_capital_eur ?? "", lang)} → {eurText(capital.replace(",", "."), lang)}
         </p>
@@ -379,20 +382,25 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
     <>
       <Card title={t("profile.runTitle")} className="scroll-mt-20">
         <p className="text-sm text-muted">{t("profile.runIntro")}</p>
-        <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-surface2/50 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-3 rounded-md bg-surface2 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs text-muted">{t("profile.capital")}</div>
-            <div className="tabular text-2xl font-bold">{eurText(data.values.start_capital_eur ?? "", lang)}</div>
+            <div className="tabular text-headline font-semibold">{eurText(data.values.start_capital_eur ?? "", lang)}</div>
             <div className="text-xs text-muted">
               {t("profile.runSince")} {formatDateTime(data.meta.run_started_at, lang)}
             </div>
           </div>
-          <Button variant="ghost" onClick={() => setNewrun(data.values.start_capital_eur ?? "")} disabled={data.pending_newrun}>
+          <Button variant="tonal" onClick={() => setNewrun(data.values.start_capital_eur ?? "")} disabled={data.pending_newrun}>
             {t("profile.newrun")}
           </Button>
         </div>
         <p className="mt-2 text-xs text-muted">{t("profile.capitalHint")}</p>
-        {data.pending_newrun && <p className="mt-2 rounded-xl border border-info/40 bg-info/10 p-3 text-sm">{t("profile.pending")}</p>}
+        {data.pending_newrun && (
+          <p className="mt-2 flex items-start gap-2 rounded-md bg-info-container p-3 text-sm text-on-info-container" role="status">
+            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+            {t("profile.pending")}
+          </p>
+        )}
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {RUN_KEYS.map((key) => (specs[key] ? <SettingField key={key} spec={specs[key]} value={draft[key] ?? ""} onChange={(v) => set(key, v)} /> : null))}
         </div>
@@ -417,8 +425,11 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
         <div className="mt-4">
           <ConsequenceList c={consequences} capital={draft.start_capital_eur ?? ""} />
         </div>
-        <details className="mt-4 rounded-xl border border-line p-3" open={customOpen} onToggle={(e) => setCustomOpen((e.target as HTMLDetailsElement).open)}>
-          <summary className="cursor-pointer text-sm font-semibold select-none">{t("profile.customTitle")}</summary>
+        <details className="group mt-4 rounded-md bg-surface2 px-4 py-1 open:pb-4" open={customOpen} onToggle={(e) => setCustomOpen((e.target as HTMLDetailsElement).open)}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold select-none [&::-webkit-details-marker]:hidden">
+            {t("profile.customTitle")}
+            <Icon name="chevronDown" className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
           <p className="mt-2 text-xs text-muted">{t("profile.customHint")}</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {RISK_KEYS.map((key) => (specs[key] ? <SettingField key={key} spec={specs[key]} value={draft[key] ?? ""} onChange={(v) => set(key, v)} /> : null))}
@@ -430,8 +441,8 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
               </legend>
               <div className="mt-2 flex flex-wrap gap-3">
                 {chainSpec.choices.map((chain) => (
-                  <label key={chain} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={chosenChains.includes(chain)} onChange={(e) => toggleChain(chain, e.target.checked)} />
+                  <label key={chain} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full bg-surface px-4 text-sm capitalize">
+                    <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={chosenChains.includes(chain)} onChange={(e) => toggleChain(chain, e.target.checked)} />
                     {chain}
                   </label>
                 ))}
@@ -478,10 +489,13 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
           </Button>
           {dirty && (
             <>
-              <Button variant="ghost" onClick={() => setDraft(data.values)}>
+              <Button variant="outlined" onClick={() => setDraft(data.values)}>
                 {t("profile.reset")}
               </Button>
-              <span className="text-xs text-amber">{t("profile.unsaved")}</span>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warn">
+                <Icon name="warning" className="h-4 w-4" />
+                {t("profile.unsaved")}
+              </span>
             </>
           )}
         </div>
@@ -490,7 +504,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
             {"error" in notice ? (
               <ProfileError error={notice.error} />
             ) : (
-              <p className={`text-sm ${notice.tone === "success" ? "text-success" : notice.tone === "danger" ? "text-danger" : "text-info"}`}>{notice.text}</p>
+              <p className={`text-sm ${notice.tone === "success" ? "text-gain" : notice.tone === "danger" ? "text-loss" : "text-info"}`}>{notice.text}</p>
             )}
           </div>
         )}
@@ -514,7 +528,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
               </thead>
               <tbody>
                 {data.history.map((row) => (
-                  <tr key={row.id} className="border-t border-line/60">
+                  <tr key={row.id} className="border-t border-line">
                     <td className="py-2 whitespace-nowrap">{formatDateTime(row.ts, lang)}</td>
                     <td className="py-2">{pick(specs[row.key]?.title) || row.key}</td>
                     <td className="tabular py-2 text-right text-muted">{formatSetting(specs[row.key], row.old, lang)}</td>
@@ -542,7 +556,7 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
                 </thead>
                 <tbody>
                   {data.archived_runs.map((run) => (
-                    <tr key={run.id} className="border-t border-line/60">
+                    <tr key={run.id} className="border-t border-line">
                       <td className="py-2 whitespace-nowrap">{formatDateTime(run.started_at, lang)}</td>
                       <td className="py-2 whitespace-nowrap">{formatDateTime(run.ended_at, lang)}</td>
                       <td className="tabular py-2 text-right">{eurText(run.start_capital_eur, lang)}</td>
@@ -598,14 +612,23 @@ export function ProfileReminder() {
   if (!data || data.meta.confirmed) return null;
   const v = data.values;
   return (
-    <Card className="border-amber/50">
-      <h2 className="font-semibold">{t("profile.cockpitTitle")}</h2>
-      <p className="mt-1 text-sm text-muted">
-        {t("profile.cockpitText", { capital: eurText(v.start_capital_eur ?? "", lang), goal: goalText(t, lang, v.goal_net_eur ?? "0", v.goal_days ?? "30") })}
-      </p>
-      <Link to="/app/settings#profile" className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-accent-fill px-4 text-sm font-semibold text-white hover:bg-accent-fill/85">
-        {t("profile.cockpitOpen")} →
+    <section className="flex flex-col gap-4 rounded-lg bg-accent-container p-4 text-on-accent-container sm:flex-row sm:items-center sm:p-5">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-accent" aria-hidden="true">
+        <Icon name="info" className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-semibold">{t("profile.cockpitTitle")}</h2>
+        <p className="mt-1 text-sm">
+          {t("profile.cockpitText", { capital: eurText(v.start_capital_eur ?? "", lang), goal: goalText(t, lang, v.goal_net_eur ?? "0", v.goal_days ?? "30") })}
+        </p>
+      </div>
+      <Link
+        to="/app/settings#profile"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-[filter] hover:brightness-110 sm:self-center"
+      >
+        {t("profile.cockpitOpen")}
+        <Icon name="chevronRight" className="h-4 w-4" />
       </Link>
-    </Card>
+    </section>
   );
 }

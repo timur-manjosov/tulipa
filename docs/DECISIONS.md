@@ -463,3 +463,98 @@ Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).
   Testdauer; mit 30 Tagen wortgleich (Test).
 * Unverändert gelassen: der Docstring in `risk/manager.py` („virtual start capital 100 €“),
   weil die Datei zeilengleich bleiben soll (Abschnitt 2); 100 € ist dort der Standardwert.
+
+## D44 – TypeScript bleibt auf 6.0.x, bis typescript-eslint 7 unterstützt (v1.3.0)
+Der Dependabot-Merge „typescript 6.0.3 → 7.0.2“ (PR #13) hat `main` rot gemacht: typescript-eslint
+8.74/8.75 verlangt `typescript >=4.8.4 <6.1.0`, deshalb bricht `npm ci` mit ERESOLVE ab – im
+Frontend-CI-Job und im Image-Build (Dockerfile führt `npm ci` aus). Auf dem Branch `design` wird
+TypeScript auf **6.0.3** zurückgesetzt (gemessen: `npm ci`, lint, typecheck, 55 Tests, Build grün).
+`.github/dependabot.yml` ignoriert TypeScript-Major-Sprünge; der Sprung auf 7 erfolgt von Hand,
+sobald typescript-eslint ihn in seinem Peer-Bereich führt.
+
+## D45 – Schrift: Google Sans (variabel) statt Sora (v1.3.0)
+Geprüft wurden Google Sans Flex (OFL 1.1), Google Sans (OFL 1.1) und als Ersatz Inter (OFL 1.1),
+alle über Fontsource (`@fontsource-variable/…`). Alle drei enthalten im latin-Subset Umlaute,
+ß, €, „“ und das OpenType-Merkmal `tnum` (mit fontTools gemessen). Gewählt: **Google Sans**
+(`@fontsource-variable/google-sans` 5.3.4, fest gepinnt): eine einzige Datei
+`google-sans-latin-wght-normal.woff2` mit Gewichtsachse 400–700, **36,0 kB** – kleiner als
+Google Sans Flex (51,1 kB, Achse 1–1000, die wir nicht brauchen) und als die bisherigen drei
+Sora-Dateien zusammen (44,9 kB). Lizenzdatei im Paket (`LICENSE`, SIL OFL 1.1), eingetragen in
+`docs/THIRD_PARTY.md`. Selbst ausgeliefert, vorab geladen (das Vite-Plugin `preloadFonts` sucht
+jetzt diesen Dateinamen), `font-display: swap`. Sora (`@fontsource/sora`) ist entfernt. ▲/▼ sind
+nicht im Subset – Pfeile sind deshalb Inline-SVG.
+
+## D46 – Keine UI-Bibliothek: eigene, kleine Bausteine statt Radix/shadcn (v1.3.0)
+Radix-Primitives wären erlaubt. Gebraucht werden aber nur Dialog (Fokusfalle, Esc,
+Fokus-Rückgabe), Tooltip, Segment-Reiter, Schalter, Blatt (Handy-„Mehr“) und Toast; das
+bestehende `ui.tsx` hatte davon schon die Hälfte. Die eigenen Bausteine kosten im ersten
+Aufruf wenige kB (gemessen in Phase 6, `PERFORMANCE.md`); die Radix-Größe wurde **nicht**
+gemessen. Zusätzlich lägen Radix-Pakete ohne Umbau der Chunk-Regel (alles aus `node_modules`
+außer React geht in `charts`) im falschen Chunk. Kein `tailwind-merge`/`clsx`/`cva` – die Varianten sind
+einfache Objekte. Tastaturverhalten ist getestet (`design.test.tsx`). Keine neue Abhängigkeit
+außer der Schrift (D45).
+
+## D47 – Ein Token-System mit `light-dark()` (v1.3.0)
+Alle Farben, Radien, Schatten, Dauern und Dichten stehen in `src/design/tokens.css`, Farben als
+OKLCH in `light-dark(HELL, DUNKEL)` – hell und dunkel kommen so aus *einer* Zeile und können
+nicht auseinanderlaufen. Tailwind liest sie über `@theme inline`; die alten Namen (`danger`,
+`success`, `amber`, `accent-fill`) sind überall durch die neuen ersetzt (`loss`, `gain`, `warn`,
+`primary`). Lightning CSS (in Tailwind) übersetzt `light-dark()` für ältere Browser in
+Variablen-Umschalter; `[data-theme]` und `prefers-color-scheme` funktionieren in beiden Wegen
+(im Build geprüft). Schatten wechseln über ihre Farbe, weil `light-dark()` nur Farben annimmt.
+Kontraste prüft `scripts/contrast.mjs` (läuft in `npm test`, Abbruch bei Unterschreitung).
+Abweichung vom ersten Entwurf, die das Skript erzwungen hat: im Dunkeln sind gefüllte
+Schaltflächen und der aktive Reiter hell mit dunkler Schrift (`--primary`/`--on-primary`), weil
+ein dunkles Indigo mit weißer Schrift sich nicht ≥ 3:1 von den dunklen Flächen abhebt.
+
+## D48 – Navigation in Gruppen, „Übersicht“ als zweite Ebene des Cockpits (v1.3.0)
+Zwölf gleich laute Punkte werden zu drei Gruppen plus Hilfe: *Überblick* (Cockpit, Handel,
+Chains), *Mein Lauf* (Ziel, Bericht, Vorschläge, Einstellungen), *System* (Agenten, Sicherheit,
+Live-Logs), *Hilfe*. Die Seitenleiste lässt sich auf Symbole einklappen (gemerkt in
+`localStorage` `tulipa.nav`, Beschriftung bleibt für Screenreader). Am Handy: Leiste unten mit
+Cockpit, Handel, Ziel, Sicherheit und „Mehr“ (Blatt mit dem Rest, Thema, Sprache, Abmelden).
+**Übersicht:** nach Ansicht beider Seiten (Vorher-Bilder) *nicht* ins Cockpit gemischt, sondern
+als zweite Ebene „Live | Kennzahlen“ behalten. Das Cockpit beantwortet „Was passiert gerade?“,
+die Übersicht „Wie gut läuft es?“ (Trefferquote, Profit Factor, Drawdown, Durchschnitte, Kosten,
+Testphase) – zusammen würde das Cockpit wieder überladen. Route `/app/overview` bleibt.
+**Not-Aus erreichbar von jeder Seite:** der Status-Chip in der Kopfzeile ist ein Link zur
+Sicherheitsseite; bei Gelb/Rot hat er einen farbigen Ring, Symbol und Text. Der Not-Aus selbst
+bleibt ein Klick + ein Bestätigungsdialog (Fokus liegt direkt auf „Not-Aus“), nichts in Menüs.
+
+## D49 – Cockpit als Referenzseite: eine Hauptzahl, gebündelte Aktivität (v1.3.0)
+Oben steht genau eine große Zahl: das aktuelle Kapital (Karte „Kapital“ mit Verlaufsakzent),
+darunter „seit Start“ und „heute“ als Pfeil + Vorzeichen + Text (nie nur Farbe) und die
+Kapitalkurve. Vier Kennzahl-Kacheln (offene Positionen, Ergebnis heute, Ergebnis gesamt,
+Trefferquote) mit kleinen Verlaufslinien, die aus der vorhandenen `equity_curve` von
+`/api/overview` berechnet werden – keine neue API, kein neues Datenfeld. Der Systemstatus ist
+eine Zeile; Details (Chains, Quellen, Schleifen, weitere Meldungen) klappen auf und öffnen sich
+bei Gelb/Rot von selbst. **Aktivität:** Filter-Chips (Alle, Käufe/Verkäufe, Ablehnungen, System)
+und Bündelung gleicher Meldungen hintereinander („3× in 4 Min.“) – reine Anzeige
+(`services/activity.ts`, getestet), die Logs selbst bleiben unverändert. Der Funnel zeigt die
+drei häufigsten Ablehnungsgründe, der Rest liegt hinter „Alle anzeigen“.
+
+## D50 – Muster für die übrigen Seiten (v1.3.0)
+- **Ein Dialog-Baustein:** `useModalFocus` (erster Fokus, Fokusfalle, Esc, Rückgabe des Fokus)
+  steckt hinter dem Bestätigungsdialog, dem neuen Detail-Blatt (`Sheet`), dem „Mehr“-Blatt am
+  Handy und dem Dialog „Neuer Testlauf“. Der Esc-Handler liegt in einer Ref, damit eine
+  Live-Aktualisierung der Seite den Fokus im offenen Dialog nicht zurücksetzt (vorher möglich).
+- **Sicherheit in vier Zonen:** Not-Aus · Tageslimit (mit festen Regeln) · Datenquellen und
+  Warnungen · Ereignisse. Einschalten: ein Klick + *ein* Dialog, Fokus auf „NOT-AUS“.
+  Aufheben (Not-Aus und automatischer Stopp): weiter bestätigungspflichtig, Fokus auf
+  „Abbrechen“. Beides getestet (`pages.test.tsx`).
+- **Handel:** offene Positionen als Karten; geschlossene als Tabelle mit festem Kopf und
+  rechtsbündigen Zahlen (am Handy als Zeilenliste), Filter Alle/Gewinne/Verluste, Details im
+  Blatt. Es werden nur Felder gezeigt, die `/api/positions` schon liefert – eine Kosten-
+  aufschlüsselung pro Trade gibt die API nicht her und wird nicht erfunden.
+- **Lange Listen** (Agenten-Token, Entscheidungen) in Seiten zu je 20 mit „Mehr anzeigen“ statt
+  8.400 px Scrollen; Filter als Chips mit Anzahl statt Auswahlliste.
+- **Ziel:** der Ring zeigt „Anteil der nötigen Rendite, den das hochgerechnete Paper-Ergebnis
+  erreicht“ (tatsächlich ÷ nötig, auf 0–100 % begrenzt, nur bei genug Daten) – gerechnet aus
+  den vorhandenen Werten, keine Prognose. **Kennzahlen:** Ring für den Fortschritt der Testphase.
+- **Verlaufstext** nur für Wörter in Display-Größe (Startseite); jede Verlaufsfarbe ist gegen
+  Seiten- und Kartenhintergrund ≥ 3:1 geprüft (große Schrift). Bei erzwungenen Farben
+  (Windows-Kontrastmodus) fällt der Verlauf weg.
+- **Bericht:** Lesebreite 72 Zeichen, Knopf „Drucken“, Druckstil immer hell, ohne Navigation,
+  Überschriften bleiben bei ihrem Text.
+- **Startseite:** der Hinweis „Nur Spielgeld“ steht einmal groß; die Fußzeile lässt ihn dort weg
+  (vorher doppelt). Alle anderen Seiten zeigen ihn in der Fußzeile.

@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { Card, PageHeader } from "../components/ui";
 import { glossaryKeys, glossaryTerm, useI18n } from "../i18n";
 
@@ -8,24 +9,27 @@ export function HelpPage() {
     .filter((e): e is [string, string] => e !== null)
     .sort((a, b) => a[0].localeCompare(b[0], lang));
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title={t("help.title")} intro={t("help.intro")} />
       <Card title={t("help.faq")}>
-        <dl className="space-y-4 text-sm">
+        <div className="divide-y divide-line">
           {[1, 2, 3].map((n) => (
-            <div key={n}>
-              <dt className="font-semibold">{t(`help.q${n}`)}</dt>
-              <dd className="mt-1 text-muted">{t(`help.a${n}`)}</dd>
-            </div>
+            <details key={n} className="group py-1" open={n === 1}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                {t(`help.q${n}`)}
+                <Icon name="chevronDown" className="h-4 w-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <p className="max-w-prose pb-3 text-sm leading-relaxed text-muted">{t(`help.a${n}`)}</p>
+            </details>
           ))}
-        </dl>
+        </div>
       </Card>
       <Card title={t("help.glossary")}>
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {terms.map(([term, text]) => (
-            <div key={term} className="rounded-xl border border-line bg-surface2/50 p-3">
-              <dt className="font-semibold text-accent">{term}</dt>
-              <dd className="mt-1 text-sm text-muted">{text}</dd>
+            <div key={term} className="rounded-md bg-surface2 p-4">
+              <dt className="text-sm font-semibold text-text">{term}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted">{text}</dd>
             </div>
           ))}
         </dl>

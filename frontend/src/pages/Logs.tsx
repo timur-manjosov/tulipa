@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, Card, Empty, PageHeader } from "../components/ui";
+import { Icon, type IconName } from "../components/icons";
+import { Badge, Button, Card, Chip, Empty, PageHeader } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { formatDateTime } from "../services/format";
@@ -8,6 +9,7 @@ import type { LogRow } from "../services/types";
 
 const LEVELS = ["info", "warning", "error", "trade", "decision"] as const;
 const TONE = { info: "muted", warning: "amber", error: "danger", trade: "success", decision: "accent" } as const;
+const ICON: Record<(typeof LEVELS)[number], IconName> = { info: "info", warning: "warning", error: "alert", trade: "buy", decision: "reject" };
 const MAX_ROWS = 1000;
 
 export function LogsPage() {
@@ -43,46 +45,57 @@ export function LogsPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6" data-density="compact">
       <PageHeader title={t("logs.title")}>
-        <div className="flex flex-wrap gap-2">
-          <select value={level} onChange={(e) => setLevel(e.target.value)} className="rounded-xl border border-line bg-surface2 px-3 py-2 text-sm" aria-label="Level">
-            <option value="">{t("logs.all")}</option>
-            {LEVELS.map((l) => (
-              <option key={l} value={l}>
-                {t(`logs.level.${l}`)}
-              </option>
-            ))}
-          </select>
-          <Button variant="ghost" onClick={() => setPaused((p) => !p)}>
-            {paused ? t("logs.resume") : t("logs.pause")}
-          </Button>
-        </div>
+        <Button variant={paused ? "primary" : "outlined"} onClick={() => setPaused((p) => !p)}>
+          <Icon name={paused ? "play" : "pause"} className="h-4 w-4" />
+          {paused ? t("logs.resume") : t("logs.pause")}
+        </Button>
       </PageHeader>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("logs.filter")}>
+        <Chip selected={level === ""} onClick={() => setLevel("")}>
+          {t("logs.all")}
+        </Chip>
+        {LEVELS.map((l) => (
+          <Chip key={l} selected={level === l} onClick={() => setLevel(l)}>
+            {t(`logs.level.${l}`)}
+          </Chip>
+        ))}
+      </div>
       <Card>
+        {paused && (
+          <p className="mb-3 flex items-center gap-2 rounded-md bg-info-container p-2.5 text-xs text-on-info-container" role="status">
+            <Icon name="pause" className="h-4 w-4 shrink-0" />
+            {t("logs.pausedNote")}
+          </p>
+        )}
         {loaded && rows.length === 0 ? (
           <Empty />
         ) : (
-          <ul className="divide-y divide-line/50 font-mono text-xs">
+          <ol className="divide-y divide-line text-sm">
             {rows.map((r) => (
-              <li key={r.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:gap-3">
-                <span className="tabular shrink-0 text-muted sm:w-36">{formatDateTime(r.ts, lang)}</span>
-                <span className="flex shrink-0 items-center gap-2 sm:w-44">
-                  <Badge tone={TONE[r.level] ?? "muted"}>{t(`logs.level.${r.level}`)}</Badge>
-                  <span className="text-muted">{r.agent}</span>
+              <li key={r.id} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-baseline sm:gap-3">
+                <time dateTime={r.ts} className="tabular shrink-0 font-mono text-2xs text-muted sm:w-36">
+                  {formatDateTime(r.ts, lang)}
+                </time>
+                <span className="flex shrink-0 items-center gap-2 sm:w-48">
+                  <Badge tone={TONE[r.level] ?? "muted"} icon={ICON[r.level]}>
+                    {t(`logs.level.${r.level}`)}
+                  </Badge>
+                  <span className="truncate text-xs text-muted">{r.agent}</span>
                 </span>
-                <span className="min-w-0 flex-1 font-sans text-sm break-words">
-                  {r.code && <span className="mr-2 text-amber">{r.code}</span>}
+                <span className="min-w-0 flex-1 break-words">
+                  {r.code && <span className="mr-2 font-mono text-xs font-semibold text-warn">{r.code}</span>}
                   {pick(r.message)}
-                  {r.details && <span className="block text-xs text-muted break-all">{r.details}</span>}
+                  {r.details && <span className="mt-0.5 block font-mono text-2xs break-all text-muted">{r.details}</span>}
                 </span>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
         {rows.length >= 200 && (
-          <div className="mt-4 text-center">
-            <Button variant="ghost" onClick={() => void load(rows[rows.length - 1]?.id)}>
+          <div className="mt-4 flex justify-center border-t border-line pt-4">
+            <Button variant="tonal" onClick={() => void load(rows[rows.length - 1]?.id)}>
               {t("logs.more")}
             </Button>
           </div>

@@ -5,11 +5,11 @@ import { Empty, Skeleton } from "./ui";
 // downloaded when there is a curve to draw – a fresh installation never needs it.
 const EquityChart = lazy(() => import("./EquityChart").then((m) => ({ default: m.EquityChart })));
 
-export function LazyEquityChart({ points, start }: { points: { ts: string; equity_eur: string }[]; start: string }) {
+export function LazyEquityChart({ points, start, height = "h-56 sm:h-72" }: { points: { ts: string; equity_eur: string }[]; start: string; height?: string }) {
   if (points.length < 2) return <Empty />;
   return (
-    <Suspense fallback={<Skeleton lines={5} className="h-56 sm:h-72" />}>
-      <EquityChart points={points} start={start} />
+    <Suspense fallback={<Skeleton lines={5} className={height} />}>
+      <EquityChart points={points} start={start} height={height} />
     </Suspense>
   );
 }

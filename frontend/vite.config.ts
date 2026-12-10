@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 // backend test (tests/test_version.py) fails if the two ever differ.
 import pkg from "./package.json";
 
-/** Adds <link rel="preload"> for the three Sora woff2 files so text renders in Sora at once. */
+/** Adds <link rel="preload"> for the one variable font file so text renders in it at once. */
 function preloadFonts(): Plugin {
   return {
     name: "tulipa-preload-fonts",
@@ -14,7 +14,7 @@ function preloadFonts(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(_html, ctx) {
-        const fonts = Object.keys(ctx.bundle ?? {}).filter((f) => /sora-latin-(400|600|700)-normal.*\.woff2$/.test(f));
+        const fonts = Object.keys(ctx.bundle ?? {}).filter((f) => /google-sans-latin-wght-normal.*\.woff2$/.test(f));
         return fonts.map((file) => ({
           tag: "link",
           attrs: { rel: "preload", href: `/${file}`, as: "font", type: "font/woff2", crossorigin: "" },
