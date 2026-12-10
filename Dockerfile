@@ -1,7 +1,8 @@
 # Y NOT AI TRADING (Tulipa) – one image: FastAPI backend + built React dashboard.
 
 # ---- 1) build the dashboard ------------------------------------------------
-FROM node:25-alpine AS frontend
+# Node LTS line (D33). Dependabot ignores major jumps of node, see .github/dependabot.yml.
+FROM node:26-alpine AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

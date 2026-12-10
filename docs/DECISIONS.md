@@ -268,3 +268,13 @@ sprang die Uhr dabei um bis zu ~45 s weiter. Jetzt zählen `_connect` und `close
 unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene). Die v1.1.0-Zahlen in
 `PERFORMANCE.md` sind damit neu simuliert; die Baseline v1.0.0 ergab mit dem korrigierten
 Werkzeug exakt dieselben Werte.
+
+## D33 – Node.js nur auf LTS-Linien (v1.2.0)
+Dependabot hatte die Build-Stufe des Dockerfiles von `node:24-alpine` auf `node:25-alpine`
+gehoben. Ungerade Hauptversionen sind kurzlebig; Node 25 ist laut Analyse vom 10.12.2026
+(Quellen: endoflife.date/node, nodejs.org/about/releases – aus der Sandbox nicht abrufbar,
+Aussage aus der Analyse übernommen) End-of-Life. Gewählt: **`node:26-alpine`** (LTS „Lithium“).
+Geprüft am 10.12.2026: Das Tag existiert auf Docker Hub (amd64, arm64); `npm ci`, Lint,
+Typecheck, 37 Vitest-Tests und `npm run build` laufen in `node:26-alpine` (v26.15.0) grün.
+CI (`actions/setup-node`) nutzt ebenfalls 26. Dependabot ignoriert Hauptversionssprünge von
+`node` im Docker-Ökosystem; einen Wechsel der LTS-Linie macht ein Mensch bewusst.
