@@ -323,6 +323,56 @@ bestehen** – nur ein Mensch hebt ihn auf; ein automatischer Sicherheitsstopp e
 das Ledger danach konsistent ist. Offene Positionen werden zum Einstandswert archiviert (beim
 Start gibt es keine Marktpreise).
 
+## D37 – Voreinstellungen Vorsichtig / Standard / Mutig (v1.2.0)
+Endgültige Werte (Risiko/Trade %, Position %, Tagesgrenze %, max. offen, Chance:Risiko,
+Sperre h): **Vorsichtig** 0,10 / 1 / 0,5 / 3 / 2 / 48 · **Standard** 0,25 / 2 / 1 / 5 / 2 / 24
+(= v1.1.0) · **Mutig** 0,50 / 5 / 3 / 8 / 2 / 12. Mit dem Plausibilitätsmodul geprüft
+(gerechnet, Test `test_presets_in_euro_at_100`), bei 100 € Startkapital:
+
+| Profil | Position (Momentum / Breakout) | Verlust am Stop | Fehltreffer bis Tagesstopp | Plätze belegt (max.) | handelbar ab |
+|---|---|---|---|---|---|
+| Vorsichtig | 0,88 € / 0,97 € (Risikobudget greift) | 0,10 € | ≈ 5,0 | 2,9 % | 51,50 € |
+| Standard | 2,00 € / 2,00 € (Deckel greift) | 0,23 € / 0,21 € | ≈ 4,4 | 10 % | 25,00 € |
+| Mutig | 4,42 € / 4,85 € (Risikobudget greift) | 0,50 € | ≈ 6,0 | 38,8 % | 10,30 € |
+
+Keine Voreinstellung erzeugt einen Widerspruch (PLA-SLOTS, PLA-RR, PLA-DAILY-Warnung). Bei
+Vorsichtig liegt die Position bei 100 € unter 1,50 € → ℹ „Positionen sehr klein“ (handelbar).
+Die Voreinstellung wird nie gespeichert, sondern aus den Werten **abgeleitet** (`preset_of`);
+passt keine, heißt das Profil „Eigene Werte“ (`custom`). Die Prompt-Werte wurden unverändert
+übernommen – die Prüfung ergab keinen Grund zur Änderung.
+
+## D38 – Plausibilität: Bänder, Annahme 5 Trades/Tag, Bestätigung nur bei Neuem (v1.2.0)
+* **Annahme 5 Trades/Tag** ist eine bewusst vorsichtige *Annahme*: Es gibt noch keine echten
+  Ergebnisse. Sie ist im Dashboard änderbar und wird überall als Annahme benannt; nach
+  `MIN_DAYS` = 7 und `MIN_TRADES` = 30 stehen gemessene Werte daneben.
+* **Bänder** für die nötige Trefferquote beim angenommenen Tempo: ✓ ≤ 40 %, ℹ 40–55 %,
+  ▲ 55–100 %, ■ > 100 % (Grenzwert gehört zum unteren Band). Orientierung, kein Urteil über
+  Märkte: 40 % liegt deutlich über dem Break-even der Standardregeln (≈ 25 %), 55 % liegt über
+  dem, was regelbasierte Strategien üblicherweise erreichen; über 100 % ist das Ziel bei
+  diesem Tempo rechnerisch unmöglich. Das Modell ist absichtlich optimistisch (keine
+  Überlappung, keine Kurslücken, unabhängige Treffer); was dort scheitert, scheitert robust.
+* **Bezugsstrategie** für das Ziel ist die günstigste aktive Strategie (niedrigste
+  Break-even-Quote, heute ListingMomentum) – passend zum optimistischen Modell. `t_max` nutzt
+  den kürzesten Zeit-Stopp.
+* **Gebühren** (nur mit Live-Daten, sonst kein Hinweis): Kauf+Verkauf als Anteil der Position
+  ab ⅓ des engsten Stop-Abstands ▲, ab ⅔ ■ – zusätzlich ■, wenn die Gebühr eines Verkaufs
+  die Chance:Risiko-Regel des Risk Managers unerfüllbar macht (Formel in
+  `docs/CONFIGURATION.md`).
+* **Kapazität**: Poolgröße für ≤ 1 % Preiseinfluss = 198 × Kaufbetrag; ▲ ab 100.000 $, ■ ab
+  1.000.000 $. Ohne Wechselkurs wird 1 € ≈ 1 $ gerechnet und das im Text gesagt.
+* **Zusatz PLA-RR** (nicht im Auftrag, ergänzt): `min_reward_risk` ist bis 20 einstellbar.
+  Erreicht keine Strategie nach Kosten das verlangte Verhältnis, würde nie ein Trade die
+  Prüfung bestehen – das wird als ■ erklärt (▲, wenn nur ein Teil der Strategien betroffen ist).
+* **Nichts blockiert.** Eine ausdrückliche Bestätigung (`accept_warnings`, CLI `j/N` bzw.
+  `--accept-warnings`) wird nur verlangt, wenn eine Änderung einen **schweren Hinweis in
+  neuer Form** erzeugt (Code + Zahlen). Das Standardprofil (100 € → 1.000 €) ist selbst ■;
+  sonst müsste jede kleine Regeländerung erneut bestätigt werden. Das Anlegen des
+  Standardprofils (Installer `--yes`, Enter im Assistenten bzw. Upgrade) verhält sich exakt wie
+  v1.1.0 und fragt nicht.
+* Die Rechnung ist reine Funktion (`core/plausibility.py`, keine DB, kein Netz); Live-Werte
+  sammelt `core/plausibility_context.py` (aktive Strategieversionen, letzte Netzwerkgebühren
+  aus dem Laufzeit-Snapshot, gespeicherter Wechselkurs, Messwerte des Testlaufs).
+
 ## D39 – Chains abwählen, ohne Positionen zu vergessen (v1.2.0)
 `chains` wirkt nach einem Neustart. Nur SCOUT und FILTER bekommen die aktiven Chains
 (`Orchestrator.active_providers`); Überwachung, Ausführung und Risk Manager behalten alle

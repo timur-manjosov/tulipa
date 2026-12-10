@@ -25,6 +25,7 @@ from core import clock, testphase
 from core.config import Settings, get_settings
 from core.errors import PROFILE_INVALID_STORED, RESTART_NEEDED
 from core.events import bus
+from core.plausibility_context import attach as attach_plausibility
 from core.profile import SPECS, ProfileService
 from core.version import VERSION
 from database.db import Database
@@ -72,6 +73,13 @@ def create_app(
         provs = providers or build_providers(settings, srcs)
         bot = Orchestrator(settings, db, bus, srcs, provs)
         bot.profile = profile
+        attach_plausibility(
+            profile,
+            lambda: (
+                dict(bot.risk.fee_cache),
+                bot.risk.fx.rate.usd_to_eur if bot.risk.fx.rate else None,
+            ),
+        )
         if profile.invalid_keys:
             bot.warnings.raise_(PROFILE_INVALID_STORED, "profile", ", ".join(profile.invalid_keys))
 

@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -508,6 +508,15 @@ def chain_list(value: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------- service
+def severe_signature(findings: list[Any]) -> set[str]:
+    """Identity of the severe findings (code + numbers) – what a confirmation refers to."""
+    return {
+        f"{getattr(f, 'code', '')}:{json.dumps(getattr(f, 'params', {}), sort_keys=True)}"
+        for f in findings
+        if getattr(f, "severity", "") == "severe"
+    }
+
+
 @dataclass
 class ChangeResult:
     changed: dict[str, tuple[str, str]] = field(default_factory=dict)  # key -> (old, new)
@@ -521,7 +530,7 @@ class ChangeResult:
         }
 
 
-Checker = Callable[[dict[str, str]], list[Any]]
+Checker = Callable[[dict[str, str]], Awaitable[list[Any]]]
 
 
 class ProfileService:
@@ -532,7 +541,7 @@ class ProfileService:
         self.settings = settings
         self.rev = 0
         self._values: dict[str, str] = {}
-        # Plausibility hook (set by core.plausibility.attach): returns findings that have
+        # Plausibility hook (set by core.plausibility_context.attach): returns findings that have
         # ``severity``; "severe" ones need accept_warnings=True. Never blocks otherwise.
         self.checker: Checker | None = None
         self.listeners: list[Callable[[dict[str, tuple[str, str]], str], None]] = []
@@ -689,7 +698,7 @@ class ProfileService:
 
     # ---------------------------------------------------------------- changes
     async def check(self, candidate: Mapping[str, str]) -> list[Any]:
-        return self.checker(dict(candidate)) if self.checker else []
+        return await self.checker(dict(candidate)) if self.checker else []
 
     async def update(
         self,
@@ -716,16 +725,18 @@ class ProfileService:
         clean.pop("start_capital_eur", None)
         candidate = {**current, **clean}
         result = ChangeResult(findings=await self.check(candidate))
-        if (
-            any(getattr(f, "severity", "") == "severe" for f in result.findings)
-            and not accept_warnings
-        ):
+        unseen = severe_signature(result.findings) - severe_signature(await self.check(current))
+        if unseen and not accept_warnings:
+            # Only a severe finding the operator has not seen in this exact form needs a
+            # confirmation – otherwise every small change of a profile with an (accepted)
+            # ambitious goal would ask again (D38).
             raise ProfileError(
                 "CONFIRM",
                 "accept_warnings",
-                "Die Einordnung meldet „rechnerisch nicht erreichbar“. "
-                "Bitte ausdrücklich bestätigen.",
-                "The check reports “not reachable by the numbers”. Please confirm explicitly.",
+                "Die Einordnung meldet einen schweren Hinweis (■). Speichern geht trotzdem – "
+                "bitte ausdrücklich bestätigen.",
+                "The check reports a severe note (■). You can still save – please confirm "
+                "explicitly.",
             )
         changed = {k: (current[k], v) for k, v in clean.items() if current[k] != v}
         result.changed = changed

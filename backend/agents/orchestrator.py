@@ -382,6 +382,8 @@ class Orchestrator:
                 {k: s[k] for k in ("name", "label", "state", "latency_ms", "utilization_pct")}
                 for s in sources_status(self)
             ],
+            # Last live network fee per swap (USD) – read by ./tulipa config check (v1.2.0).
+            "fees_usd": {c: str(fee) for c, fee in sorted(self.risk.fee_cache.items())},
         }
         await self.db.set_setting(RUNTIME_SETTING, json.dumps(snapshot))
 
