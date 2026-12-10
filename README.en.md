@@ -14,7 +14,7 @@
 
 > [!WARNING]
 > **Play money only. Not financial advice.**
-> Tulipa trades exclusively with **€100 of virtual money**. There is no live mode, no wallet and no
+> Tulipa trades exclusively with **virtual money** (default €100, adjustable). There is no live mode, no wallet and no
 > real purchases. Paper results are **more optimistic than real trading** (sniper bots, MEV, delays)
 > and **do not prove** that a strategy works with real money.
 
@@ -24,7 +24,7 @@
 2. [Quick start in 3 steps](#2-quick-start-in-3-steps)
 3. [Where should Tulipa run?](#3-where-should-tulipa-run) – [Server](#31-server-recommended-for-247) · [Linux desktop](#32-linux-desktop) · [Windows (WSL2)](#33-windows-with-wsl2) · [macOS](#34-macos)
 4. [What it looks like when it worked](#4-what-it-looks-like-when-it-worked)
-5. [First steps in the dashboard](#5-first-steps-in-the-dashboard)
+5. [First steps in the dashboard](#5-first-steps-in-the-dashboard) – [Settings & assessment](#settings--assessment)
 6. [Everyday commands](#6-everyday-commands)
 7. [Troubleshooting (FAQ)](#7-troubleshooting)
 8. [Glossary](#8-glossary)
@@ -46,7 +46,8 @@ you can always see what the bot does, why it does it and how well (or badly) it 
 - There are **six "agents"**. They are fixed, explainable rules – no AI language models. None of it costs money.
 - **Not a single API key** is required. All data sources are free.
 - The bot **never** changes its strategy by itself. Improvements are only proposals that you approve with a click.
-- After the **30-day test phase** you automatically get an honest report. Afterwards the bot simply keeps running – still only with play money.
+- You set start capital, goal, risk profile, chains and test duration yourself (defaults: €100, goal €1,000 in 30 days, risk profile "standard", all three chains, 30 days). Unrealistic combinations are **calculated for you, not forbidden** – see [Settings & assessment](#settings--assessment).
+- After the **test phase** (default 30 days) you automatically get an honest report. Afterwards the bot simply keeps running – still only with play money.
 
 ## 2. Quick start in 3 steps
 
@@ -83,6 +84,15 @@ Then it downloads the ready-made program (or builds it itself if that fails), st
 | `--password-stdin` | read the password from standard input, e.g. `printf '%s\n' "$PW" \| ./install.sh --local --yes --password-stdin` |
 | `--domain trading.example.com` | set the domain directly (server) |
 | `--lang de\|en` | language |
+| `--capital 500` | start capital in € (play money, default 100) |
+| `--goal 50` | net profit goal in € (0 = no goal, default 1000) |
+| `--goal-days 30` | period for the goal in days (default 30) |
+| `--risk vorsichtig\|standard\|mutig` | risk profile: cautious, standard, bold (default standard) |
+| `--chains solana,base` | which chains are watched (default: all three) |
+| `--test-days 30` | test duration until the final report (default 30) |
+| `--accept-warnings` | confirm severe notes (■) of the assessment without asking |
+
+Without these options the installer asks briefly in the terminal (Enter = default); with `--yes` the defaults apply – exactly as in version 1.1. Invalid values (e.g. `--capital abc`) stop **before** anything is changed. The installer never changes an existing profile; use `./tulipa config` for that. Example: `./install.sh --local --yes --capital 500 --goal 50 --risk vorsichtig`
 </details>
 
 ## 3. Where should Tulipa run?
@@ -215,14 +225,14 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 |---|---|
 | **Cockpit** (start page) | Traffic light with one sentence why · **funnel** found → checked → watched → blocked → bought (with waiting times and most frequent rejection reasons) · open positions with stop-loss/target bars · activity · data sources with response time and budget · equity curve (1 d / 7 d / 30 d / all). |
 | **Overview** | Starting capital, current capital, P&L today and in total, metrics, equity curve, 30-day progress and the **"System status" light** (green = all good, yellow = warning, red = stopped – always with one sentence why). |
-| **Goal** | The goal "€1,000 net per month" – sober maths. With €100 of capital **+1,000 % per month** would be needed. The module says so honestly. |
+| **Goal** | Your goal (default "€1,000 net per month") – sober maths. With €100 of capital that needs **+1,000 % per month**. The module says so honestly. |
 | **Chains** | Solana / Ethereum / Base compared: where the movement is, where liquidity is sufficient, where fees are lowest. |
 | **Trading** | Open and closed (paper) positions with entry, stop-loss, target, size and P&L – with a link to DexScreener. |
 | **Agents** | What the six agents are doing, which tokens were found, accepted or rejected – **each with a reason**. |
 | **Safety** | Daily loss, remaining daily budget, big **emergency stop button**, current warnings as plain-language cards. |
 | **Proposals** | Improvement proposals for the strategies. Nothing changes without your click on "Approve". |
 | **Report** | Interim status and – after day 30 – the final report to download. |
-| **Live logs**, **Settings**, **Help & glossary** | Everything that happens · language, optional keys, password · explanations of all terms. |
+| **Live logs**, **Settings**, **Help & glossary** | Everything that happens · **my test run, risk profile with assessment**, language, optional keys, password · explanations of all terms. |
 
 <p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agents page (simulated market data)"><br><sub>Screenshot with simulated market data</sub></p>
 
@@ -234,12 +244,52 @@ shows: "bot is running and healthy", "API answers", "login page is served". If a
 
 <p align="center"><img src="docs/screenshots/mobile-cockpit.png" width="300" alt="Dashboard on a phone (simulated market data)"><br><sub>Screenshot with simulated market data</sub></p>
 
-**The fixed safety rules** (nobody can bypass them, not even an agent):
+**The safety rules** (nobody can bypass them, not even an agent; the numbers are those of the "standard" risk profile and are [adjustable](#settings--assessment)):
 
 - max **0.25 %** planned loss per trade, max **2 %** position size
 - **1 % daily loss** → no new trades until midnight (Berlin time). *The 1 % is a stop threshold, not a guarantee – slippage and price gaps can make the loss slightly larger.*
 - mandatory stop-loss, never adding to losers, at least **2:1** reward:risk **after** all costs
 - no trades on stale, incomplete or conflicting data, unclear fees or a missing exchange rate
+
+### Settings & assessment
+
+Under **Settings → My test run / Risk profile** (or in the terminal with `./tulipa config`) you decide:
+
+| Setting | Default | Takes effect |
+|---|---|---|
+| Start capital | €100 | only with a **new test run** (`./tulipa newrun`) |
+| Net profit goal and period | €1,000 in 30 days | right away (0 = no goal) |
+| Test duration | 30 days | right away |
+| Risk profile: risk per trade, position size, daily loss limit, open positions, reward-to-risk, pause after a loss | "standard" | right away |
+| Chains | Solana, Ethereum, Base | after a restart (automatic when running in Docker) |
+
+**The three risk profiles at €100 start capital** (calculated, not measured):
+
+| | Cautious (`vorsichtig`) | Standard | Bold (`mutig`) |
+|---|---|---|---|
+| Risk per trade / position size | 0.1 % / 1 % | 0.25 % / 2 % | 0.5 % / 5 % |
+| largest position | ≈ €0.97 | €2.00 | ≈ €4.85 |
+| loss when the stop hits | ≈ €0.10 | ≈ €0.23 | ≈ €0.50 |
+| daily limit | €0.50 (≈ 5 misses) | €1.00 (≈ 4.4) | €3.00 (≈ 6) |
+| open positions | 3 | 5 | 8 |
+| tradable from ≈ | €51.50 | €25 | €10.30 |
+
+With less capital a position gets smaller than the fixed minimum of €0.50 – then Tulipa buys nothing. The assessment tells you beforehand.
+
+**The assessment** checks on every change whether your values fit together and **forbids nothing**:
+✓ fits · ℹ note · ▲ warning · ■ severe note (needs one explicit confirmation).
+Goal example: €100 should become €1,100 (×11 in 30 days). With an assumed 5 trades per day (calculated, not measured – you can change the assumption) Tulipa would need a hit rate of **203 %** – impossible. From ≈ 36 trades per day 50 % would do. More realistic would be e.g. +€20 (≈ 39 %).
+
+| Goal in 30 days | required hit rate at 5 trades/day | trades/day at 50 % hits | assessment |
+|---|---|---|---|
+| €100 → +€10 | 32.3 % | 1.4 | ✓ |
+| €100 → +€20 | 38.7 % | 2.7 | ✓ |
+| €100 → +€50 | 55.3 % | 6.1 | ▲ |
+| €100 → +€100 | 76.7 % | 10.4 | ▲ |
+| €100 → +€1,000 (default) | 203 % | 35.9 | ■ |
+| €1,000 → +€100 | 32.3 % | 1.4 | ✓ |
+
+All numbers are **calculated** from the rules (stop, target, costs, break-even ≈ 25.2 %), not a forecast. Formulas and limits: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## 6. Everyday commands
 
@@ -266,6 +316,8 @@ Easiest: just type `./tulipa` – a **numbered menu** appears.
 | `./tulipa logs` | Follow what happens live (end with Ctrl + C) |
 | `./tulipa password` | Set a new dashboard password |
 | `./tulipa setup` | Change language or domain |
+| `./tulipa config` | Change **settings** in the terminal (wizard); `config show`, `config set KEY=VALUE`, `config preset`, `config check`, `config history` |
+| `./tulipa newrun --capital 500` | **New test run** with another start capital (automatic backup first, the old run is archived) |
 | `./tulipa killswitch on` | **Emergency stop**: no new trades from now on |
 | `./tulipa killswitch off` | Release the emergency stop (asks for confirmation) |
 
@@ -446,6 +498,27 @@ Please look at `./tulipa logs` and open an issue with the output of `./tulipa do
 
 **Cause:** Part of the program ran into an error. The bot keeps running; capital and locks are not affected.
 **Fix:** If it happens often: `./tulipa logs` and `./tulipa doctor`. Details are in the expandable part of the message.
+</details>
+
+<details>
+<summary><b>20. Settings: "Stored setting invalid" (TUL-701) / "Invalid input" (TUL-705)</b></summary>
+
+**TUL-701:** A stored profile value was broken (e.g. changed by hand in the database). Tulipa uses the safe default value and keeps running. **Fix:** `./tulipa config show` lists the values; save them again with `./tulipa config` or in the dashboard.
+**TUL-705:** A value is not a number or lies outside the technical limits (e.g. 0 open positions, more than 2 decimal places for euros). Nothing was saved. **Fix:** correct the value – the range is shown next to the field and in `./tulipa config show`.
+</details>
+
+<details>
+<summary><b>21. "Start capital needs a new test run" (TUL-704) / "New test run started" (TUL-702)</b></summary>
+
+**Why?** Balance, results and report are all calculated from the start capital. Changing it in the middle of a run would make them disagree – and Tulipa would rightly trigger a safety stop. So: **changing the start capital = a new test run.**
+**Fix:** `./tulipa newrun --capital 500` or in the dashboard *Settings → Start a new test run*. A backup is made automatically first, the old run is archived (TUL-702) and listed in the report. All other rules (risk, goal, limits) can be changed at any time without a new run.
+</details>
+
+<details>
+<summary><b>22. "Restart needed" (TUL-703)</b></summary>
+
+**Cause:** A change only takes effect after a restart (e.g. the selected chains). With Docker, Tulipa restarts itself; this message only appears if that was not possible.
+**Fix:** `./tulipa restart`.
 </details>
 
 ## 8. Glossary

@@ -3,7 +3,10 @@
 Values come from environment variables (written by ``install.sh`` into ``.env``).
 The operator never edits these by hand; everything a non-programmer might want to
 change at runtime (language, optional API keys, password) lives in the database
-``settings`` table and is edited in the dashboard.
+``settings`` table and is edited in the dashboard. Since v1.2.0 the trading profile
+(start capital, goal, risk rules, chains, test days) lives in the database too
+(``core/profile.py``) and is copied onto this object at startup – the fields below are
+only the seeds for the very first start.
 """
 
 from __future__ import annotations
@@ -42,6 +45,11 @@ class Settings(BaseSettings):
     min_reward_risk: Decimal = Decimal("2")
     reentry_cooldown_hours: int = 24
     test_phase_days: int = 30
+    # v1.2.0: goal and chains are part of the profile (core/profile.py). These env values are
+    # only seeds for the very first start; afterwards the profile in the database wins.
+    goal_net_eur: Decimal = Decimal("1000")  # 0 = no goal
+    goal_days: int = 30
+    chains: str = "solana,ethereum,base"  # comma-separated, at least one
 
     # --- Agent loop -----------------------------------------------------------
     agents_enabled: bool = True
@@ -81,6 +89,10 @@ class Settings(BaseSettings):
     @property
     def report_dir(self) -> Path:
         return self.data_dir / "reports"
+
+    @property
+    def chain_list(self) -> list[str]:
+        return [c.strip() for c in self.chains.split(",") if c.strip()]
 
     @property
     def https(self) -> bool:

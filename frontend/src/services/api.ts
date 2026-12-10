@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public detail: string,
+    /** Structured detail (v1.2 profile API: {code, key, message, findings}). */
+    public body: unknown = null,
   ) {
     super(`HTTP ${status}: ${detail}`);
   }
@@ -32,16 +34,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   });
   if (!response.ok) {
     let detail = response.statusText;
+    let body: unknown = null;
     try {
       const data = (await response.json()) as { detail?: unknown };
       if (typeof data.detail === "string") detail = data.detail;
+      else if (data.detail && typeof data.detail === "object") body = data.detail;
     } catch {
       // not JSON
     }
     if (response.status === 401 && onUnauthorized && !path.startsWith("/api/auth/login")) {
       onUnauthorized();
     }
-    throw new ApiError(response.status, detail);
+    throw new ApiError(response.status, detail, body);
   }
   return (await response.json()) as T;
 }

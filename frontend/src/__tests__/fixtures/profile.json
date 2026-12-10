@@ -1,0 +1,658 @@
+{
+ "values": {
+  "start_capital_eur": "100",
+  "test_phase_days": "30",
+  "goal_net_eur": "1000",
+  "goal_days": "30",
+  "max_risk_per_trade_pct": "0.25",
+  "max_position_pct": "2",
+  "daily_loss_limit_pct": "1",
+  "max_open_positions": "5",
+  "min_reward_risk": "2",
+  "reentry_cooldown_hours": "24",
+  "chains": "solana,ethereum,base"
+ },
+ "defaults": {
+  "start_capital_eur": "100",
+  "test_phase_days": "30",
+  "goal_net_eur": "1000",
+  "goal_days": "30",
+  "max_risk_per_trade_pct": "0.25",
+  "max_position_pct": "2",
+  "daily_loss_limit_pct": "1",
+  "max_open_positions": "5",
+  "min_reward_risk": "2",
+  "reentry_cooldown_hours": "24",
+  "chains": "solana,ethereum,base"
+ },
+ "specs": [
+  {
+   "key": "start_capital_eur",
+   "kind": "money",
+   "default": "100",
+   "group": "run",
+   "apply_mode": "new_run",
+   "title": {
+    "de": "Startkapital",
+    "en": "Start capital"
+   },
+   "help": {
+    "de": "Virtuelles Spielgeld, mit dem der Testlauf beginnt. Ändern geht nur mit einem neuen Testlauf.",
+    "en": "Virtual play money the test run starts with. Changing it needs a new test run."
+   },
+   "example": {
+    "de": "z. B. 100 oder 500",
+    "en": "e.g. 100 or 500"
+   },
+   "unit": {
+    "de": "€",
+    "en": "€"
+   },
+   "min": "1",
+   "max": "100000000",
+   "min_exclusive": false,
+   "decimals": 2,
+   "choices": []
+  },
+  {
+   "key": "test_phase_days",
+   "kind": "days",
+   "default": "30",
+   "group": "run",
+   "apply_mode": "live",
+   "title": {
+    "de": "Testdauer",
+    "en": "Test duration"
+   },
+   "help": {
+    "de": "Nach so vielen Tagen erstellt Tulipa den Abschlussbericht. Der Bot läuft danach weiter.",
+    "en": "After this many days Tulipa writes the final report. The bot keeps running."
+   },
+   "example": {
+    "de": "z. B. 30",
+    "en": "e.g. 30"
+   },
+   "unit": {
+    "de": "Tage",
+    "en": "days"
+   },
+   "min": "1",
+   "max": "3650",
+   "min_exclusive": false,
+   "decimals": 0,
+   "choices": []
+  },
+  {
+   "key": "goal_net_eur",
+   "kind": "money",
+   "default": "1000",
+   "group": "goal",
+   "apply_mode": "live",
+   "title": {
+    "de": "Gewinnziel (netto)",
+    "en": "Profit goal (net)"
+   },
+   "help": {
+    "de": "Wie viel Gewinn nach allen Kosten du erreichen möchtest. 0 = kein Ziel.",
+    "en": "How much profit after all costs you would like to reach. 0 = no goal."
+   },
+   "example": {
+    "de": "z. B. 20",
+    "en": "e.g. 20"
+   },
+   "unit": {
+    "de": "€",
+    "en": "€"
+   },
+   "min": "0",
+   "max": "1000000000",
+   "min_exclusive": false,
+   "decimals": 2,
+   "choices": []
+  },
+  {
+   "key": "goal_days",
+   "kind": "days",
+   "default": "30",
+   "group": "goal",
+   "apply_mode": "live",
+   "title": {
+    "de": "Zeitraum für das Ziel",
+    "en": "Period for the goal"
+   },
+   "help": {
+    "de": "In wie vielen Tagen das Gewinnziel erreicht sein soll.",
+    "en": "In how many days the profit goal should be reached."
+   },
+   "example": {
+    "de": "z. B. 30",
+    "en": "e.g. 30"
+   },
+   "unit": {
+    "de": "Tage",
+    "en": "days"
+   },
+   "min": "1",
+   "max": "3650",
+   "min_exclusive": false,
+   "decimals": 0,
+   "choices": []
+  },
+  {
+   "key": "max_risk_per_trade_pct",
+   "kind": "percent",
+   "default": "0.25",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Höchstes Risiko pro Trade",
+    "en": "Max risk per trade"
+   },
+   "help": {
+    "de": "So viel Prozent des Kapitals darf ein einzelner Trade höchstens verlieren, wenn der Stop-Loss greift (inklusive Kosten).",
+    "en": "The most a single trade may lose if its stop-loss triggers, in percent of capital (costs included)."
+   },
+   "example": {
+    "de": "0,25 % von 100 € = 0,25 €",
+    "en": "0.25 % of €100 = €0.25"
+   },
+   "unit": {
+    "de": "%",
+    "en": "%"
+   },
+   "min": "0",
+   "max": "100",
+   "min_exclusive": true,
+   "decimals": 4,
+   "choices": []
+  },
+  {
+   "key": "max_position_pct",
+   "kind": "percent",
+   "default": "2",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Höchste Positionsgröße",
+    "en": "Max position size"
+   },
+   "help": {
+    "de": "So viel Prozent des Kapitals darf in einer einzelnen Position stecken.",
+    "en": "The largest share of capital a single position may use."
+   },
+   "example": {
+    "de": "2 % von 100 € = 2,00 €",
+    "en": "2 % of €100 = €2.00"
+   },
+   "unit": {
+    "de": "%",
+    "en": "%"
+   },
+   "min": "0",
+   "max": "100",
+   "min_exclusive": true,
+   "decimals": 4,
+   "choices": []
+  },
+  {
+   "key": "daily_loss_limit_pct",
+   "kind": "percent",
+   "default": "1",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Tagesverlust-Grenze",
+    "en": "Daily loss limit"
+   },
+   "help": {
+    "de": "Verliert der Bot an einem Tag so viel Prozent, stoppt er bis Mitternacht (Berliner Zeit).",
+    "en": "If the bot loses this much in one day, it stops until midnight (Berlin time)."
+   },
+   "example": {
+    "de": "1 % von 100 € = 1,00 €",
+    "en": "1 % of €100 = €1.00"
+   },
+   "unit": {
+    "de": "%",
+    "en": "%"
+   },
+   "min": "0",
+   "max": "100",
+   "min_exclusive": true,
+   "decimals": 4,
+   "choices": []
+  },
+  {
+   "key": "max_open_positions",
+   "kind": "int",
+   "default": "5",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Offene Positionen gleichzeitig",
+    "en": "Open positions at once"
+   },
+   "help": {
+    "de": "So viele Positionen dürfen gleichzeitig offen sein.",
+    "en": "How many positions may be open at the same time."
+   },
+   "example": {
+    "de": "z. B. 5",
+    "en": "e.g. 5"
+   },
+   "unit": {
+    "de": "Stück",
+    "en": "positions"
+   },
+   "min": "1",
+   "max": "50",
+   "min_exclusive": false,
+   "decimals": 0,
+   "choices": []
+  },
+  {
+   "key": "min_reward_risk",
+   "kind": "number",
+   "default": "2",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Mindest-Chance-Risiko",
+    "en": "Min reward:risk"
+   },
+   "help": {
+    "de": "Ein Trade wird nur eröffnet, wenn der mögliche Gewinn nach Kosten mindestens so viel Mal größer ist als der mögliche Verlust.",
+    "en": "A trade is only opened if the possible gain after costs is at least this many times the possible loss."
+   },
+   "example": {
+    "de": "2 = Gewinnchance mindestens doppelt so groß",
+    "en": "2 = possible gain at least twice"
+   },
+   "unit": {
+    "de": ": 1",
+    "en": ": 1"
+   },
+   "min": "1",
+   "max": "20",
+   "min_exclusive": false,
+   "decimals": 2,
+   "choices": []
+  },
+  {
+   "key": "reentry_cooldown_hours",
+   "kind": "int",
+   "default": "24",
+   "group": "risk",
+   "apply_mode": "live",
+   "title": {
+    "de": "Pause nach Verlust",
+    "en": "Pause after a loss"
+   },
+   "help": {
+    "de": "So viele Stunden kauft der Bot einen Token nicht erneut, nachdem er damit Verlust gemacht hat (keine Rettungskäufe).",
+    "en": "For this many hours the bot does not buy a token again after a loss on it (no rescue buys)."
+   },
+   "example": {
+    "de": "z. B. 24",
+    "en": "e.g. 24"
+   },
+   "unit": {
+    "de": "Stunden",
+    "en": "hours"
+   },
+   "min": "0",
+   "max": "720",
+   "min_exclusive": false,
+   "decimals": 0,
+   "choices": []
+  },
+  {
+   "key": "chains",
+   "kind": "set",
+   "default": "solana,ethereum,base",
+   "group": "chains",
+   "apply_mode": "restart",
+   "title": {
+    "de": "Chains",
+    "en": "Chains"
+   },
+   "help": {
+    "de": "Auf welchen Blockchains der Bot nach neuen Token sucht. Offene Positionen einer abgewählten Chain werden weiter überwacht und regulär geschlossen.",
+    "en": "Which blockchains the bot searches for new tokens. Open positions on a chain you switch off are still monitored and closed normally."
+   },
+   "example": {
+    "de": "z. B. solana,base",
+    "en": "e.g. solana,base"
+   },
+   "unit": {
+    "de": "",
+    "en": ""
+   },
+   "min": null,
+   "max": null,
+   "min_exclusive": false,
+   "decimals": 0,
+   "choices": [
+    "solana",
+    "ethereum",
+    "base"
+   ]
+  }
+ ],
+ "presets": {
+  "vorsichtig": {
+   "values": {
+    "max_risk_per_trade_pct": "0.1",
+    "max_position_pct": "1",
+    "daily_loss_limit_pct": "0.5",
+    "max_open_positions": "3",
+    "min_reward_risk": "2",
+    "reentry_cooldown_hours": "48"
+   },
+   "title": {
+    "de": "Vorsichtig",
+    "en": "Cautious"
+   },
+   "consequences": {
+    "position_eur": "0.9709",
+    "loss_at_stop_eur": "0.1000",
+    "daily_stop_eur": "0.5000",
+    "misses_until_daily_stop": "5.0000",
+    "max_open_positions": "3",
+    "capital_in_use_pct": "2.9126",
+    "min_capital_eur": "51.50"
+   }
+  },
+  "standard": {
+   "values": {
+    "max_risk_per_trade_pct": "0.25",
+    "max_position_pct": "2",
+    "daily_loss_limit_pct": "1",
+    "max_open_positions": "5",
+    "min_reward_risk": "2",
+    "reentry_cooldown_hours": "24"
+   },
+   "title": {
+    "de": "Standard",
+    "en": "Standard"
+   },
+   "consequences": {
+    "position_eur": "2.0000",
+    "loss_at_stop_eur": "0.2260",
+    "daily_stop_eur": "1.0000",
+    "misses_until_daily_stop": "4.4248",
+    "max_open_positions": "5",
+    "capital_in_use_pct": "10.0000",
+    "min_capital_eur": "25.00"
+   }
+  },
+  "mutig": {
+   "values": {
+    "max_risk_per_trade_pct": "0.5",
+    "max_position_pct": "5",
+    "daily_loss_limit_pct": "3",
+    "max_open_positions": "8",
+    "min_reward_risk": "2",
+    "reentry_cooldown_hours": "12"
+   },
+   "title": {
+    "de": "Mutig",
+    "en": "Bold"
+   },
+   "consequences": {
+    "position_eur": "4.8544",
+    "loss_at_stop_eur": "0.5000",
+    "daily_stop_eur": "3.0000",
+    "misses_until_daily_stop": "6.0000",
+    "max_open_positions": "8",
+    "capital_in_use_pct": "38.8350",
+    "min_capital_eur": "10.30"
+   }
+  }
+ },
+ "meta": {
+  "rev": 1,
+  "confirmed": false,
+  "confirmed_at": null,
+  "run_started_at": "2026-12-10T05:58:07.759408+00:00",
+  "run_profile": {
+   "chains": "solana,ethereum,base",
+   "daily_loss_limit_pct": "1",
+   "goal_days": "30",
+   "goal_net_eur": "1000",
+   "max_open_positions": "5",
+   "max_position_pct": "2",
+   "max_risk_per_trade_pct": "0.25",
+   "min_reward_risk": "2",
+   "reentry_cooldown_hours": "24",
+   "start_capital_eur": "100",
+   "test_phase_days": "30"
+  }
+ },
+ "pending_newrun": false,
+ "history": [
+  {
+   "id": 11,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "chains",
+   "old": null,
+   "new": "solana,ethereum,base",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 10,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "reentry_cooldown_hours",
+   "old": null,
+   "new": "24",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 9,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "min_reward_risk",
+   "old": null,
+   "new": "2",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 8,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "max_open_positions",
+   "old": null,
+   "new": "5",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 7,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "daily_loss_limit_pct",
+   "old": null,
+   "new": "1",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 6,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "max_position_pct",
+   "old": null,
+   "new": "2",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 5,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "max_risk_per_trade_pct",
+   "old": null,
+   "new": "0.25",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 4,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "goal_days",
+   "old": null,
+   "new": "30",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 3,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "goal_net_eur",
+   "old": null,
+   "new": "1000",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 2,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "test_phase_days",
+   "old": null,
+   "new": "30",
+   "source": "seed",
+   "note": ""
+  },
+  {
+   "id": 1,
+   "ts": "2026-12-10T05:58:07.759408+00:00",
+   "key": "start_capital_eur",
+   "old": null,
+   "new": "100",
+   "source": "seed",
+   "note": ""
+  }
+ ],
+ "archived_runs": [],
+ "assessment": {
+  "values": {
+   "start_capital_eur": "100",
+   "test_phase_days": "30",
+   "goal_net_eur": "1000",
+   "goal_days": "30",
+   "max_risk_per_trade_pct": "0.25",
+   "max_position_pct": "2",
+   "daily_loss_limit_pct": "1",
+   "max_open_positions": "5",
+   "min_reward_risk": "2",
+   "reentry_cooldown_hours": "24",
+   "chains": "solana,ethereum,base"
+  },
+  "preset": "standard",
+  "findings": [
+   {
+    "code": "PLA-GOAL",
+    "severity": "severe",
+    "symbol": "■",
+    "title": {
+     "de": "Dein Ziel passt nicht zu deinem Kapital",
+     "en": "Your goal does not fit your capital"
+    },
+    "text": {
+     "de": "Aus 100,00 € sollen 1.100,00 € werden: das ist ×11,00.\nDafür müsstest du 30 Tage lang jeden Tag +8,3 % schaffen.\nSelbst wenn jeder Trade gewinnt, wären ≈ 11,9 Trades pro Tag nötig – du nimmst 5 an.\nBei 5 Trades pro Tag bräuchtest du 203 % Trefferquote (Break-even: 25,2 %).\nBei 60 Trades pro Tag (Maximum der Regeln) wären es 40 %.\nDu kannst es trotzdem so starten. Realistischer wäre z. B. +20 € in 30 Tagen (≈ 39 %).",
+     "en": "€100.00 should become €1,100.00: that is ×11.00.\nThat needs +8.3 % every day for 30 days.\nEven if every trade wins, ≈ 11.9 trades per day would be needed – you assume 5.\nAt 5 trades per day you would need a hit rate of 203 % (break-even: 25.2 %).\nAt 60 trades per day (the rules' maximum) it would be 40 %.\nYou can still start like this. More realistic would be e.g. +€20 in 30 days (≈ 39 %)."
+    },
+    "params": {
+     "factor": "11.0000",
+     "daily_return": "0.0832",
+     "trades_if_all_win": "11.8989",
+     "break_even_hit_rate": "0.2520",
+     "assumed_trades_per_day": "5",
+     "required_hit_rate": "2.0321",
+     "rules_max_trades_per_day": "60.0000",
+     "required_hit_rate_at_max": "0.4003",
+     "trades_per_day_at_50pct": "35.8846",
+     "reference_strategy": "listing_momentum",
+     "table": [
+      {
+       "trades_per_day": "5.0000",
+       "hit_rate": "2.0321"
+      },
+      {
+       "trades_per_day": "10.0000",
+       "hit_rate": "1.1420"
+      },
+      {
+       "trades_per_day": "20.0000",
+       "hit_rate": "0.6970"
+      },
+      {
+       "trades_per_day": "40.0000",
+       "hit_rate": "0.4745"
+      },
+      {
+       "trades_per_day": "60.0000",
+       "hit_rate": "0.4003"
+      }
+     ]
+    },
+    "suggestion": {
+     "goal_net_eur": "20"
+    }
+   },
+   {
+    "code": "PLA-DAILY",
+    "severity": "info",
+    "symbol": "ℹ",
+    "title": {
+     "de": "Tagesgrenze",
+     "en": "Daily limit"
+    },
+    "text": {
+     "de": "Bei −1,00 € am Tag stoppt der Bot – das sind ≈ 4,4 Fehltreffer à ≈ 0,23 €.",
+     "en": "At −€1.00 in a day the bot stops – that is ≈ 4.4 misses of ≈ €0.23 each."
+    },
+    "params": {
+     "misses_until_stop": "4.4248",
+     "daily_limit_eur": "1.0000"
+    },
+    "suggestion": null
+   },
+   {
+    "code": "PLA-RISK",
+    "severity": "info",
+    "symbol": "ℹ",
+    "title": {
+     "de": "Welche Grenze greift",
+     "en": "Which limit binds"
+    },
+    "text": {
+     "de": "Der Positionsdeckel greift: höchstens 2,00 € pro Position, am Stop-Loss gehen ≈ 0,23 € verloren (erlaubt wären 0,25 €).",
+     "en": "The position cap binds: at most €2.00 per position, about €0.23 is lost at the stop-loss (€0.25 would be allowed)."
+    },
+    "params": {
+     "binding": "position_cap",
+     "position_eur": "2.0000",
+     "loss_at_stop_eur": "0.2260",
+     "risk_budget_eur": "0.2500"
+    },
+    "suggestion": null
+   }
+  ],
+  "max_severity": "severe",
+  "needs_confirmation": false,
+  "consequences": {
+   "position_eur": "2.0000",
+   "loss_at_stop_eur": "0.2260",
+   "daily_stop_eur": "1.0000",
+   "misses_until_daily_stop": "4.4248",
+   "max_open_positions": "5",
+   "capital_in_use_pct": "10.0000",
+   "min_capital_eur": "25.00"
+  },
+  "fees_checked": false,
+  "assumptions": {
+   "trades_per_day": "5"
+  },
+  "measured": null
+ },
+ "paper_only": true
+}

@@ -39,8 +39,8 @@
     "tagline": "A bot that watches memecoins on Solana, Ethereum and Base and trades them with play money.",
     "description": "Six rule-based agents find new tokens, check them for scam patterns, score them and simulate buys and sells with realistic fees. Real money is never moved.",
     "badgePaper": "Paper mode",
-    "badgeVirtual": "€100 virtual",
-    "badgeTest": "30-day test phase",
+    "badgeVirtual": "{capital} virtual",
+    "badgeTest": "{days}-day test phase",
     "open": "Open dashboard",
     "noPassword": "No password has been set yet. Run ./tulipa password on the server."
   },
@@ -78,7 +78,7 @@
     "trades": "Closed trades",
     "openPositions": "Open positions",
     "equityCurve": "Equity curve",
-    "testPhase": "30-day test phase",
+    "testPhase": "{days}-day test phase",
     "day": "Day {day} of {total}",
     "finished": "Test phase finished – the bot keeps running in paper mode.",
     "fees": "Total fees",
@@ -90,13 +90,13 @@
     "firstHours": "During the first hours it is normal that there are no trades yet: most new tokens fail the safety checks, and many signals fail because of costs."
   },
   "goal": {
-    "title": "Goal: €1,000 net per month",
+    "title": "Goal: {target} net per month",
     "intro": "This page does the sober maths. It makes no forecasts.",
     "target": "Monthly goal",
     "simulated": "Simulated net profit (total)",
     "gap": "Gap to goal (per month)",
     "required": "Required monthly return at current capital",
-    "requiredText": "With {capital} of capital, {pct} per month would be needed to earn €1,000 net. That is not realistically achievable with this capital.",
+    "requiredText": "With {capital} of capital, {pct} per month would be needed to earn {target} net.",
     "actual": "Actual monthly return (extrapolated)",
     "insufficient": "Not enough data",
     "insufficientText": "A statement needs at least {trades} closed trades and {days} days. So far: {haveTrades} trades, {haveDays} days.",
@@ -112,8 +112,20 @@
       "negative": "The paper results are negative – the goal is not reachable like this.",
       "far": "The paper results are far (more than a factor of 10) below the goal.",
       "below": "The paper results are below the goal.",
-      "reached_on_paper": "Reached on paper – this does not prove it works with real money."
-    }
+      "reached_on_paper": "Reached on paper – this does not prove it works with real money.",
+      "no_goal": "No goal set – nothing to compare."
+    },
+    "titleDays": "Goal: {target} net in {days} days",
+    "titleNone": "No profit goal set",
+    "requiredTextDays": "With {capital} of capital, {pct} in {days} days would be needed to earn {target} net.",
+    "unrealistic": "That is not realistically achievable with this capital.",
+    "targetDays": "Goal ({days} days)",
+    "gapDays": "Gap to goal (per {days} days)",
+    "requiredDays": "Required return in {days} days at current capital",
+    "actualDays": "Actual return per {days} days (extrapolated)",
+    "periodReturn": "Return per {days} days",
+    "noGoalText": "You have not set a profit goal. That is fine: Tulipa still shows all results, just without comparing them to a goal. You can change this under Settings → My test run.",
+    "check": "How your goal fits"
   },
   "chains": {
     "title": "Chain comparison",
@@ -263,9 +275,9 @@
     "activateConfirm": "Activate version {version}? The previous version stays stored."
   },
   "report": {
-    "title": "30-day report",
+    "title": "{days}-day report",
     "final": "Final report",
-    "interim": "Interim – the final report is created automatically after day 30.",
+    "interim": "Interim – the final report is created automatically after day {days}.",
     "download": "Download as Markdown"
   },
   "logs": {
@@ -438,6 +450,22 @@
     "latency": [
       "Latency",
       "How long a data source takes to answer, in milliseconds – smaller is better."
+    ],
+    "break_even": [
+      "Break-even hit rate",
+      "The share of winning trades at which, after all costs, neither profit nor loss remains."
+    ],
+    "hit_rate": [
+      "Hit rate",
+      "Share of trades that end with a profit – the same as the win rate."
+    ],
+    "risk_per_trade": [
+      "Risk per trade",
+      "At most this percentage of capital may be lost when a trade's stop-loss hits."
+    ],
+    "position_size": [
+      "Position size",
+      "How much play money goes into a single trade, as a percentage of capital."
     ]
   },
   "cockpit": {
@@ -515,5 +543,96 @@
       "demoKey": "Optional: with a free CoinGecko demo key (Settings) the bot searches new pools faster.",
       "https": "Tip: with your own domain you get HTTPS (encrypted connection) automatically. See the README, section domain."
     }
+  },
+  "profile": {
+    "badge": "{capital} virtual",
+    "badgeTitle": "Start capital of this test run (play money)",
+    "runTitle": "My test run",
+    "runIntro": "How much play money Tulipa tests with, for how long and which goal you set. Everything stays paper trading – real money is never moved.",
+    "capital": "Start capital",
+    "capitalHint": "The start capital only changes with a new test run, so results stay comparable.",
+    "runSince": "Test run since",
+    "goal": "Profit goal (net)",
+    "goalDays": "Period for the goal",
+    "testDays": "Test duration",
+    "newrun": "Start a new test run …",
+    "pending": "A new test run is ordered and starts with the next restart.",
+    "riskTitle": "Risk profile",
+    "riskIntro": "How carefully Tulipa handles the play money. The amounts apply to your current start capital.",
+    "preset": {
+      "vorsichtig": "Cautious",
+      "standard": "Standard",
+      "mutig": "Bold",
+      "custom": "Custom values"
+    },
+    "presetsLabel": "Choose a risk profile",
+    "customTitle": "Custom values",
+    "customHint": "Set individual rules yourself. Every change is assessed right away.",
+    "chains": "Chains",
+    "chainsHint": "Which blockchains Tulipa watches. Changes take effect after a restart.",
+    "afterRestart": "after restart",
+    "conseqPosition": "At most {eur} per trade ({pct} of capital)",
+    "conseqStop": "Loss when the stop hits: ≈ {eur}",
+    "conseqDaily": "Daily limit: {eur} – that is ≈ {n} misses",
+    "conseqOpen": "Up to {n} positions at once ({pct} of capital in use)",
+    "conseqMin": "Tradable from ≈ {eur} start capital",
+    "checkTitle": "Assessment",
+    "checkIntro": "Tulipa does the maths on whether your settings fit together. A note forbids nothing – you decide.",
+    "checking": "Checking …",
+    "checkError": "The check is not reachable right now. Only what the server checks is ever saved.",
+    "tpd": "Assumed trades per day",
+    "tpdHint": "Calculated, not measured. You can change the assumption.",
+    "tpdMeasured": "Measured so far: {tpd} trades per day, hit rate {hit}.",
+    "feesUnchecked": "Network fees are not known live yet – this check follows once Tulipa is running.",
+    "applySuggestion": "Use suggestion",
+    "severeConfirm": "I have read the severe note (■) and want to continue anyway.",
+    "severeNeeded": "Please confirm the severe note (■) first.",
+    "save": "Save",
+    "confirm": "Confirm settings",
+    "reset": "Discard changes",
+    "unsaved": "Unsaved changes",
+    "saved": "Saved. The rules apply right away.",
+    "savedRestart": "Saved. Tulipa restarts briefly to pick up the chains.",
+    "confirmed": "Thanks – your settings are confirmed.",
+    "historyTitle": "Settings history",
+    "historyEmpty": "No changes yet.",
+    "when": "When",
+    "setting": "Setting",
+    "from": "Before",
+    "to": "After",
+    "source": "Source",
+    "sources": {
+      "wizard": "Wizard",
+      "dashboard": "Dashboard",
+      "cli": "Command line",
+      "seed": "Taken over",
+      "newrun": "New test run"
+    },
+    "archiveTitle": "Earlier test runs",
+    "archiveStart": "Start",
+    "archiveEnd": "End",
+    "archiveCapital": "Start capital",
+    "archiveNet": "Net",
+    "archiveTrades": "Trades",
+    "newrunTitle": "Start a new test run",
+    "newrunIntro": "The current test is archived and backed up automatically first. Then everything starts over with the new start capital. Trades and reports of the old run stay in the archive.",
+    "newrunCapital": "New start capital",
+    "newrunStart": "Restart test run",
+    "newrunDone": "The new test run is ordered. Tulipa restarts briefly.",
+    "newrunManual": "The new test run is ordered. It starts with the next restart (./tulipa restart).",
+    "cockpitTitle": "Check your settings",
+    "cockpitText": "Tulipa runs with {capital} of play money and the goal “{goal}”. Take a quick look whether that suits you – clicking “Confirm settings” hides this note.",
+    "cockpitOpen": "Go to settings",
+    "goalNone": "no goal",
+    "goalMonth": "{target} net per month",
+    "goalDaysText": "{target} net in {days} days",
+    "paperOnly": "Paper trading only: none of these settings can switch on real money, keys or live trading.",
+    "severity": {
+      "ok": "fine",
+      "info": "note",
+      "warn": "warning",
+      "severe": "severe note"
+    },
+    "summary": "{n} notes, highest level: {level}"
   }
 }

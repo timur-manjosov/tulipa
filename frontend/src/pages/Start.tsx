@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Footer } from "../components/Layout";
 import { Badge, Disclaimer, LanguageSwitch, Logo } from "../components/ui";
 import { useI18n } from "../i18n";
+import { eurText } from "../services/format";
 import { api } from "../services/api";
 import { useAuth } from "../services/hooks";
 import type { PublicInfo } from "../services/types";
@@ -27,7 +28,7 @@ export function usePublicInfo(): PublicInfo | null {
 }
 
 export function StartPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { status } = useAuth();
   const info = usePublicInfo();
   return (
@@ -46,8 +47,12 @@ export function StartPage() {
           <p className="mt-3 max-w-xl text-sm text-muted">{t("start.description")}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Badge tone="success">● {t("start.badgePaper")}</Badge>
-            <Badge tone="accent">{t("start.badgeVirtual")}</Badge>
-            <Badge tone="amber">{t("start.badgeTest")}</Badge>
+            {info && (
+              <>
+                <Badge tone="accent">{t("start.badgeVirtual", { capital: eurText(info.start_capital_eur, lang) })}</Badge>
+                <Badge tone="amber">{t("start.badgeTest", { days: info.test_phase_days })}</Badge>
+              </>
+            )}
           </div>
           <div className="mt-8 w-full max-w-xl">
             <Disclaimer />

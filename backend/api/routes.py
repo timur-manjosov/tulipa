@@ -269,6 +269,8 @@ async def goal(request: Request) -> dict[str, Any]:
         bot.settings.start_capital_eur,
         days_since(clock.iso(progress.started_at)),
         m,
+        bot.settings.goal_net_eur,
+        bot.settings.goal_days,
     )
     result["net_profit_total_eur"] = str(view.equity_eur - bot.settings.start_capital_eur)
     return result

@@ -1,7 +1,8 @@
 # Y NOT AI TRADING (Tulipa) – one image: FastAPI backend + built React dashboard.
 
 # ---- 1) build the dashboard ------------------------------------------------
-FROM node:25-alpine AS frontend
+# Node LTS line (D33). Dependabot ignores major jumps of node, see .github/dependabot.yml.
+FROM node:26-alpine AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -14,6 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     TULIPA_DATA_DIR=/data \
+    TULIPA_CONTAINER=1 \
     TULIPA_FRONTEND_DIR=/app/frontend
 # Unprivileged user – the container never runs as root.
 RUN groupadd --gid 10001 tulipa \

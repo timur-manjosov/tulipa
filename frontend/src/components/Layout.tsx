@@ -1,8 +1,10 @@
 import { Suspense, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useI18n } from "../i18n";
-import { useAuth } from "../services/hooks";
+import { eurText } from "../services/format";
+import { useApi, useAuth } from "../services/hooks";
 import { useLive } from "../services/live";
+import type { PublicInfo } from "../services/types";
 import { NavIcon, type NavKey } from "./icons";
 import { Disclaimer, LanguageSwitch, Logo, Skeleton } from "./ui";
 
@@ -19,6 +21,18 @@ export function Footer() {
         Y NOT AI TRADING {APP_VERSION} · {t("app.poweredBy")}
       </p>
     </footer>
+  );
+}
+
+/** Header badge with the real start capital of this test run (v1.2: set per user). */
+export function CapitalBadge() {
+  const { t, lang } = useI18n();
+  const { data } = useApi<PublicInfo>("/api/public/info", { refreshMs: 600_000 });
+  if (!data) return null;
+  return (
+    <span className="inline-flex items-center rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent" title={t("profile.badgeTitle")}>
+      {t("profile.badge", { capital: eurText(data.start_capital_eur, lang) })}
+    </span>
   );
 }
 
@@ -67,6 +81,9 @@ export function Layout() {
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo size={30} />
         <div className="flex items-center gap-3">
+          <span className="hidden sm:inline-flex">
+            <CapitalBadge />
+          </span>
           {liveBadge}
           <button
             type="button"
@@ -99,6 +116,7 @@ export function Layout() {
           </div>
           <div className="flex-1 overflow-y-auto">{links}</div>
           <div className="space-y-3">
+            <CapitalBadge />
             {liveBadge}
             <div className="flex items-center justify-between">
               <LanguageSwitch />

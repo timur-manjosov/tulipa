@@ -14,7 +14,7 @@
 
 > [!WARNING]
 > **Nur Spielgeld. Keine Finanzberatung.**
-> Tulipa handelt ausschließlich mit **100 € virtuellem Geld**. Es gibt keinen Live-Modus, keine Wallet
+> Tulipa handelt ausschließlich mit **virtuellem Geld** (Standard: 100 €, einstellbar). Es gibt keinen Live-Modus, keine Wallet
 > und keine echten Käufe. Paper-Ergebnisse sind **optimistischer als echter Handel** (Sniper-Bots, MEV,
 > Verzögerungen) und **beweisen nicht**, dass eine Strategie mit echtem Geld funktioniert.
 
@@ -24,7 +24,7 @@
 2. [Schnellstart in 3 Schritten](#2-schnellstart-in-3-schritten)
 3. [Wo soll Tulipa laufen?](#3-wo-soll-tulipa-laufen) – [Server](#31-server-empfohlen-für-247) · [Linux-Desktop](#32-linux-desktop) · [Windows (WSL2)](#33-windows-mit-wsl2) · [macOS](#34-macos)
 4. [So sieht es aus, wenn es geklappt hat](#4-so-sieht-es-aus-wenn-es-geklappt-hat)
-5. [Erste Schritte im Dashboard](#5-erste-schritte-im-dashboard)
+5. [Erste Schritte im Dashboard](#5-erste-schritte-im-dashboard) – [Einstellungen & Einordnung](#einstellungen--einordnung)
 6. [Alltag: die wichtigsten Befehle](#6-alltag-die-wichtigsten-befehle)
 7. [Probleme lösen (FAQ)](#7-probleme-lösen)
 8. [Glossar](#8-glossar)
@@ -47,7 +47,8 @@ Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum 
 - Es gibt **sechs „Agenten“**. Das sind feste, nachvollziehbare Regeln – keine KI-Sprachmodelle. Nichts davon kostet Geld.
 - Es wird **kein einziger API-Key** benötigt. Alle Datenquellen sind kostenlos.
 - Der Bot ändert seine Strategie **nie selbst**. Verbesserungen sind nur Vorschläge, die du per Klick freigibst.
-- Nach **30 Tagen Testphase** bekommst du automatisch einen ehrlichen Bericht. Danach läuft der Bot einfach weiter – weiterhin nur mit Spielgeld.
+- Startkapital, Ziel, Risikoprofil, Chains und Testdauer stellst du selbst ein (Standard: 100 €, Ziel 1.000 € in 30 Tagen, Risikoprofil „Standard“, alle drei Chains, 30 Tage). Unrealistische Kombinationen werden **vorgerechnet, nicht verboten** – siehe [Einstellungen & Einordnung](#einstellungen--einordnung).
+- Nach der **Testphase** (Standard: 30 Tage) bekommst du automatisch einen ehrlichen Bericht. Danach läuft der Bot einfach weiter – weiterhin nur mit Spielgeld.
 
 ## 2. Schnellstart in 3 Schritten
 
@@ -84,6 +85,15 @@ Dann lädt er das fertige Programm (oder baut es selbst, falls das nicht klappt)
 | `--password-stdin` | Passwort aus der Standardeingabe lesen, z. B. `printf '%s\n' "$PW" \| ./install.sh --local --yes --password-stdin` |
 | `--domain trading.example.com` | Domain direkt setzen (Server) |
 | `--lang de\|en` | Sprache |
+| `--capital 500` | Startkapital in € (Spielgeld, Standard 100) |
+| `--goal 50` | Gewinnziel netto in € (0 = kein Ziel, Standard 1000) |
+| `--goal-days 30` | Zeitraum für das Ziel in Tagen (Standard 30) |
+| `--risk vorsichtig\|standard\|mutig` | Risikoprofil (Standard: standard) |
+| `--chains solana,base` | Welche Chains beobachtet werden (Standard: alle drei) |
+| `--test-days 30` | Testdauer bis zum Abschlussbericht (Standard 30) |
+| `--accept-warnings` | Schwere Hinweise (■) der Einordnung ohne Rückfrage bestätigen |
+
+Ohne diese Optionen fragt der Installer im Terminal kurz nach (Enter = Standardwert); mit `--yes` gelten die Standardwerte – genau wie in Version 1.1. Ungültige Werte (z. B. `--capital abc`) brechen **vor** jeder Änderung ab. Ein bestehendes Profil ändert der Installer nie; dafür gibt es `./tulipa config`. Beispiel: `./install.sh --local --yes --capital 500 --goal 50 --risk vorsichtig`
 </details>
 
 ## 3. Wo soll Tulipa laufen?
@@ -216,14 +226,14 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 |---|---|
 | **Cockpit** (Startseite) | Ampel mit einem Satz, warum · **Trichter** gefunden → geprüft → beobachtet → blockiert → gekauft (mit Wartezeiten und häufigsten Ablehnungsgründen) · offene Positionen mit Stop-Loss/Kursziel-Balken · Aktivitäten · Datenquellen mit Antwortzeit und Budget · Kapitalkurve (1 T / 7 T / 30 T / alles). |
 | **Übersicht** | Startkapital, aktuelles Kapital, Gewinn/Verlust heute und gesamt, Kennzahlen, Kapitalkurve, 30-Tage-Fortschritt und die **Ampel „Systemstatus“** (Grün = alles ok, Gelb = Warnung, Rot = gestoppt – immer mit einem Satz, warum). |
-| **Ziel** | Das Ziel „1.000 € netto pro Monat“ – nüchtern gerechnet. Bei 100 € Kapital wären **+1.000 % pro Monat** nötig. Das Modul sagt das ehrlich. |
+| **Ziel** | Dein Ziel (Standard „1.000 € netto pro Monat“) – nüchtern gerechnet. Bei 100 € Kapital wären dafür **+1.000 % pro Monat** nötig. Das Modul sagt das ehrlich. |
 | **Chains** | Vergleich Solana / Ethereum / Base: wo es Bewegung gibt, wo genug Liquidität ist, wo die Gebühren am niedrigsten sind. |
 | **Trading** | Offene und geschlossene (Paper-)Positionen mit Einstieg, Stop-Loss, Kursziel, Größe und Gewinn/Verlust – mit Link zu DexScreener. |
 | **Agenten** | Was die sechs Agenten gerade tun, welche Token gefunden, akzeptiert oder abgelehnt wurden – **jeweils mit Begründung**. |
 | **Sicherheit** | Tagesverlust, verbleibendes Tagesbudget, großer **Not-Aus-Knopf**, aktuelle Warnungen als verständliche Karten. |
 | **Vorschläge** | Verbesserungsvorschläge für die Strategien. Nichts ändert sich ohne deinen Klick auf „Freigeben“. |
 | **Bericht** | Zwischenstand und – nach Tag 30 – der Abschlussbericht zum Herunterladen. |
-| **Live-Logs**, **Einstellungen**, **Hilfe & Glossar** | Alles, was passiert · Sprache, optionale Keys, Passwort · Erklärungen aller Fachbegriffe. |
+| **Live-Logs**, **Einstellungen**, **Hilfe & Glossar** | Alles, was passiert · **Mein Testlauf, Risikoprofil mit Einordnung**, Sprache, optionale Keys, Passwort · Erklärungen aller Fachbegriffe. |
 
 <p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agenten-Seite (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
@@ -235,12 +245,52 @@ Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem n
 
 <p align="center"><img src="docs/screenshots/mobile-cockpit.png" width="300" alt="Dashboard auf dem Handy (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
-**Die festen Sicherheitsregeln** (kann niemand umgehen, auch kein Agent):
+**Die Sicherheitsregeln** (kann niemand umgehen, auch kein Agent; die Zahlen gelten für das Risikoprofil „Standard“ und sind [einstellbar](#einstellungen--einordnung)):
 
 - max. **0,25 %** geplanter Verlust pro Trade, max. **2 %** Positionsgröße
 - **1 % Tagesverlust** → bis Mitternacht (Berliner Zeit) keine neuen Trades. *Die 1 % sind eine Stopp-Schwelle, keine Garantie – durch Slippage und Kurslücken kann der Verlust etwas größer sein.*
 - Pflicht-Stop-Loss, kein Nachkaufen von Verlierern, mindestens **2:1** Chance-Risiko **nach** allen Kosten
 - keine Trades bei veralteten, unvollständigen oder widersprüchlichen Daten, unklaren Gebühren oder fehlendem Wechselkurs
+
+### Einstellungen & Einordnung
+
+Unter **Einstellungen → Mein Testlauf / Risikoprofil** (oder im Terminal mit `./tulipa config`) legst du fest:
+
+| Einstellung | Standard | Wirkt |
+|---|---|---|
+| Startkapital | 100 € | nur mit **neuem Testlauf** (`./tulipa newrun`) |
+| Gewinnziel (netto) und Zeitraum | 1.000 € in 30 Tagen | sofort (0 = kein Ziel) |
+| Testdauer | 30 Tage | sofort |
+| Risikoprofil: Risiko pro Trade, Positionsgröße, Tagesverlust-Grenze, offene Positionen, Chance-Risiko, Pause nach Verlust | „Standard“ | sofort |
+| Chains | Solana, Ethereum, Base | nach Neustart (passiert im Docker-Betrieb automatisch) |
+
+**Die drei Risikoprofile bei 100 € Startkapital** (gerechnet, nicht gemessen):
+
+| | Vorsichtig | Standard | Mutig |
+|---|---|---|---|
+| Risiko pro Trade / Positionsgröße | 0,1 % / 1 % | 0,25 % / 2 % | 0,5 % / 5 % |
+| größte Position | ≈ 0,97 € | 2,00 € | ≈ 4,85 € |
+| Verlust, wenn der Stop greift | ≈ 0,10 € | ≈ 0,23 € | ≈ 0,50 € |
+| Tagesgrenze | 0,50 € (≈ 5 Fehltreffer) | 1,00 € (≈ 4,4) | 3,00 € (≈ 6) |
+| offene Positionen | 3 | 5 | 8 |
+| handelbar ab ≈ | 51,50 € | 25 € | 10,30 € |
+
+Bei weniger Kapital wird die Position kleiner als die feste Mindestgröße von 0,50 € – dann kauft Tulipa nichts. Die Einordnung sagt dir das vorher.
+
+**Die Einordnung** rechnet bei jeder Änderung nach, ob deine Werte zusammenpassen, und **verbietet nichts**:
+✓ passt · ℹ Hinweis · ▲ Warnung · ■ schwerer Hinweis (muss einmal ausdrücklich bestätigt werden).
+Beispiel Ziel: Aus 100 € sollen 1.100 € werden (×11 in 30 Tagen). Bei angenommenen 5 Trades pro Tag (gerechnet, nicht gemessen – die Annahme kannst du ändern) bräuchte Tulipa eine Trefferquote von **203 %** – unmöglich. Ab ≈ 36 Trades pro Tag reichten 50 %. Realistischer wäre z. B. +20 € (≈ 39 %).
+
+| Ziel in 30 Tagen | nötige Trefferquote bei 5 Trades/Tag | Trades/Tag bei 50 % Treffern | Einordnung |
+|---|---|---|---|
+| 100 € → +10 € | 32,3 % | 1,4 | ✓ |
+| 100 € → +20 € | 38,7 % | 2,7 | ✓ |
+| 100 € → +50 € | 55,3 % | 6,1 | ▲ |
+| 100 € → +100 € | 76,7 % | 10,4 | ▲ |
+| 100 € → +1.000 € (Standard) | 203 % | 35,9 | ■ |
+| 1.000 € → +100 € | 32,3 % | 1,4 | ✓ |
+
+Alle Zahlen sind **gerechnet** aus den Regeln (Stop, Kursziel, Kosten, Break-even ≈ 25,2 %), keine Prognose. Formeln und Grenzen: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## 6. Alltag: die wichtigsten Befehle
 
@@ -267,6 +317,8 @@ Am einfachsten: nur `./tulipa` eingeben – dann erscheint ein **nummeriertes Me
 | `./tulipa logs` | Live mitlesen, was passiert (beenden mit Strg + C) |
 | `./tulipa password` | Neues Dashboard-Passwort setzen |
 | `./tulipa setup` | Sprache oder Domain ändern |
+| `./tulipa config` | **Einstellungen** im Terminal ändern (Assistent); `config show`, `config set KEY=WERT`, `config preset`, `config check`, `config history` |
+| `./tulipa newrun --capital 500` | **Neuer Testlauf** mit anderem Startkapital (vorher automatische Sicherung, alter Lauf wird archiviert) |
 | `./tulipa killswitch on` | **Not-Aus**: sofort keine neuen Trades mehr |
 | `./tulipa killswitch off` | Not-Aus aufheben (mit Rückfrage) |
 
@@ -449,6 +501,27 @@ angezeigt. Bitte `./tulipa logs` ansehen und ein Issue mit der Ausgabe von `./tu
 
 **Ursache:** Ein Programmteil ist auf einen Fehler gelaufen. Der Bot läuft weiter; Kapital und Sperren sind nicht betroffen.
 **Lösung:** Tritt es öfter auf: `./tulipa logs` und `./tulipa doctor`. Details stehen im ausklappbaren Bereich der Meldung.
+</details>
+
+<details>
+<summary><b>20. Einstellungen: „Gespeicherte Einstellung ungültig“ (TUL-701) / „Ungültige Eingabe“ (TUL-705)</b></summary>
+
+**TUL-701:** Ein gespeicherter Profilwert war kaputt (z. B. von Hand in der Datenbank geändert). Tulipa nutzt dafür den sicheren Standardwert und läuft weiter. **Lösung:** `./tulipa config show` zeigt die Werte; mit `./tulipa config` oder im Dashboard neu speichern.
+**TUL-705:** Eine Eingabe ist keine Zahl oder liegt außerhalb der technischen Grenzen (z. B. 0 offene Positionen, mehr als 2 Nachkommastellen bei Euro). Es wurde nichts gespeichert. **Lösung:** Wert korrigieren – die Spanne steht neben dem Feld und in `./tulipa config show`.
+</details>
+
+<details>
+<summary><b>21. „Startkapital nur mit neuem Testlauf änderbar“ (TUL-704) / „Neuer Testlauf gestartet“ (TUL-702)</b></summary>
+
+**Warum?** Kontostand, Ergebnisse und Bericht rechnen alle vom Startkapital aus. Würde man es mitten im Lauf ändern, passten sie nicht mehr zusammen – Tulipa würde zu Recht einen Sicherheitsstopp auslösen. Deshalb gilt: **Startkapital ändern = neuer Testlauf.**
+**Lösung:** `./tulipa newrun --capital 500` oder im Dashboard *Einstellungen → Neuen Testlauf starten*. Vorher wird automatisch eine Sicherung angelegt, der alte Lauf wird archiviert (TUL-702) und steht im Bericht. Alle anderen Regeln (Risiko, Ziel, Limits) kannst du jederzeit ohne neuen Lauf ändern.
+</details>
+
+<details>
+<summary><b>22. „Neustart nötig“ (TUL-703)</b></summary>
+
+**Ursache:** Eine Änderung wirkt erst nach einem Neustart (z. B. die Auswahl der Chains). Im Docker-Betrieb startet Tulipa sich selbst neu; diese Meldung erscheint nur, wenn das nicht möglich war.
+**Lösung:** `./tulipa restart`.
 </details>
 
 ## 8. Glossar

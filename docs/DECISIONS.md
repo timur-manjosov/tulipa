@@ -268,3 +268,198 @@ sprang die Uhr dabei um bis zu ~45 s weiter. Jetzt zählen `_connect` und `close
 unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene). Die v1.1.0-Zahlen in
 `PERFORMANCE.md` sind damit neu simuliert; die Baseline v1.0.0 ergab mit dem korrigierten
 Werkzeug exakt dieselben Werte.
+
+## D33 – Node.js nur auf LTS-Linien (v1.2.0)
+Dependabot hatte die Build-Stufe des Dockerfiles von `node:24-alpine` auf `node:25-alpine`
+gehoben. Ungerade Hauptversionen sind kurzlebig; Node 25 ist laut Analyse vom 10.12.2026
+(Quellen: endoflife.date/node, nodejs.org/about/releases – aus der Sandbox nicht abrufbar,
+Aussage aus der Analyse übernommen) End-of-Life. Gewählt: **`node:26-alpine`** (LTS „Lithium“).
+Geprüft am 10.12.2026: Das Tag existiert auf Docker Hub (amd64, arm64); `npm ci`, Lint,
+Typecheck, 37 Vitest-Tests und `npm run build` laufen in `node:26-alpine` (v26.15.0) grün.
+CI (`actions/setup-node`) nutzt ebenfalls 26. Dependabot ignoriert Hauptversionssprünge von
+`node` im Docker-Ökosystem; einen Wechsel der LTS-Linie macht ein Mensch bewusst.
+
+## D34 – Profil in der Datenbank statt in `.env` (v1.2.0)
+Startkapital, Ziel, Risikoregeln, Chains und Testdauer bilden ein **Profil** (Tabellen
+`profile`, `profile_changes`, `profile_meta`, `archived_runs`; Migration 3, nur angehängt).
+Eine deklarative Registry (`core/profile.py`, `REGISTRY`) speist Validierung, API, CLI,
+Assistent, Dashboard und Doku. Rangfolge: **Profil (DB) > `.env`-Startwerte > Standard.**
+`TULIPA_*` säen das Profil nur beim allerersten Start. Die Werte werden beim Start auf das
+bestehende `Settings`-Objekt kopiert; `risk/`, `agents/` und alle Tests lesen weiter
+`settings.max_open_positions` usw. – die Entscheidungslogik bleibt Zeile für Zeile gleich,
+mit dem Standardprofil sind alle Entscheidungen identisch zu v1.1.0 (Regressions-, Risk- und
+Pipeline-Tests unverändert grün). Harte Grenzen schützen nur vor Abstürzen und Unsinn
+(nicht numerisch, ≤ 0, Überlauf, > 2 Nachkommastellen bei Euro); kaputte gespeicherte Werte
+→ Standardwert + TUL-701, kein Absturz. Der Änderungszähler steht in `profile_meta` (nicht in
+`settings`, wo `health_cycle` den Laufzeit-Schnappschuss schreibt).
+
+## D35 – Startkapital gehört zum Testlauf; Rekonstruktion beim Upgrade (v1.2.0)
+`RiskManager.verify_consistency()` prüft bei jedem Start
+`cash == Startkapital + Σ realisierter P&L − Σ Kosten offener Positionen`. Ein geändertes
+Startkapital bei bestehender Datenbank würde einen Sicherheitsstopp auslösen. Deshalb:
+* `ProfileService.update()` lehnt eine Änderung des Startkapitals ab (TUL-704); das geht nur
+  mit einem neuen Testlauf (D36).
+* Beim Upgrade von v1.1.0 wird das Startkapital **aus dem Ledger rekonstruiert**
+  (`cash + Σ open.cost − Σ closed.pnl`), nicht aus der Umgebung. Getestet mit einer echten
+  v1.1.0-Datenbank (`tests/fixtures/v1_1_0.sql`, mit dem v1.1.0-Code erzeugt, 250 €, zwei
+  offene und eine geschlossene Position) bei `.env` = 100 €: Profil 250 €, kein Stopp.
+* Alle anderen Regeln wirken nur auf künftige Entscheidungen und sind live änderbar
+  (protokolliert in `profile_changes`, im Bericht sichtbar).
+
+## D36 – Neuer Testlauf als Auftrag + geordneter Neustart (v1.2.0)
+Ein neuer Testlauf wird nicht im laufenden Prozess umgeschaltet. Dashboard/CLI legen nur
+einen Auftrag `pending_newrun` (JSON in `settings`) ab; danach startet die App neu (im
+Container beendet sie sich per SIGTERM, Docker startet sie über `restart: unless-stopped`
+neu; ohne Container: „Bitte neu starten“, TUL-703). Beim Start wird der Auftrag **vor** dem
+Laden des Risk Managers angewendet: Sicherung (`Database.backup_to`) → in **einer**
+Transaktion Zusammenfassung nach `archived_runs`, Handelsdaten leeren, neues Profil, Auftrag
+löschen (genau einmal). Geleert werden `fees`, `trades`, `positions`, `performance`,
+`daily_stats`, `kill_switch_events`, `test_phase`, `reports` (nur Zeilen, Dateien bleiben),
+`risk_state`; `tokens` mit Status `traded` → `expired`. Behalten werden `settings`, `profile`,
+`profile_changes`, `archived_runs`, `sessions`, `login_attempts`, `logs`, `strategies`,
+`strategy_proposals`, `candles`, `token_analyses`, `snapshots`, `agents`, `outages`
+(Lernwissen und Protokoll gehören nicht zum Testlauf). **Ein aktiver manueller Not-Aus bleibt
+bestehen** – nur ein Mensch hebt ihn auf; ein automatischer Sicherheitsstopp entfällt, weil
+das Ledger danach konsistent ist. Offene Positionen werden zum Einstandswert archiviert (beim
+Start gibt es keine Marktpreise).
+
+## D37 – Voreinstellungen Vorsichtig / Standard / Mutig (v1.2.0)
+Endgültige Werte (Risiko/Trade %, Position %, Tagesgrenze %, max. offen, Chance:Risiko,
+Sperre h): **Vorsichtig** 0,10 / 1 / 0,5 / 3 / 2 / 48 · **Standard** 0,25 / 2 / 1 / 5 / 2 / 24
+(= v1.1.0) · **Mutig** 0,50 / 5 / 3 / 8 / 2 / 12. Mit dem Plausibilitätsmodul geprüft
+(gerechnet, Test `test_presets_in_euro_at_100`), bei 100 € Startkapital:
+
+| Profil | Position (Momentum / Breakout) | Verlust am Stop | Fehltreffer bis Tagesstopp | Plätze belegt (max.) | handelbar ab |
+|---|---|---|---|---|---|
+| Vorsichtig | 0,88 € / 0,97 € (Risikobudget greift) | 0,10 € | ≈ 5,0 | 2,9 % | 51,50 € |
+| Standard | 2,00 € / 2,00 € (Deckel greift) | 0,23 € / 0,21 € | ≈ 4,4 | 10 % | 25,00 € |
+| Mutig | 4,42 € / 4,85 € (Risikobudget greift) | 0,50 € | ≈ 6,0 | 38,8 % | 10,30 € |
+
+Keine Voreinstellung erzeugt einen Widerspruch (PLA-SLOTS, PLA-RR, PLA-DAILY-Warnung). Bei
+Vorsichtig liegt die Position bei 100 € unter 1,50 € → ℹ „Positionen sehr klein“ (handelbar).
+Die Voreinstellung wird nie gespeichert, sondern aus den Werten **abgeleitet** (`preset_of`);
+passt keine, heißt das Profil „Eigene Werte“ (`custom`). Die Prompt-Werte wurden unverändert
+übernommen – die Prüfung ergab keinen Grund zur Änderung.
+
+## D38 – Plausibilität: Bänder, Annahme 5 Trades/Tag, Bestätigung nur bei Neuem (v1.2.0)
+* **Annahme 5 Trades/Tag** ist eine bewusst vorsichtige *Annahme*: Es gibt noch keine echten
+  Ergebnisse. Sie ist im Dashboard änderbar und wird überall als Annahme benannt; nach
+  `MIN_DAYS` = 7 und `MIN_TRADES` = 30 stehen gemessene Werte daneben.
+* **Bänder** für die nötige Trefferquote beim angenommenen Tempo: ✓ ≤ 40 %, ℹ 40–55 %,
+  ▲ 55–100 %, ■ > 100 % (Grenzwert gehört zum unteren Band). Orientierung, kein Urteil über
+  Märkte: 40 % liegt deutlich über dem Break-even der Standardregeln (≈ 25 %), 55 % liegt über
+  dem, was regelbasierte Strategien üblicherweise erreichen; über 100 % ist das Ziel bei
+  diesem Tempo rechnerisch unmöglich. Das Modell ist absichtlich optimistisch (keine
+  Überlappung, keine Kurslücken, unabhängige Treffer); was dort scheitert, scheitert robust.
+* **Bezugsstrategie** für das Ziel ist die günstigste aktive Strategie (niedrigste
+  Break-even-Quote, heute ListingMomentum) – passend zum optimistischen Modell. `t_max` nutzt
+  den kürzesten Zeit-Stopp.
+* **Gebühren** (nur mit Live-Daten, sonst kein Hinweis): Kauf+Verkauf als Anteil der Position
+  ab ⅓ des engsten Stop-Abstands ▲, ab ⅔ ■ – zusätzlich ■, wenn die Gebühr eines Verkaufs
+  die Chance:Risiko-Regel des Risk Managers unerfüllbar macht (Formel in
+  `docs/CONFIGURATION.md`).
+* **Kapazität**: Poolgröße für ≤ 1 % Preiseinfluss = 198 × Kaufbetrag; ▲ ab 100.000 $, ■ ab
+  1.000.000 $. Ohne Wechselkurs wird 1 € ≈ 1 $ gerechnet und das im Text gesagt.
+* **Zusatz PLA-RR** (nicht im Auftrag, ergänzt): `min_reward_risk` ist bis 20 einstellbar.
+  Erreicht keine Strategie nach Kosten das verlangte Verhältnis, würde nie ein Trade die
+  Prüfung bestehen – das wird als ■ erklärt (▲, wenn nur ein Teil der Strategien betroffen ist).
+* **Nichts blockiert.** Eine ausdrückliche Bestätigung (`accept_warnings`, CLI `j/N` bzw.
+  `--accept-warnings`) wird nur verlangt, wenn eine Änderung einen **schweren Hinweis in
+  neuer Form** erzeugt (Code + Zahlen). Das Standardprofil (100 € → 1.000 €) ist selbst ■;
+  sonst müsste jede kleine Regeländerung erneut bestätigt werden. Das Anlegen des
+  Standardprofils (Installer `--yes`, Enter im Assistenten bzw. Upgrade) verhält sich exakt wie
+  v1.1.0 und fragt nicht.
+* Die Rechnung ist reine Funktion (`core/plausibility.py`, keine DB, kein Netz); Live-Werte
+  sammelt `core/plausibility_context.py` (aktive Strategieversionen, letzte Netzwerkgebühren
+  aus dem Laufzeit-Snapshot, gespeicherter Wechselkurs, Messwerte des Testlaufs).
+
+## D39 – Chains abwählen, ohne Positionen zu vergessen (v1.2.0)
+`chains` wirkt nach einem Neustart. Nur SCOUT und FILTER bekommen die aktiven Chains
+(`Orchestrator.active_providers`); Überwachung, Ausführung und Risk Manager behalten alle
+Provider. Offene Positionen einer abgewählten Chain werden deshalb weiter überwacht und
+regulär geschlossen (Test). Neue Token einer abgewählten Chain werden weder gesucht noch
+geprüft, also entstehen dort keine neuen Einstiege – ohne Eingriff in den Risk Manager.
+Der Such-Planer verteilt sein Budget automatisch auf weniger Chains (Kaltstart mit einer
+Chain: 3 statt 9 Anfragen unter demselben Limiter). Mehr als eine Anfrage pro Minute und
+Liste je Chain bringt keine neuen Daten (GeckoTerminal aktualisiert minütlich) – Limits
+bleiben unverändert.
+
+## D40 – Einrichtung im Terminal: Assistent, `./tulipa config`, Installer-Optionen (v1.2.0)
+* **Alles Rechnen im Container.** `./tulipa config …`, `./tulipa newrun` und der Assistent
+  laufen als `python -m core.cli` im App-Container (`core/configure.py`); Bash reicht nur
+  Argumente durch. Reihenfolge immer **prüfen und zeigen → fragen → speichern**.
+* **Exit-Codes:** 0 erledigt (oder nichts zu tun), 1 nicht gespeichert (abgelehnt, Bestätigung
+  fehlt, nicht erlaubt – mit Erklärung), 2 ungültige Eingabe. `config check` ist reine
+  Information und endet mit 0 (außer bei ungültiger Eingabe).
+* **Bestätigung:** Ein schwerer Hinweis braucht `j` bzw. `--accept-warnings` nur in **neuer
+  Form** (D38). Bezugspunkt beim Installer und beim ersten Assistenten ist das
+  Standardprofil – Enter überall bzw. `--yes` verhält sich exakt wie v1.1.0 und fragt nicht.
+  „Neue Form“ heißt beim Ziel: Zielfaktor (Kapital → Ziel) oder Zeitraum geändert; eine
+  Regeländerung (z. B. max. Positionen) fragt nicht erneut. Ein neuer Testlauf fragt immer
+  (`[j/N]`, Enter = nein), weil er den laufenden Test archiviert.
+* **Assistent:** `<` geht einen Schritt zurück, Strg+C/Ende der Eingabe ändert nichts. Neues
+  Startkapital bei bestehendem Profil = Auftrag für einen neuen Testlauf. Ausgabe ≤ 80
+  Spalten (umbricht ohne „25,2 | %“ zu trennen), `NO_COLOR` wird respektiert.
+* **Installer:** Optionen `--capital --goal --goal-days --risk --chains --test-days
+  --accept-warnings`. Formatfehler → Exit 2 vor jeder Änderung. Grenzen und Einordnung prüft
+  das Programm selbst (`config init --dry-run`, ohne Datenbank) **bevor** Passwort, Profil oder
+  Start angelegt werden; scheitert das, wird die vorherige `.env` zurückgelegt (bzw. die neue
+  gelöscht) – Docker und das geladene Programm-Abbild bleiben, das ist kein halber
+  Tulipa-Zustand. Assistent nur mit Terminal, ohne `--yes` und ohne Einstellungs-Optionen
+  (`docker compose run --rm -it … wizard </dev/tty`); sonst Optionen bzw. Standardwerte.
+  Ein bestehendes Profil ändert der Installer **nie** (wiederholter Lauf = idempotent, Hinweis
+  auf `./tulipa config`). Nicht geprüft: Verhalten von `-it` auf allen Terminals (Abschnitt
+  1.7) – lokal nur mit Pipe/ohne TTY getestet.
+* `TULIPA_INSTALL_BUILD=1` (nur Entwickler/CI): baut diesen Checkout statt das veröffentlichte
+  Abbild der Version zu laden – sonst würde der CI-Test nach einem Release das alte Abbild
+  testen.
+* `./tulipa doctor` zeigt das Profil, die aktiven Chains und – nur für Schlüssel, die in
+  `.env`/Umgebung wirklich gesetzt sind – eine Info-Zeile, wenn `.env` und Datenbank abweichen
+  (die Datenbank gewinnt, D34). `./tulipa status` zeigt Startkapital und Ziel.
+
+## D41 – Profil-API: zustandslose Prüfung mit Drossel, geordneter Neustart (v1.2.0)
+`GET /api/profile`, `POST /api/profile/check`, `PUT /api/profile`, `POST /api/profile/newrun`
+– alle hinter Login, Schreibzugriffe mit CSRF-Token und Same-Origin wie bisher
+(`auth.require_session`). Unbekannte Schlüssel → 422, ungültige Werte → 400 mit TUL-705,
+Startkapital per PUT → 400 TUL-704, neuer schwerer Hinweis ohne `accept_warnings` → 409
+`CONFIRM` mit den Hinweisen. `check` speichert nichts (Startkapital darin erlaubt, für den
+Neuer-Testlauf-Dialog) und ist pro Sitzung auf 30 Aufrufe in 10 s gedrosselt (429) – das
+Dashboard ruft es 300 ms nach der letzten Eingabe auf. Chains (`restart`) und neuer Testlauf
+lösen im Container einen geordneten Neustart aus (SIGTERM, D36); außerhalb des Containers
+antwortet die API mit `restart_hint: TUL-703`. Antworten enthalten nur Profilwerte,
+Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).
+
+## D42 – Dashboard: ein Entwurf, eine Prüfung, Texte aus Vorlagen (v1.2.0)
+* Einstellungen → „Mein Testlauf“, „Risikoprofil“, „Einordnung“, „Verlauf“ bearbeiten **einen**
+  Entwurf. Jede Eingabe wird 300 ms nach der letzten Änderung vom Server eingeordnet
+  (`/api/profile/check`, aria-live-Zusammenfassung); gespeichert wird mit einem Knopf, nur die
+  geänderten Schlüssel. Ein neuer schwerer Hinweis (■) sperrt „Speichern“, bis das Häkchen
+  gesetzt ist (`accept_warnings`). Ohne Änderung heißt der Knopf „Einstellungen bestätigen“
+  und blendet die Cockpit-Karte „Prüfe deine Einstellungen“ aus.
+* Das Startkapital hat **kein** freies Feld: nur der Dialog „Neuen Testlauf starten …“ mit
+  eigener Live-Prüfung und `confirm: true` (D36).
+* Feste Beträge in Texten (`1.000 €`, `100 €`, `30 Tage`) sind jetzt Vorlagen (`{target}`,
+  `{capital}`, `{days}`), formatiert mit `eurText` (ohne erzwungene Nachkommastellen, normales
+  Leerzeichen). Mit dem Standardprofil ergeben sie Wort für Wort die Texte von v1.1.0 (Test je
+  Sprache). Der Satz „Das ist mit diesem Kapital realistisch nicht erreichbar.“ erscheint nur
+  noch, wenn die Rechnung (PLA-GOAL) ■ meldet – beim Standardprofil ist das der Fall.
+* Startseiten-Badges erscheinen erst, wenn `/api/public/info` geantwortet hat, statt kurz
+  falsche Standardwerte zu zeigen. Die Kopfzeile zeigt das echte Startkapital.
+* Die Frontend-Tests nutzen eine aufgezeichnete echte Antwort von `GET /api/profile`
+  (Standardprofil) als Fixture – so prüfen sie den tatsächlichen Vertrag, nicht einen erfundenen.
+
+## D43 – Bericht und Texte folgen dem Profil, ohne v1.1.0-Sätze zu verlieren (v1.2.0)
+* Bericht: Titel und Zwischenstand nennen die eingestellte Testdauer, die Zielzeile den
+  eingestellten Betrag und Zeitraum („pro Monat“ bei 30 Tagen, sonst „in N Tagen“; ohne Ziel
+  ein ruhiger Satz). Neu sind die Abschnitte *Startprofil dieses Testlaufs*,
+  *Regeländerungen während des Testlaufs* (ohne Übernahme/Neuer-Testlauf-Einträge, die das
+  Startprofil schon zeigt) und *Frühere Testläufe*. Der Dateiname
+  `tulipa-30-day-report-{de,en}.md` bleibt, damit vorhandene Links und Skripte weiter gehen.
+* „Das ist mit diesem Kapital realistisch nicht erreichbar.“ steht nur noch, wenn PLA-GOAL ■
+  meldet (wie im Dashboard, D42). Mit dem Standardprofil ist das so – der Bericht enthält
+  dann jede Zeile der v1.1.0-Ausgabe unverändert und in derselben Reihenfolge; geprüft gegen
+  eine Aufzeichnung des echten v1.1.0-Codes (`tests/fixtures/report_v1_1_0.json`).
+* Dashboard: „30-Tage-Testphase“, „30-Tage-Bericht“ und „nach Tag 30“ sind Vorlagen mit der
+  Testdauer; mit 30 Tagen wortgleich (Test).
+* Unverändert gelassen: der Docstring in `risk/manager.py` („virtual start capital 100 €“),
+  weil die Datei zeilengleich bleiben soll (Abschnitt 2); 100 € ist dort der Standardwert.

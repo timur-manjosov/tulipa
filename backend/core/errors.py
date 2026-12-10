@@ -401,6 +401,100 @@ _ENTRIES: list[CatalogEntry] = [
         Text("Auf dem Server ausführen: ./tulipa password", "Run on the server: ./tulipa password"),
     ),
     CatalogEntry(
+        "TUL-701",
+        "warning",
+        Text("Gespeicherte Einstellung ungültig", "Stored setting invalid"),
+        Text(
+            "Ein gespeicherter Wert im Profil war ungültig (z. B. von Hand in der Datenbank "
+            "geändert). Tulipa nutzt dafür den Standardwert.",
+            "A stored profile value was invalid (e.g. changed by hand in the database). "
+            "Tulipa uses the default value instead.",
+        ),
+        Text(
+            "Nein. Der Bot läuft mit dem sicheren Standardwert weiter.",
+            "No. The bot keeps running with the safe default value.",
+        ),
+        Text(
+            "./tulipa config show zeigt die Werte; mit ./tulipa config oder im Dashboard unter "
+            "Einstellungen neu speichern.",
+            "./tulipa config show lists the values; save them again with ./tulipa config or "
+            "in the dashboard under Settings.",
+        ),
+    ),
+    CatalogEntry(
+        "TUL-702",
+        "info",
+        Text("Neuer Testlauf gestartet", "New test run started"),
+        Text(
+            "Ein neuer Testlauf hat begonnen. Der alte Lauf wurde archiviert und vorher gesichert.",
+            "A new test run has started. The previous run was archived and backed up first.",
+        ),
+        Text(
+            "Nein, das hast du so angefordert.",
+            "No, you asked for this.",
+        ),
+        Text(
+            "Nichts. Frühere Läufe stehen im Bericht; die Sicherung liegt im Ordner backups.",
+            "Nothing. Earlier runs are listed in the report; the backup is in the backups folder.",
+        ),
+    ),
+    CatalogEntry(
+        "TUL-703",
+        "info",
+        Text("Neustart nötig", "Restart needed"),
+        Text(
+            "Eine Änderung (z. B. die Auswahl der Chains) wirkt erst nach einem Neustart.",
+            "A change (e.g. the selected chains) only takes effect after a restart.",
+        ),
+        Text(
+            "Nein. Bis zum Neustart arbeitet der Bot mit den bisherigen Werten.",
+            "No. Until the restart the bot keeps the previous values.",
+        ),
+        Text("Auf dem Server ausführen: ./tulipa restart", "Run on the server: ./tulipa restart"),
+    ),
+    CatalogEntry(
+        "TUL-704",
+        "info",
+        Text(
+            "Startkapital nur mit neuem Testlauf änderbar",
+            "Start capital needs a new test run",
+        ),
+        Text(
+            "Das Startkapital gehört zum laufenden Testlauf. Es lässt sich nicht nebenbei "
+            "ändern, sonst passen Kontostand und Ergebnisse nicht mehr zusammen.",
+            "The start capital belongs to the running test run. It cannot be changed on the "
+            "side, otherwise balance and results would no longer match.",
+        ),
+        Text(
+            "Nein. Es wurde nichts geändert.",
+            "No. Nothing was changed.",
+        ),
+        Text(
+            "Neuen Testlauf starten: ./tulipa newrun oder Einstellungen → „Neuen Testlauf "
+            "starten“. Der alte Lauf wird vorher gesichert und archiviert.",
+            "Start a new test run: ./tulipa newrun or Settings → “Start a new test run”. The "
+            "old run is backed up and archived first.",
+        ),
+    ),
+    CatalogEntry(
+        "TUL-705",
+        "info",
+        Text("Ungültige Eingabe", "Invalid input"),
+        Text(
+            "Ein eingegebener Wert ist keine gültige Zahl oder liegt außerhalb der "
+            "technischen Grenzen (z. B. 0 offene Positionen).",
+            "A value is not a valid number or lies outside the technical limits (e.g. 0 open "
+            "positions).",
+        ),
+        Text("Nein. Es wurde nichts gespeichert.", "No. Nothing was saved."),
+        Text(
+            "Wert korrigieren. Die erlaubte Spanne steht neben dem Feld bzw. in "
+            "./tulipa config show.",
+            "Correct the value. The allowed range is shown next to the field or in "
+            "./tulipa config show.",
+        ),
+    ),
+    CatalogEntry(
         "TUL-901",
         "warning",
         Text("Unerwarteter Fehler", "Unexpected error"),
@@ -444,6 +538,11 @@ BACKUP_FAILED = "TUL-404"
 REPORT_READY = "TUL-501"
 LOGIN_LOCKED = "TUL-601"
 NO_PASSWORD = "TUL-602"
+PROFILE_INVALID_STORED = "TUL-701"
+NEW_RUN_STARTED = "TUL-702"
+RESTART_NEEDED = "TUL-703"
+CAPITAL_NEEDS_NEW_RUN = "TUL-704"
+INVALID_INPUT = "TUL-705"
 INTERNAL_ERROR = "TUL-901"
 
 

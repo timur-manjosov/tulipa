@@ -43,7 +43,7 @@ export function OverviewPage() {
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={t("overview.testPhase")}>
+        <Card title={t("overview.testPhase", { days: tp.total_days })}>
           <div className="mb-2 flex items-baseline justify-between text-sm">
             <span className="font-semibold">{t("overview.day", { day: Math.min(tp.day, tp.total_days), total: tp.total_days })}</span>
             <span className="tabular text-muted">{tp.percent} %</span>

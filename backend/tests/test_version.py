@@ -1,4 +1,4 @@
-"""One version everywhere (v1.1.0): VERSION file, backend, dashboard package, CHANGELOG."""
+"""One version everywhere (since v1.1.0): VERSION file, backend, dashboard package, CHANGELOG."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_version_is_the_same_everywhere() -> None:
-    assert (ROOT / "VERSION").read_text(encoding="utf-8").strip() == VERSION == "1.1.0"
+    assert (ROOT / "VERSION").read_text(encoding="utf-8").strip() == VERSION == "1.2.0"
     pkg = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((ROOT / "frontend" / "package-lock.json").read_text(encoding="utf-8"))
     assert pkg["version"] == VERSION

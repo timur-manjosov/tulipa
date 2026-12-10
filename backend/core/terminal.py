@@ -84,7 +84,15 @@ async def collect(db: Database) -> dict[str, Any]:
             if flag
         ]
     stats = await pipeline_stats(db)
+    profile: dict[str, str] = {}
+    with contextlib.suppress(Exception):  # v1.1.0 database without the profile table
+        profile = {
+            r["key"]: r["value"]
+            for r in await db.fetchall("SELECT key, value FROM profile")
+            if r["key"] in ("start_capital_eur", "goal_net_eur", "goal_days")
+        }
     return {
+        "profile": profile,
         "generated_at": clock.iso(now),
         "paper_only": True,
         "live": runtime is not None and age is not None and age <= STALE_AFTER_S,
@@ -172,6 +180,23 @@ def render(data: dict[str, Any], de: bool, color: bool = True) -> str:
             else ""
         )
     )
+    prof = data.get("profile") or {}
+    if prof.get("start_capital_eur"):
+        goal = D(prof.get("goal_net_eur", "0"))
+        days = prof.get("goal_days", "30")
+        if goal > 0:
+            period = (
+                t("netto pro Monat", "net per month")
+                if days == "30"
+                else t(f"netto in {days} Tagen", f"net in {days} days")
+            )
+            goal_text = f"{t('Ziel', 'goal')}: +{eur(goal)} € {period}"
+        else:
+            goal_text = t("kein Ziel gesetzt", "no goal set")
+        out.append(
+            t("🎯 Startkapital: ", "🎯 Start capital: ")
+            + f"{eur(D(prof['start_capital_eur']))} €  ·  {goal_text}"
+        )
     if data["locks"]:
         names = {
             "emergency_stop": t("Not-Aus AKTIV", "emergency stop ACTIVE"),

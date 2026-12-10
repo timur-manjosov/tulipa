@@ -12,6 +12,12 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # Stay on a Node.js LTS line: odd major versions (e.g. 25, 27) are short-lived and reach
+    # end of life quickly. Major jumps are done by hand after checking
+    # https://nodejs.org/en/about/previous-releases (see docs/DECISIONS.md, D33).
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
