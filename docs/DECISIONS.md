@@ -463,3 +463,11 @@ Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).
   Testdauer; mit 30 Tagen wortgleich (Test).
 * Unverändert gelassen: der Docstring in `risk/manager.py` („virtual start capital 100 €“),
   weil die Datei zeilengleich bleiben soll (Abschnitt 2); 100 € ist dort der Standardwert.
+
+## D44 – TypeScript bleibt auf 6.0.x, bis typescript-eslint 7 unterstützt (v1.3.0)
+Der Dependabot-Merge „typescript 6.0.3 → 7.0.2“ (PR #13) hat `main` rot gemacht: typescript-eslint
+8.74/8.75 verlangt `typescript >=4.8.4 <6.1.0`, deshalb bricht `npm ci` mit ERESOLVE ab – im
+Frontend-CI-Job und im Image-Build (Dockerfile führt `npm ci` aus). Auf dem Branch `design` wird
+TypeScript auf **6.0.3** zurückgesetzt (gemessen: `npm ci`, lint, typecheck, 55 Tests, Build grün).
+`.github/dependabot.yml` ignoriert TypeScript-Major-Sprünge; der Sprung auf 7 erfolgt von Hand,
+sobald typescript-eslint ihn in seinem Peer-Bereich führt.

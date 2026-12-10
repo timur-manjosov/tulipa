@@ -9,6 +9,11 @@ updates:
     directory: /frontend
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # TypeScript majors only together with typescript-eslint support (its peer range);
+    # 7.0 broke `npm ci` on main (see docs/DECISIONS.md, D44).
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
