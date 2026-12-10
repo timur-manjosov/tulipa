@@ -383,3 +383,48 @@ Der Such-Planer verteilt sein Budget automatisch auf weniger Chains (Kaltstart m
 Chain: 3 statt 9 Anfragen unter demselben Limiter). Mehr als eine Anfrage pro Minute und
 Liste je Chain bringt keine neuen Daten (GeckoTerminal aktualisiert minütlich) – Limits
 bleiben unverändert.
+
+## D40 – Einrichtung im Terminal: Assistent, `./tulipa config`, Installer-Optionen (v1.2.0)
+* **Alles Rechnen im Container.** `./tulipa config …`, `./tulipa newrun` und der Assistent
+  laufen als `python -m core.cli` im App-Container (`core/configure.py`); Bash reicht nur
+  Argumente durch. Reihenfolge immer **prüfen und zeigen → fragen → speichern**.
+* **Exit-Codes:** 0 erledigt (oder nichts zu tun), 1 nicht gespeichert (abgelehnt, Bestätigung
+  fehlt, nicht erlaubt – mit Erklärung), 2 ungültige Eingabe. `config check` ist reine
+  Information und endet mit 0 (außer bei ungültiger Eingabe).
+* **Bestätigung:** Ein schwerer Hinweis braucht `j` bzw. `--accept-warnings` nur in **neuer
+  Form** (D38). Bezugspunkt beim Installer und beim ersten Assistenten ist das
+  Standardprofil – Enter überall bzw. `--yes` verhält sich exakt wie v1.1.0 und fragt nicht.
+  „Neue Form“ heißt beim Ziel: Zielfaktor (Kapital → Ziel) oder Zeitraum geändert; eine
+  Regeländerung (z. B. max. Positionen) fragt nicht erneut. Ein neuer Testlauf fragt immer
+  (`[j/N]`, Enter = nein), weil er den laufenden Test archiviert.
+* **Assistent:** `<` geht einen Schritt zurück, Strg+C/Ende der Eingabe ändert nichts. Neues
+  Startkapital bei bestehendem Profil = Auftrag für einen neuen Testlauf. Ausgabe ≤ 80
+  Spalten (umbricht ohne „25,2 | %“ zu trennen), `NO_COLOR` wird respektiert.
+* **Installer:** Optionen `--capital --goal --goal-days --risk --chains --test-days
+  --accept-warnings`. Formatfehler → Exit 2 vor jeder Änderung. Grenzen und Einordnung prüft
+  das Programm selbst (`config init --dry-run`, ohne Datenbank) **bevor** Passwort, Profil oder
+  Start angelegt werden; scheitert das, wird die vorherige `.env` zurückgelegt (bzw. die neue
+  gelöscht) – Docker und das geladene Programm-Abbild bleiben, das ist kein halber
+  Tulipa-Zustand. Assistent nur mit Terminal, ohne `--yes` und ohne Einstellungs-Optionen
+  (`docker compose run --rm -it … wizard </dev/tty`); sonst Optionen bzw. Standardwerte.
+  Ein bestehendes Profil ändert der Installer **nie** (wiederholter Lauf = idempotent, Hinweis
+  auf `./tulipa config`). Nicht geprüft: Verhalten von `-it` auf allen Terminals (Abschnitt
+  1.7) – lokal nur mit Pipe/ohne TTY getestet.
+* `TULIPA_INSTALL_BUILD=1` (nur Entwickler/CI): baut diesen Checkout statt das veröffentlichte
+  Abbild der Version zu laden – sonst würde der CI-Test nach einem Release das alte Abbild
+  testen.
+* `./tulipa doctor` zeigt das Profil, die aktiven Chains und – nur für Schlüssel, die in
+  `.env`/Umgebung wirklich gesetzt sind – eine Info-Zeile, wenn `.env` und Datenbank abweichen
+  (die Datenbank gewinnt, D34). `./tulipa status` zeigt Startkapital und Ziel.
+
+## D41 – Profil-API: zustandslose Prüfung mit Drossel, geordneter Neustart (v1.2.0)
+`GET /api/profile`, `POST /api/profile/check`, `PUT /api/profile`, `POST /api/profile/newrun`
+– alle hinter Login, Schreibzugriffe mit CSRF-Token und Same-Origin wie bisher
+(`auth.require_session`). Unbekannte Schlüssel → 422, ungültige Werte → 400 mit TUL-705,
+Startkapital per PUT → 400 TUL-704, neuer schwerer Hinweis ohne `accept_warnings` → 409
+`CONFIRM` mit den Hinweisen. `check` speichert nichts (Startkapital darin erlaubt, für den
+Neuer-Testlauf-Dialog) und ist pro Sitzung auf 30 Aufrufe in 10 s gedrosselt (429) – das
+Dashboard ruft es 300 ms nach der letzten Eingabe auf. Chains (`restart`) und neuer Testlauf
+lösen im Container einen geordneten Neustart aus (SIGTERM, D36); außerhalb des Containers
+antwortet die API mit `restart_hint: TUL-703`. Antworten enthalten nur Profilwerte,
+Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).

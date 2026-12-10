@@ -509,9 +509,9 @@ def chain_list(value: str) -> list[str]:
 
 # ---------------------------------------------------------------------------- service
 def severe_signature(findings: list[Any]) -> set[str]:
-    """Identity of the severe findings (code + numbers) – what a confirmation refers to."""
+    """Identity of the severe findings – what a confirmation refers to (D38)."""
     return {
-        f"{getattr(f, 'code', '')}:{json.dumps(getattr(f, 'params', {}), sort_keys=True)}"
+        f"{getattr(f, 'code', '')}:{getattr(f, 'identity', '')}"
         for f in findings
         if getattr(f, "severity", "") == "severe"
     }

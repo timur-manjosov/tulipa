@@ -142,6 +142,10 @@ class Finding:
     text_en: str
     params: dict[str, Any] = field(default_factory=dict)
     suggestion: dict[str, str] | None = None
+    # What a confirmation refers to (D38): the operator's own statement (goal factor and
+    # period, chain …), not numbers derived from the rules – so tuning a rule does not ask
+    # again for an already accepted ambitious goal.
+    identity: str = ""
 
     @property
     def symbol(self) -> str:
@@ -530,6 +534,7 @@ def _goal(
             en_text,
             params,
             {"goal_net_eur": str(suggestion)} if suggestion is not None else None,
+            identity=f"{_q(g['m'])}/{days}",
         )
     ]
 
@@ -578,6 +583,7 @@ def _reward_risk(values: Mapping[str, str], edges: list[Edge]) -> list[Finding]:
             en,
             {"required": str(need), "best_possible": str(_q(best))},
             {"min_reward_risk": str(_nice_rr(best))},
+            identity=str(need),
         )
     ]
 
@@ -855,6 +861,7 @@ def _fees(
                 {"chains": ",".join(c for c in chains if c != chain)}
                 if severity == "severe" and len(chains) > 1
                 else None,
+                identity=chain,
             )
         )
     return out
@@ -949,3 +956,27 @@ def _testdays(values: Mapping[str, str]) -> list[Finding]:
             )
         )
     return out
+
+
+def consequences(values: Mapping[str, str], ctx: Context | None = None) -> dict[str, str]:
+    """Euro consequences of a profile (shown next to presets in the wizard and dashboard)."""
+    ctx = ctx or Context()
+    chains = [c for c in values.get("chains", "solana,ethereum,base").split(",") if c]
+    costs = [ctx.costs[c] for c in chains if c in ctx.costs] or list(DEFAULT_COSTS.values())
+    k = max(round_trip_cost(c) for c in costs)
+    edges = [edge(values, s, k) for s in (ctx.strategies or default_strategies())]
+    ref = min(edges, key=lambda e: e.break_even)
+    capital = Decimal(values["start_capital_eur"])
+    daily = capital * Decimal(values["daily_loss_limit_pct"]) / 100
+    f_max = max(e.f for e in edges)
+    return {
+        "position_eur": str(_q(capital * f_max)),
+        "loss_at_stop_eur": str(_q(capital * max(e.loss for e in edges))),
+        "daily_stop_eur": str(_q(daily)),
+        "misses_until_daily_stop": str(_q(daily / (capital * ref.loss))) if ref.loss else "0",
+        "max_open_positions": values["max_open_positions"],
+        "capital_in_use_pct": str(_q(f_max * int(values["max_open_positions"]) * 100)),
+        "min_capital_eur": str(
+            (MIN_POSITION_EUR / f_max).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+        ),
+    }

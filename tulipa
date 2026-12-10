@@ -3,7 +3,7 @@
 #  ./tulipa – Verwaltung von Y NOT AI TRADING / management of Y NOT AI TRADING
 #  Ohne Befehl: Menü. / Without a command: menu.
 #  Befehle / commands: start stop restart status watch open logs update version
-#                      backup restore password setup killswitch doctor
+#                      backup restore password setup config newrun killswitch doctor
 # =============================================================================
 set -uo pipefail
 
@@ -42,6 +42,18 @@ cli_stdin() {
   else dc run --rm -T --no-deps app python -m core.cli "$@"; fi
 }
 cli() { cli_stdin "$@" </dev/null; }
+# Interactive helper (wizard, questions): keeps the terminal. Without a terminal it behaves
+# like cli_stdin, so scripts can pipe answers or use --yes.
+cli_tty() {
+  local color=()
+  [ -n "${NO_COLOR:-}" ] && color=(-e NO_COLOR=1)
+  if [ -t 0 ] && [ -t 1 ]; then
+    if app_running; then dc exec ${color[@]+"${color[@]}"} app python -m core.cli "$@"
+    else dc run --rm --no-deps ${color[@]+"${color[@]}"} app python -m core.cli "$@"; fi
+  else
+    cli_stdin "$@"
+  fi
+}
 up() { if [ "$MODE" = "local" ]; then dc up -d app; else dc up -d; fi; }
 
 server_ip() { ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' | head -1; }
@@ -80,6 +92,13 @@ usage() {
   ./tulipa restore        restore a backup
   ./tulipa password       set a new dashboard password
   ./tulipa setup          change language / domain
+  ./tulipa config         settings wizard: capital, goal, risk profile, chains, test days
+  ./tulipa config show    show the settings (--json for machines)
+  ./tulipa config set KEY=VALUE   change one rule (e.g. max_open_positions=3)
+  ./tulipa config preset vorsichtig|standard|mutig   apply a risk profile
+  ./tulipa config check   assessment: does the goal fit capital and rules? (--capital 500)
+  ./tulipa config history all changes
+  ./tulipa newrun         start a new test run (e.g. --capital 500); the old one is archived
   ./tulipa killswitch on|off|status   emergency stop
   ./tulipa doctor         check everything and explain problems
 EOF
@@ -98,6 +117,13 @@ EOF
   ./tulipa restore        eine Sicherung zurückspielen
   ./tulipa password       neues Dashboard-Passwort setzen
   ./tulipa setup          Sprache / Domain ändern
+  ./tulipa config         Einstellungs-Assistent: Kapital, Ziel, Risikoprofil, Chains, Testdauer
+  ./tulipa config show    Einstellungen anzeigen (--json für Programme)
+  ./tulipa config set SCHLÜSSEL=WERT   eine Regel ändern (z. B. max_open_positions=3)
+  ./tulipa config preset vorsichtig|standard|mutig   Risikoprofil übernehmen
+  ./tulipa config check   Einordnung: passt das Ziel zu Kapital und Regeln? (--capital 500)
+  ./tulipa config history alle Änderungen
+  ./tulipa newrun         neuen Testlauf starten (z. B. --capital 500); der alte wird archiviert
   ./tulipa killswitch on|off|status   Not-Aus
   ./tulipa doctor         alles prüfen und Probleme erklären
 EOF
@@ -343,6 +369,33 @@ rollback() {  # rollback OLD_COMMIT OLD_TAG OLD_IMAGE_ID
   [ -n "${LAST_BACKUP:-}" ] && hint "$(t "Sicherung von vor dem Update:" "Backup from before the update:") $LAST_BACKUP (./tulipa restore)"
 }
 
+# ------------------------------------------------------------------- config (v1.2.0)
+# All checks and maths run in the container (core/configure.py); this only passes arguments.
+# Exit codes: 0 done, 1 not saved (declined / needs confirmation), 2 invalid input.
+cmd_config() {
+  require_install
+  case "${1:-}" in
+    -h|--help|help)
+      usage | grep -E "config|newrun"
+      return 0 ;;
+  esac
+  cli_tty config "$@"
+}
+
+cmd_newrun() {
+  require_install
+  case "${1:-}" in -h|--help|help) usage | grep -E "newrun"; return 0 ;; esac
+  local rc=0
+  cli_tty newrun "$@" || rc=$?
+  [ "$rc" -eq 0 ] || return "$rc"
+  if app_running; then
+    printf '%s\n' "$(t "Starte die App neu, damit der neue Testlauf beginnt …" "Restarting the app so the new test run begins …")"
+    dc restart app >/dev/null && ok "$(t "Neuer Testlauf gestartet (vorher gesichert)." "New test run started (backed up first).")"
+  else
+    hint "$(t "Der neue Testlauf beginnt beim nächsten Start: ./tulipa start" "The new test run begins at the next start: ./tulipa start")"
+  fi
+}
+
 # ------------------------------------------------------------------- doctor
 PROBLEMS=0
 WARNINGS=0
@@ -388,6 +441,20 @@ doctor_network() {
     elif [ "$ms" -gt 3000 ]; then d_warn "$name: $(t "langsam" "slow") – ${ms} ms" "$(t "Langsame Verbindung; der Bot kommt damit klar." "Slow connection; the bot copes with it.")"
     else d_ok "$name – ${ms} ms"; fi
   done
+}
+
+# Settings from the database (v1.2.0). The database wins over .env; a difference is only info.
+doctor_profile() {
+  local out kind a b c
+  out="$(cli config doctor 2>/dev/null)" || return 0
+  while IFS='|' read -r kind a b c; do
+    case "$kind" in
+      PROFILE) d_ok "$(t "Einstellungen:" "Settings:") $a" ;;
+      CHAINS) echo "   ℹ️  $(t "Aktive Chains:" "Active chains:") $a" ;;
+      DIFF) echo "   ℹ️  $(t ".env sagt $a = $b, gültig ist $c aus der Datenbank (die Datenbank gewinnt; ändern mit ./tulipa config)." ".env says $a = $b, the database value $c applies (the database wins; change with ./tulipa config).")" ;;
+      CONFIRMED) [ "$a" = "no" ] && echo "   ℹ️  $(t "Einstellungen noch nicht bestätigt – einmal ansehen: ./tulipa config" "Settings not confirmed yet – have a look once: ./tulipa config")" ;;
+    esac
+  done <<< "$out"
 }
 
 cmd_doctor() {
@@ -475,6 +542,7 @@ cmd_doctor() {
     if cli check-db 2>/dev/null | grep -q '^OK'; then d_ok "$(t "Datenbank ist lesbar und intakt." "Database is readable and intact.")"
     else d_err "$(t "Datenbank-Problem (TUL-403)." "Database problem (TUL-403).")" "./tulipa restore"; fi
   fi
+  if [ -f .env ] && app_running; then doctor_profile; fi
 
   # 7. disk space
   free_gb=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1024/1024)}')
@@ -514,9 +582,9 @@ menu() {
   local choice
   bold "Y NOT AI TRADING v${VERSION}  ·  $(t "Nur Paper-Trading (Spielgeld)" "Paper trading only (play money)")"
   echo
-  local items_de=("Status anzeigen" "Live-Ansicht (watch)" "Dashboard im Browser öffnen" "Starten" "Anhalten" "Neu starten" "Logs" "Update" "Sicherung erstellen" "Sicherung zurückspielen" "Passwort ändern" "Sprache/Domain ändern" "Not-Aus" "Doctor (Probleme finden)" "Alle Befehle")
-  local items_en=("Show status" "Live view (watch)" "Open dashboard in browser" "Start" "Stop" "Restart" "Logs" "Update" "Create backup" "Restore backup" "Change password" "Change language/domain" "Emergency stop" "Doctor (find problems)" "All commands")
-  local cmds=(status watch open start stop restart logs update backup restore password setup killswitch doctor help)
+  local items_de=("Status anzeigen" "Live-Ansicht (watch)" "Dashboard im Browser öffnen" "Starten" "Anhalten" "Neu starten" "Logs" "Update" "Sicherung erstellen" "Sicherung zurückspielen" "Passwort ändern" "Sprache/Domain ändern" "Einstellungen (Kapital, Ziel, Risiko)" "Neuer Testlauf" "Not-Aus" "Doctor (Probleme finden)" "Alle Befehle")
+  local items_en=("Show status" "Live view (watch)" "Open dashboard in browser" "Start" "Stop" "Restart" "Logs" "Update" "Create backup" "Restore backup" "Change password" "Change language/domain" "Settings (capital, goal, risk)" "New test run" "Emergency stop" "Doctor (find problems)" "All commands")
+  local cmds=(status watch open start stop restart logs update backup restore password setup config newrun killswitch doctor help)
   local i
   for i in "${!cmds[@]}"; do
     printf '  %2d) %s\n' "$((i + 1))" "$(t "${items_de[$i]}" "${items_en[$i]}")"
@@ -538,7 +606,7 @@ fi
 cmd="$1"
 shift
 case "$cmd" in
-  start|stop|restart|status|watch|logs|update|backup|restore|password|setup|killswitch|notaus|doctor) need_root "$cmd" "$@" ;;
+  start|stop|restart|status|watch|logs|update|backup|restore|password|setup|config|newrun|killswitch|notaus|doctor) need_root "$cmd" "$@" ;;
 esac
 case "$cmd" in
   start) cmd_start ;;
@@ -554,6 +622,8 @@ case "$cmd" in
   restore) cmd_restore ;;
   password) cmd_password ;;
   setup) cmd_setup ;;
+  config) cmd_config "$@" ;;
+  newrun) cmd_newrun "$@" ;;
   killswitch|notaus) cmd_killswitch "$@" ;;
   doctor) cmd_doctor ;;
   *) usage ;;

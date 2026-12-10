@@ -15,6 +15,7 @@ import shutil
 import sqlite3
 import sys
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -228,7 +229,57 @@ async def cmd_check_sources() -> int:
     return 1 if failures else 0
 
 
-def main() -> int:
+def _profile_options(p: argparse.ArgumentParser, capital: bool = True) -> None:
+    if capital:
+        p.add_argument("--capital", help="start capital in € (e.g. 500)")
+    p.add_argument("--goal", help="net profit goal in € (0 = none)")
+    p.add_argument("--goal-days", dest="goal_days", help="days for the goal")
+    p.add_argument("--risk", help="vorsichtig|standard|mutig")
+    p.add_argument("--chains", help="e.g. solana,base")
+    p.add_argument("--test-days", dest="test_days", help="test duration in days")
+
+
+def _common(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--yes", "-y", action="store_true", help="do not ask")
+    p.add_argument("--accept-warnings", dest="accept_warnings", action="store_true")
+
+
+def _config_parsers(sub: Any) -> None:
+    """``config``, ``newrun`` and ``wizard`` (v1.2.0, implemented in core/configure.py)."""
+    cfg = sub.add_parser("config")
+    _common(cfg)
+    actions = cfg.add_subparsers(dest="action")
+    show = actions.add_parser("show")
+    _common(show)
+    st = actions.add_parser("set")
+    _common(st)
+    st.add_argument("pairs", nargs="+", metavar="KEY=VALUE")
+    pr = actions.add_parser("preset")
+    _common(pr)
+    pr.add_argument("name", metavar="vorsichtig|standard|mutig")
+    ck = actions.add_parser("check")
+    _common(ck)
+    _profile_options(ck)
+    ck.add_argument("--trades-per-day", dest="trades_per_day")
+    ck.add_argument("pairs", nargs="*", metavar="KEY=VALUE")
+    hi = actions.add_parser("history")
+    _common(hi)
+    actions.add_parser("exists")  # installer: does a profile exist? (exit 0/1)
+    dr = actions.add_parser("doctor")  # lines for ./tulipa doctor
+    _common(dr)
+    init = actions.add_parser("init")
+    _common(init)
+    _profile_options(init)
+    init.add_argument("--dry-run", dest="dry_run", action="store_true")
+    nr = sub.add_parser("newrun")
+    _common(nr)
+    _profile_options(nr)
+    wz = sub.add_parser("wizard")
+    _common(wz)
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tulipa-cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
     pw = sub.add_parser("set-password")
@@ -244,7 +295,16 @@ def main() -> int:
     sub.add_parser("watch")
     sub.add_parser("check-db")
     sub.add_parser("check-sources")
-    args = parser.parse_args()
+    _config_parsers(sub)
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    if args.cmd in ("config", "newrun", "wizard"):
+        from core import configure
+
+        return asyncio.run(configure.run(args, SETTINGS.db_path, SETTINGS))
     if args.cmd == "set-password":
         return asyncio.run(cmd_set_password(args.stdin))
     if args.cmd == "killswitch":

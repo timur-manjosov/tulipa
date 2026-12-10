@@ -6,6 +6,7 @@
 #
 #  Server (Ubuntu/Debian, mit Domain/HTTPS):   sudo ./install.sh
 #  Eigener Rechner (Linux, WSL2, macOS):        ./install.sh --local
+#  Mit Einstellungen / with settings:          ./install.sh --local --capital 500 --goal 50
 #  Optionen / options: ./install.sh --help
 # =============================================================================
 set -euo pipefail
@@ -25,6 +26,14 @@ GEN_PASSWORD=0
 PASSWORD_STDIN=0
 ASSUME_YES=0
 LOCAL=0
+# Profile (v1.2.0): empty = not given. Checked and explained in the container (core/configure.py).
+P_CAPITAL=""
+P_GOAL=""
+P_GOAL_DAYS=""
+P_RISK=""
+P_CHAINS=""
+P_TEST_DAYS=""
+ACCEPT_WARNINGS=0
 ORIG_ARGS=("$@")
 
 usage() {
@@ -43,6 +52,18 @@ Options:
   --yes, -y                         no questions (needs --generate-password or --password-stdin)
   --local                           local mode (see above)
   --help                            this help
+
+Settings (optional; without them the setup wizard asks, or the defaults are used):
+  --capital EUR                     virtual start capital (default 100)
+  --goal EUR                        net profit goal, 0 = none (default 1000)
+  --goal-days N                     days for the goal (default 30)
+  --risk vorsichtig|standard|mutig  risk profile (default standard)
+  --chains LIST                     e.g. solana,base (default solana,ethereum,base)
+  --test-days N                     test duration in days (default 30)
+  --accept-warnings                 save even if the assessment reports a severe note (■)
+
+Example: ./install.sh --local --capital 500 --goal 50 --risk vorsichtig
+Re-running the installer never changes existing settings (use ./tulipa config).
 EOF
 }
 
@@ -56,11 +77,40 @@ while [ $# -gt 0 ]; do
     --password-stdin) PASSWORD_STDIN=1; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --local) LOCAL=1; shift ;;
+    --capital|--goal|--goal-days|--risk|--chains|--test-days)
+      [ $# -ge 2 ] || { echo "$1: Wert fehlt / value missing" >&2; exit 2; }
+      set -- "$1=$2" "${@:3}" ;;
+    --capital=*) P_CAPITAL="${1#*=}"; shift ;;
+    --goal=*) P_GOAL="${1#*=}"; shift ;;
+    --goal-days=*) P_GOAL_DAYS="${1#*=}"; shift ;;
+    --risk=*) P_RISK="${1#*=}"; shift ;;
+    --chains=*) P_CHAINS="${1#*=}"; shift ;;
+    --test-days=*) P_TEST_DAYS="${1#*=}"; shift ;;
+    --accept-warnings) ACCEPT_WARNINGS=1; shift ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Unbekannte Option / unknown option: $1" >&2; usage; exit 2 ;;
   esac
 done
 case "$LANG_CHOICE" in ""|de|en) ;; *) echo "--lang: de|en" >&2; exit 2 ;; esac
+# Format check only (before anything is installed); limits and the assessment are checked
+# by the program itself further down (config init --dry-run), still before the bot starts.
+bad_option() { echo "$1: \"$2\" – $3" >&2; exit 2; }
+money_re='^[0-9]+([.,][0-9]{1,2})?$'
+days_re='^[0-9]+$'
+[ -z "$P_CAPITAL" ] || [[ "$P_CAPITAL" =~ $money_re ]] || bad_option --capital "$P_CAPITAL" "Betrag wie 500 oder 250,50 / amount like 500 or 250.50"
+[ -z "$P_GOAL" ] || [[ "$P_GOAL" =~ $money_re ]] || bad_option --goal "$P_GOAL" "Betrag wie 50 oder 0 / amount like 50 or 0"
+[ -z "$P_GOAL_DAYS" ] || [[ "$P_GOAL_DAYS" =~ $days_re ]] || bad_option --goal-days "$P_GOAL_DAYS" "ganze Tage / whole days"
+[ -z "$P_TEST_DAYS" ] || [[ "$P_TEST_DAYS" =~ $days_re ]] || bad_option --test-days "$P_TEST_DAYS" "ganze Tage / whole days"
+case "$P_RISK" in ""|vorsichtig|standard|mutig|cautious|default|bold) ;; *) bad_option --risk "$P_RISK" "vorsichtig|standard|mutig" ;; esac
+[ -z "$P_CHAINS" ] || [[ "$P_CHAINS" =~ ^[a-z]+(,[a-z]+)*$ ]] || bad_option --chains "$P_CHAINS" "z. B. / e.g. solana,base"
+PROFILE_ARGS=()
+[ -z "$P_CAPITAL" ] || PROFILE_ARGS+=(--capital "$P_CAPITAL")
+[ -z "$P_GOAL" ] || PROFILE_ARGS+=(--goal "$P_GOAL")
+[ -z "$P_GOAL_DAYS" ] || PROFILE_ARGS+=(--goal-days "$P_GOAL_DAYS")
+[ -z "$P_RISK" ] || PROFILE_ARGS+=(--risk "$P_RISK")
+[ -z "$P_CHAINS" ] || PROFILE_ARGS+=(--chains "$P_CHAINS")
+[ -z "$P_TEST_DAYS" ] || PROFILE_ARGS+=(--test-days "$P_TEST_DAYS")
+[ "$ACCEPT_WARNINGS" -eq 0 ] || PROFILE_ARGS+=(--accept-warnings)
 
 # ------------------------------------------------------------------ helpers
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -112,22 +162,28 @@ if [ -z "$LANG_CHOICE" ]; then
     LANG_CHOICE="de"; [ "${choice:-1}" = "2" ] && LANG_CHOICE="en"
   fi
 fi
+# Play-money amount for the welcome text: the default stays word for word as in v1.1.0.
+if [ -n "$P_CAPITAL" ]; then
+  CAP_DE="${P_CAPITAL/./,} €"; CAP_EN="€${P_CAPITAL/,/.}"
+else
+  CAP_DE="100 €"; CAP_EN="€100"
+fi
 echo
 line
 if [ "$LOCAL" -eq 1 ]; then
   t "Willkommen! Dieses Programm installiert den Paper-Trading-Bot auf DIESEM Rechner
 (lokaler Modus: kein Root, keine Firewall, kein HTTPS – nur du erreichst das Dashboard).
-Es wird NUR mit Spielgeld (100 € virtuell) gehandelt. Keine Finanzberatung.
+Es wird NUR mit Spielgeld (${CAP_DE} virtuell) gehandelt. Keine Finanzberatung.
 " "Welcome! This program installs the paper-trading bot on THIS computer
 (local mode: no root, no firewall, no HTTPS – only you can reach the dashboard).
-It ONLY trades with play money (€100 virtual). Not financial advice.
+It ONLY trades with play money (${CAP_EN} virtual). Not financial advice.
 "
 else
   t "Willkommen! Dieses Programm installiert den Paper-Trading-Bot auf deinem Server.
-Es wird NUR mit Spielgeld (100 € virtuell) gehandelt. Keine Finanzberatung.
+Es wird NUR mit Spielgeld (${CAP_DE} virtuell) gehandelt. Keine Finanzberatung.
 Du brauchst nichts vorzubereiten – beantworte einfach die Fragen.
 " "Welcome! This program installs the paper-trading bot on your server.
-It ONLY trades with play money (€100 virtual). Not financial advice.
+It ONLY trades with play money (${CAP_EN} virtual). Not financial advice.
 You don't need to prepare anything – just answer the questions.
 "
 fi
@@ -467,7 +523,13 @@ fi
 SITE_ADDRESS=":80"
 [ -n "$DOMAIN" ] && SITE_ADDRESS="$DOMAIN"
 MODE="server"; [ "$LOCAL" -eq 1 ] && MODE="local"
-if [ -f .env ]; then cp .env ".env.backup-$(date +%Y%m%d-%H%M%S)"; fi
+ENV_BACKUP=""
+if [ -f .env ]; then ENV_BACKUP=".env.backup-$(date +%Y%m%d-%H%M%S)"; cp .env "$ENV_BACKUP"; fi
+# Invalid settings found by the program itself: put the previous .env back, nothing else
+# was set up yet (no password, no profile, nothing started).
+undo_env() {
+  if [ -n "$ENV_BACKUP" ]; then cp "$ENV_BACKUP" .env; else rm -f .env; fi
+}
 umask 077
 {
   echo "# Automatisch erzeugt von install.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ) – nicht von Hand bearbeiten."
@@ -498,16 +560,47 @@ chmod +x tulipa install.sh 2>/dev/null || true
 # ============================================================ 5. image
 echo
 info "$(t "Lade fertiges Programm (v${TULIPA_VERSION}) …" "Downloading the ready-made program (v${TULIPA_VERSION}) …")"
-if dc pull -q app >/dev/null 2>&1; then
+# TULIPA_INSTALL_BUILD=1 (developers/CI): always build this checkout instead of downloading.
+if [ "${TULIPA_INSTALL_BUILD:-0}" != "1" ] && dc pull -q app >/dev/null 2>&1; then
   ok "$(t "Fertiges Programm geladen." "Ready-made program downloaded.")"
 else
   warn "$(t "Kein fertiges Programm für diese Version verfügbar – baue es selbst (2–6 Minuten beim ersten Mal) …" "No ready-made program for this version – building it locally (2–6 minutes the first time) …")"
   dc build --pull -q app
   ok "$(t "Programm gebaut." "Program built.")"
 fi
+if [ "${#PROFILE_ARGS[@]}" -gt 0 ]; then
+  rc=0
+  dc run --rm -T --no-deps app python -m core.cli config init --dry-run "${PROFILE_ARGS[@]}" </dev/null || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    trap - ERR
+    undo_env
+    printf '\033[31m❌ %s\033[0m\n' "$(t "Die Einstellungen wurden nicht übernommen (siehe oben). Es wurde nichts eingerichtet – bitte die Optionen anpassen und erneut starten." "The settings were not accepted (see above). Nothing was set up – please adjust the options and start again.")" >&2
+    exit "$rc"
+  fi
+fi
 printf '%s\n' "$PW1" | dc run --rm -T --no-deps app python -m core.cli set-password --stdin >/dev/null
 PW1=""; PW2=""
 ok "$(t "Passwort sicher gespeichert (verschlüsselt mit argon2)." "Password stored securely (hashed with argon2).")"
+
+# ============================================================ 5b. settings (profile)
+# Existing settings are never changed by the installer (re-run = idempotent).
+# New installation: wizard when a person sits at a terminal, otherwise options or defaults.
+echo
+line
+bold "$(t "Einstellungen" "Settings")"
+if dc run --rm -T --no-deps app python -m core.cli config exists </dev/null >/dev/null 2>&1; then
+  ok "$(t "Einstellungen vorhanden – bleiben unverändert. Ändern: ./tulipa config" "Settings exist – kept unchanged. Change: ./tulipa config")"
+elif [ "$ASSUME_YES" -eq 0 ] && [ "${#PROFILE_ARGS[@]}" -eq 0 ] && [ -r /dev/tty ] && [ -t 1 ]; then
+  wrc=0
+  dc run --rm -it --no-deps app python -m core.cli wizard </dev/tty || wrc=$?
+  if [ "$wrc" -ne 0 ]; then
+    dc run --rm -T --no-deps app python -m core.cli config init </dev/null >/dev/null
+    warn "$(t "Assistent nicht abgeschlossen – Standardwerte übernommen (100 €, Ziel 1.000 € in 30 Tagen). Später ändern: ./tulipa config" "Wizard not finished – defaults used (€100, goal €1,000 in 30 days). Change later: ./tulipa config")"
+  fi
+else
+  dc run --rm -T --no-deps app python -m core.cli config init ${PROFILE_ARGS[@]+"${PROFILE_ARGS[@]}"} </dev/null
+  info "$(t "Prüfen und ändern: ./tulipa config" "Check and change: ./tulipa config")"
+fi
 
 # ============================================================ 6. start
 info "$(t "Starte Y NOT AI TRADING …" "Starting Y NOT AI TRADING …")"
@@ -583,10 +676,12 @@ t "• Öffne die Adresse im Browser und melde dich mit deinem Passwort an.
 • In den ersten Minuten ist die Ampel blau (Aufwärmen) – das ist normal.
 • In den ersten Stunden ist es normal, dass noch keine Trades passieren.
 • Live-Ansicht im Terminal: ./tulipa watch     Hilfe: ./tulipa doctor     Menü: ./tulipa
+• Einstellungen (Kapital, Ziel, Risiko) prüfen und ändern: ./tulipa config
 " "• Open the address in your browser and log in with your password.
 • During the first minutes the light is blue (warming up) – that is normal.
 • During the first hours it is normal that no trades happen yet.
 • Live view in the terminal: ./tulipa watch     Help: ./tulipa doctor     Menu: ./tulipa
+• Check and change settings (capital, goal, risk): ./tulipa config
 "
 if [ "$LOCAL" -eq 0 ] && [ -z "$DOMAIN" ]; then
   warn "$(t "Ohne Domain ist die Verbindung unverschlüsselt (http). Sicherer: Domain einrichten und ./tulipa setup ausführen." "Without a domain the connection is unencrypted (http). Safer: set up a domain and run ./tulipa setup.")"
