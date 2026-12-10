@@ -451,6 +451,27 @@ angezeigt. Bitte `./tulipa logs` ansehen und ein Issue mit der Ausgabe von `./tu
 **Lösung:** Tritt es öfter auf: `./tulipa logs` und `./tulipa doctor`. Details stehen im ausklappbaren Bereich der Meldung.
 </details>
 
+<details>
+<summary><b>20. Einstellungen: „Gespeicherte Einstellung ungültig“ (TUL-701) / „Ungültige Eingabe“ (TUL-705)</b></summary>
+
+**TUL-701:** Ein gespeicherter Profilwert war kaputt (z. B. von Hand in der Datenbank geändert). Tulipa nutzt dafür den sicheren Standardwert und läuft weiter. **Lösung:** `./tulipa config show` zeigt die Werte; mit `./tulipa config` oder im Dashboard neu speichern.
+**TUL-705:** Eine Eingabe ist keine Zahl oder liegt außerhalb der technischen Grenzen (z. B. 0 offene Positionen, mehr als 2 Nachkommastellen bei Euro). Es wurde nichts gespeichert. **Lösung:** Wert korrigieren – die Spanne steht neben dem Feld und in `./tulipa config show`.
+</details>
+
+<details>
+<summary><b>21. „Startkapital nur mit neuem Testlauf änderbar“ (TUL-704) / „Neuer Testlauf gestartet“ (TUL-702)</b></summary>
+
+**Warum?** Kontostand, Ergebnisse und Bericht rechnen alle vom Startkapital aus. Würde man es mitten im Lauf ändern, passten sie nicht mehr zusammen – Tulipa würde zu Recht einen Sicherheitsstopp auslösen. Deshalb gilt: **Startkapital ändern = neuer Testlauf.**
+**Lösung:** `./tulipa newrun --capital 500` oder im Dashboard *Einstellungen → Neuen Testlauf starten*. Vorher wird automatisch eine Sicherung angelegt, der alte Lauf wird archiviert (TUL-702) und steht im Bericht. Alle anderen Regeln (Risiko, Ziel, Limits) kannst du jederzeit ohne neuen Lauf ändern.
+</details>
+
+<details>
+<summary><b>22. „Neustart nötig“ (TUL-703)</b></summary>
+
+**Ursache:** Eine Änderung wirkt erst nach einem Neustart (z. B. die Auswahl der Chains). Im Docker-Betrieb startet Tulipa sich selbst neu; diese Meldung erscheint nur, wenn das nicht möglich war.
+**Lösung:** `./tulipa restart`.
+</details>
+
 ## 8. Glossar
 
 | Begriff | Erklärung in einem Satz |

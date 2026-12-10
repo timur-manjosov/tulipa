@@ -282,4 +282,43 @@ MIGRATIONS: list[str] = [
     CREATE INDEX idx_analyses_agent_ts ON token_analyses(agent, ts);
     CREATE INDEX idx_trades_side_ts ON trades(side, ts);
     """,
+    # 3 – v1.2: user profile (test run + rules), change history, archived test runs
+    """
+    CREATE TABLE profile (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE profile_changes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL,
+        key TEXT NOT NULL,
+        old TEXT,
+        new TEXT NOT NULL,
+        source TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX idx_profile_changes_ts ON profile_changes(ts);
+
+    CREATE TABLE profile_meta (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        rev INTEGER NOT NULL DEFAULT 0,
+        confirmed_at TEXT,
+        run_started_at TEXT,
+        run_profile_json TEXT NOT NULL DEFAULT '{}'
+    );
+
+    CREATE TABLE archived_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        started_at TEXT NOT NULL,
+        ended_at TEXT NOT NULL,
+        start_capital_eur TEXT NOT NULL,
+        end_equity_eur TEXT NOT NULL,
+        net_pnl_eur TEXT NOT NULL,
+        trades INTEGER NOT NULL,
+        profile_json TEXT NOT NULL,
+        backup_file TEXT NOT NULL
+    );
+    """,
 ]

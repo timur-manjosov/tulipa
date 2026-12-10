@@ -278,3 +278,58 @@ Geprüft am 10.12.2026: Das Tag existiert auf Docker Hub (amd64, arm64); `npm ci
 Typecheck, 37 Vitest-Tests und `npm run build` laufen in `node:26-alpine` (v26.15.0) grün.
 CI (`actions/setup-node`) nutzt ebenfalls 26. Dependabot ignoriert Hauptversionssprünge von
 `node` im Docker-Ökosystem; einen Wechsel der LTS-Linie macht ein Mensch bewusst.
+
+## D34 – Profil in der Datenbank statt in `.env` (v1.2.0)
+Startkapital, Ziel, Risikoregeln, Chains und Testdauer bilden ein **Profil** (Tabellen
+`profile`, `profile_changes`, `profile_meta`, `archived_runs`; Migration 3, nur angehängt).
+Eine deklarative Registry (`core/profile.py`, `REGISTRY`) speist Validierung, API, CLI,
+Assistent, Dashboard und Doku. Rangfolge: **Profil (DB) > `.env`-Startwerte > Standard.**
+`TULIPA_*` säen das Profil nur beim allerersten Start. Die Werte werden beim Start auf das
+bestehende `Settings`-Objekt kopiert; `risk/`, `agents/` und alle Tests lesen weiter
+`settings.max_open_positions` usw. – die Entscheidungslogik bleibt Zeile für Zeile gleich,
+mit dem Standardprofil sind alle Entscheidungen identisch zu v1.1.0 (Regressions-, Risk- und
+Pipeline-Tests unverändert grün). Harte Grenzen schützen nur vor Abstürzen und Unsinn
+(nicht numerisch, ≤ 0, Überlauf, > 2 Nachkommastellen bei Euro); kaputte gespeicherte Werte
+→ Standardwert + TUL-701, kein Absturz. Der Änderungszähler steht in `profile_meta` (nicht in
+`settings`, wo `health_cycle` den Laufzeit-Schnappschuss schreibt).
+
+## D35 – Startkapital gehört zum Testlauf; Rekonstruktion beim Upgrade (v1.2.0)
+`RiskManager.verify_consistency()` prüft bei jedem Start
+`cash == Startkapital + Σ realisierter P&L − Σ Kosten offener Positionen`. Ein geändertes
+Startkapital bei bestehender Datenbank würde einen Sicherheitsstopp auslösen. Deshalb:
+* `ProfileService.update()` lehnt eine Änderung des Startkapitals ab (TUL-704); das geht nur
+  mit einem neuen Testlauf (D36).
+* Beim Upgrade von v1.1.0 wird das Startkapital **aus dem Ledger rekonstruiert**
+  (`cash + Σ open.cost − Σ closed.pnl`), nicht aus der Umgebung. Getestet mit einer echten
+  v1.1.0-Datenbank (`tests/fixtures/v1_1_0.sql`, mit dem v1.1.0-Code erzeugt, 250 €, zwei
+  offene und eine geschlossene Position) bei `.env` = 100 €: Profil 250 €, kein Stopp.
+* Alle anderen Regeln wirken nur auf künftige Entscheidungen und sind live änderbar
+  (protokolliert in `profile_changes`, im Bericht sichtbar).
+
+## D36 – Neuer Testlauf als Auftrag + geordneter Neustart (v1.2.0)
+Ein neuer Testlauf wird nicht im laufenden Prozess umgeschaltet. Dashboard/CLI legen nur
+einen Auftrag `pending_newrun` (JSON in `settings`) ab; danach startet die App neu (im
+Container beendet sie sich per SIGTERM, Docker startet sie über `restart: unless-stopped`
+neu; ohne Container: „Bitte neu starten“, TUL-703). Beim Start wird der Auftrag **vor** dem
+Laden des Risk Managers angewendet: Sicherung (`Database.backup_to`) → in **einer**
+Transaktion Zusammenfassung nach `archived_runs`, Handelsdaten leeren, neues Profil, Auftrag
+löschen (genau einmal). Geleert werden `fees`, `trades`, `positions`, `performance`,
+`daily_stats`, `kill_switch_events`, `test_phase`, `reports` (nur Zeilen, Dateien bleiben),
+`risk_state`; `tokens` mit Status `traded` → `expired`. Behalten werden `settings`, `profile`,
+`profile_changes`, `archived_runs`, `sessions`, `login_attempts`, `logs`, `strategies`,
+`strategy_proposals`, `candles`, `token_analyses`, `snapshots`, `agents`, `outages`
+(Lernwissen und Protokoll gehören nicht zum Testlauf). **Ein aktiver manueller Not-Aus bleibt
+bestehen** – nur ein Mensch hebt ihn auf; ein automatischer Sicherheitsstopp entfällt, weil
+das Ledger danach konsistent ist. Offene Positionen werden zum Einstandswert archiviert (beim
+Start gibt es keine Marktpreise).
+
+## D39 – Chains abwählen, ohne Positionen zu vergessen (v1.2.0)
+`chains` wirkt nach einem Neustart. Nur SCOUT und FILTER bekommen die aktiven Chains
+(`Orchestrator.active_providers`); Überwachung, Ausführung und Risk Manager behalten alle
+Provider. Offene Positionen einer abgewählten Chain werden deshalb weiter überwacht und
+regulär geschlossen (Test). Neue Token einer abgewählten Chain werden weder gesucht noch
+geprüft, also entstehen dort keine neuen Einstiege – ohne Eingriff in den Risk Manager.
+Der Such-Planer verteilt sein Budget automatisch auf weniger Chains (Kaltstart mit einer
+Chain: 3 statt 9 Anfragen unter demselben Limiter). Mehr als eine Anfrage pro Minute und
+Liste je Chain bringt keine neuen Daten (GeckoTerminal aktualisiert minütlich) – Limits
+bleiben unverändert.

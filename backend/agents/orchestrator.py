@@ -42,6 +42,7 @@ from core.errors import (
 from core.events import EventBus
 from core.http import Priority, SourceClient, SourceError, set_priority
 from core.money import D
+from core.profile import ProfileService
 from core.warnings import WarningCenter
 from database import repo
 from database.db import Database, Row
@@ -123,12 +124,20 @@ class Orchestrator:
         self.warnings = WarningCenter(bus)
         self.fx = FxService(sources.fx, settings.fx_max_age_hours, sources.fx_fallback)
         self.logger = LoggerAgent(db, bus, settings, self.warnings)
-        self.scout = ScoutAgent(db, bus, self.logger, providers, settings.max_watchlist_per_chain)
+        # v1.2.0: only enabled chains search and check new tokens. Monitor, executor and risk
+        # keep ALL providers, so open positions on a switched-off chain are still watched and
+        # closed normally (decision D39). Fewer chains = more search budget per chain.
+        self.active_providers = {
+            c: p for c, p in providers.items() if c in settings.chain_list
+        } or providers
+        self.scout = ScoutAgent(
+            db, bus, self.logger, self.active_providers, settings.max_watchlist_per_chain
+        )
         self.filter = FilterAgent(
             db,
             bus,
             self.logger,
-            providers,
+            self.active_providers,
             settings.watch_minutes,
             workers=settings.security_workers,
         )
@@ -157,6 +166,8 @@ class Orchestrator:
         self.selftest: dict[str, dict[str, object]] = {}
         self.selftest_done = False
         self._last_snapshot: datetime | None = None
+        # Set by the app (api/main.py): picks up ./tulipa config changes from the DB.
+        self.profile: ProfileService | None = None
 
     # ------------------------------------------------------------------- lifecycle
     async def startup(self) -> None:
@@ -350,6 +361,8 @@ class Orchestrator:
     async def health_cycle(self) -> None:
         """Every 5 s: turn source health into warnings at once (v1.0.0: end of a cycle)."""
         await self.update_data_health()
+        if self.profile is not None:
+            await self.profile.sync()
         now = clock.now()
         if self._last_snapshot is None or now - self._last_snapshot >= SNAPSHOT_EVERY:
             self._last_snapshot = now

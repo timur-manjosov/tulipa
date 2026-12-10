@@ -15,6 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     TULIPA_DATA_DIR=/data \
+    TULIPA_CONTAINER=1 \
     TULIPA_FRONTEND_DIR=/app/frontend
 # Unprivileged user – the container never runs as root.
 RUN groupadd --gid 10001 tulipa \

@@ -23,7 +23,9 @@ from chains.provider import ChainDataProvider, Sources
 from chains.registry import build_providers, build_sources
 from core import clock, testphase
 from core.config import Settings, get_settings
+from core.errors import PROFILE_INVALID_STORED, RESTART_NEEDED
 from core.events import bus
+from core.profile import SPECS, ProfileService
 from core.version import VERSION
 from database.db import Database
 from goals import report
@@ -58,10 +60,33 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         db = Database(settings.db_path)
         await db.connect()
+        # v1.2.0: profile before anything reads Settings – load or seed it once, apply a
+        # pending new test run (before the risk manager loads its state), copy the values
+        # onto Settings. Invalid stored values fall back to defaults (TUL-701), no crash.
+        profile = ProfileService(db, settings)
+        prepared = await profile.prepare()
+        if prepared["new_run"]:
+            log.info("new test run applied: %s", prepared["new_run"]["backup_file"])
         demo_key = await db.get_setting("coingecko_demo_key")
         srcs = sources or build_sources(demo_key)
         provs = providers or build_providers(settings, srcs)
         bot = Orchestrator(settings, db, bus, srcs, provs)
+        bot.profile = profile
+        if profile.invalid_keys:
+            bot.warnings.raise_(PROFILE_INVALID_STORED, "profile", ", ".join(profile.invalid_keys))
+
+        def on_profile_change(changed: dict[str, tuple[str, str]], source: str) -> None:
+            bus.publish(
+                "profile",
+                {
+                    "source": source,
+                    "changed": {k: {"old": o, "new": n} for k, (o, n) in changed.items()},
+                },
+            )
+            if any(SPECS[k].apply_mode == "restart" for k in changed):
+                bot.warnings.raise_(RESTART_NEEDED, "profile")
+
+        profile.listeners.append(on_profile_change)
         optimizer = Optimizer(db, provs)
         tasks: set[asyncio.Task[Any]] = set()
 
@@ -89,6 +114,7 @@ def create_app(
         app.state.db = db
         app.state.bot = bot
         app.state.optimizer = optimizer
+        app.state.profile = profile
         app.state.spawn = spawn
         if start_agents:
             bot.start()

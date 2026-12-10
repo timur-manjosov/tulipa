@@ -448,6 +448,27 @@ Please look at `./tulipa logs` and open an issue with the output of `./tulipa do
 **Fix:** If it happens often: `./tulipa logs` and `./tulipa doctor`. Details are in the expandable part of the message.
 </details>
 
+<details>
+<summary><b>20. Settings: "Stored setting invalid" (TUL-701) / "Invalid input" (TUL-705)</b></summary>
+
+**TUL-701:** A stored profile value was broken (e.g. changed by hand in the database). Tulipa uses the safe default value and keeps running. **Fix:** `./tulipa config show` lists the values; save them again with `./tulipa config` or in the dashboard.
+**TUL-705:** A value is not a number or lies outside the technical limits (e.g. 0 open positions, more than 2 decimal places for euros). Nothing was saved. **Fix:** correct the value – the range is shown next to the field and in `./tulipa config show`.
+</details>
+
+<details>
+<summary><b>21. "Start capital needs a new test run" (TUL-704) / "New test run started" (TUL-702)</b></summary>
+
+**Why?** Balance, results and report are all calculated from the start capital. Changing it in the middle of a run would make them disagree – and Tulipa would rightly trigger a safety stop. So: **changing the start capital = a new test run.**
+**Fix:** `./tulipa newrun --capital 500` or in the dashboard *Settings → Start a new test run*. A backup is made automatically first, the old run is archived (TUL-702) and listed in the report. All other rules (risk, goal, limits) can be changed at any time without a new run.
+</details>
+
+<details>
+<summary><b>22. "Restart needed" (TUL-703)</b></summary>
+
+**Cause:** A change only takes effect after a restart (e.g. the selected chains). With Docker, Tulipa restarts itself; this message only appears if that was not possible.
+**Fix:** `./tulipa restart`.
+</details>
+
 ## 8. Glossary
 
 | Term | One-sentence explanation |
