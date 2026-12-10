@@ -25,7 +25,7 @@ def run(scenario: str, tmp_path: Path, hours: float = 0.5) -> Result:
 
 def test_busy_market_gets_at_least_2_5x_the_v1_0_checks(tmp_path: Path) -> None:
     r = run("busy", tmp_path)
-    # measured 278/h for this seed and duration
+    # measured 268/h for this seed and duration (deterministic since D32)
     assert r.security_checks_per_hour >= 2.5 * BASELINE_CHECKS_PER_HOUR
     assert r.first_watch_min is not None and r.first_watch_min <= 2
     assert r.starved == 0

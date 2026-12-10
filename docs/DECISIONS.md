@@ -258,3 +258,11 @@ Schutzschalter aus D16 seine Pause bis 300 s verlängert, bevor er wieder probie
 belassen: Während eines Ausfalls schont das die kostenlosen Anbieter, die Warnung kommt viel früher
 (6 s statt 36 s), und eine zu kurze Pause würde bei langen Ausfällen unnötig Anfragen verbrauchen.
 Möglicher späterer Schritt: kürzere Höchstpause (z. B. 120 s) – erst nach erneuter Simulation.
+
+## D32 – Virtuelle Zeit: auch Verbindungsaufbau zählt als echte Arbeit (v1.1.0)
+Der Regressionstest lief lokal grün, in der CI rot (Lücke der Positions-Schleife 36 s statt
+≤ 30 s). Ursache lag im Messwerkzeug, nicht im Bot: `bench/vtime.py` hielt die virtuelle Uhr nur
+während `aiosqlite`-Abfragen an, nicht beim Öffnen und Schließen einer Verbindung (Ziel der
+stündlichen Sicherung, Leseverbindung aus D29). Je nachdem, wie schnell der echte Thread war,
+sprang die Uhr dabei um bis zu ~45 s weiter. Jetzt zählen `_connect` und `close` mit; zehn Läufe
+unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene).

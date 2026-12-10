@@ -71,23 +71,35 @@ class VirtualTimeLoop(asyncio.SelectorEventLoop):
         self._vt += max(0.0, seconds)
 
 
+# Every aiosqlite entry point that waits for its worker thread. ``_connect`` and ``close``
+# do not go through ``_execute``; without them, opening a connection (e.g. the backup
+# target or the read-only connection) let the virtual clock jump ahead by a timer
+# interval, depending on how fast the real thread happened to be (CI failure, D32).
+_TRACKED = ("_execute", "_connect", "close")
+
+
 @contextlib.contextmanager
 def _patched_aiosqlite() -> Iterator[None]:
-    original = aiosqlite.Connection._execute
+    originals = {name: getattr(aiosqlite.Connection, name) for name in _TRACKED}
 
-    async def tracked(self: aiosqlite.Connection, fn: Any, *args: Any, **kwargs: Any) -> Any:
-        global _inflight
-        _inflight += 1
-        try:
-            return await original(self, fn, *args, **kwargs)  # type: ignore[no-untyped-call]
-        finally:
-            _inflight -= 1
+    def tracked(original: Any) -> Any:
+        async def wrapper(self: aiosqlite.Connection, *args: Any, **kwargs: Any) -> Any:
+            global _inflight
+            _inflight += 1
+            try:
+                return await original(self, *args, **kwargs)
+            finally:
+                _inflight -= 1
 
-    aiosqlite.Connection._execute = tracked  # type: ignore[method-assign]
+        return wrapper
+
+    for name, original in originals.items():
+        setattr(aiosqlite.Connection, name, tracked(original))
     try:
         yield
     finally:
-        aiosqlite.Connection._execute = original  # type: ignore[method-assign]
+        for name, original in originals.items():
+            setattr(aiosqlite.Connection, name, original)
 
 
 EPOCH = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
