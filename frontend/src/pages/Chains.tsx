@@ -73,7 +73,7 @@ export function ChainsPage() {
               ).map(([label, v]) => (
                 <div key={label} className="min-w-0">
                   <div className="tabular text-title font-semibold">{v || "–"}</div>
-                  <div className="mt-0.5 text-2xs leading-tight text-muted">{label}</div>
+                  <div className="mt-0.5 text-2xs leading-tight text-muted">{label.replace(" h)", "\u00a0h)")}</div>
                 </div>
               ))}
             </div>

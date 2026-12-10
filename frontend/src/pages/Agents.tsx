@@ -76,7 +76,7 @@ export function AgentsPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label={`${t("agents.found")} (24 h)`} value={total || "–"} />
+        <Stat label={`${t("agents.found")} (24\u00a0h)`} value={total || "–"} />
         <Stat label={t("agents.watching")} value={(counts.watch ?? 0) + (counts.traded ?? 0) || "–"} />
         <Stat label={t("agents.rejectedCount")} value={counts.rejected || "–"} />
       </div>
@@ -103,18 +103,22 @@ export function AgentsPage() {
           <>
             <ul className="divide-y divide-line">
               {tokens.slice(0, limit).map((tok) => (
-                <li key={`${tok.chain}:${tok.address}`} className="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-center sm:gap-4">
-                  <div className="flex min-w-0 items-center gap-3 sm:w-56">
+                <li key={`${tok.chain}:${tok.address}`} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 sm:w-[26rem] sm:flex-nowrap">
                     <ChainBadge chain={tok.chain} />
-                    <span className="truncate font-medium">{tok.symbol || shortAddress(tok.address)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 sm:w-44">
+                    <span className="min-w-0 truncate font-medium sm:w-28">{tok.symbol || shortAddress(tok.address)}</span>
                     <Badge tone={TOKEN_TONE[tok.status] ?? "muted"}>{t(`agents.tokenStatus.${tok.status}`)}</Badge>
                     {tok.score !== null && <span className="tabular text-xs text-muted">Score {tok.score}</span>}
+                    {tok.url && (
+                      <a className="ml-auto inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:hidden" href={tok.url} target="_blank" rel="noopener noreferrer">
+                        DexScreener
+                        <Icon name="external" className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                   </div>
                   <div className="min-w-0 flex-1 text-xs text-muted">{tok.reason ? pick(tok.reason) : formatUsdCompact(tok.liquidity_usd, lang)}</div>
                   {tok.url && (
-                    <a className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:min-h-0" href={tok.url} target="_blank" rel="noopener noreferrer">
+                    <a className="hidden items-center gap-1 text-xs font-medium text-accent hover:underline sm:inline-flex" href={tok.url} target="_blank" rel="noopener noreferrer">
                       DexScreener
                       <Icon name="external" className="h-3.5 w-3.5" />
                     </a>

@@ -51,7 +51,21 @@ async function shoot(page, name) {
   count += 1;
   // Horizontal overflow is a layout bug on every size.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (overflow > 1) errors.push(`${name}: horizontal overflow ${overflow}px`);
+  if (overflow > 1) {
+    // Name the widest offenders (innermost elements that stick out) to make the fix quick.
+    const culprits = await page.evaluate(() => {
+      const w = document.documentElement.clientWidth;
+      const out = [];
+      for (const el of document.querySelectorAll("body *")) {
+        const r = el.getBoundingClientRect();
+        if (r.right > w + 1 && r.width > 0 && ![...el.children].some((c) => c.getBoundingClientRect().right > w + 1)) {
+          out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 4).join(".")} (${Math.round(r.right - w)}px)`);
+        }
+      }
+      return out.slice(0, 3);
+    });
+    errors.push(`${name}: horizontal overflow ${overflow}px – ${culprits.join(", ")}`);
+  }
 }
 
 async function run() {

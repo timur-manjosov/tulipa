@@ -28,7 +28,7 @@ export function OverviewPage() {
   ];
   return (
     <div className="space-y-6">
-      <PageHeader title={t("overview.title")}>
+      <PageHeader title={t("nav.metrics")}>
         <CockpitViews />
       </PageHeader>
       <Card variant="flat">
