@@ -39,7 +39,7 @@ three blockchains (Solana, Ethereum, Base), checks them for typical scam pattern
 buys and sells – with realistic fees, but only with play money. In the "Y NOT AI TRADING" dashboard
 you can always see what the bot does, why it does it and how well (or badly) it is going.
 
-<p align="center"><img src="docs/screenshots/cockpit-en.png" width="860" alt="Cockpit (with simulated market data)"><br><sub>Cockpit – screenshot with simulated market data</sub></p>
+<p align="center"><img src="docs/screenshots/cockpit-en-light.png" width="425" alt="Cockpit, light theme (simulated market data)"> <img src="docs/screenshots/cockpit-en-dark.png" width="425" alt="Cockpit, dark theme (simulated market data)"><br><sub>Cockpit light and dark – screenshots with simulated market data</sub></p>
 
 **Good to know:**
 

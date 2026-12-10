@@ -40,7 +40,7 @@ Memecoins auf drei Blockchains (Solana, Ethereum, Base), prüft sie auf typische
 Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum er es tut und wie gut
 (oder schlecht) es läuft.
 
-<p align="center"><img src="docs/screenshots/cockpit.png" width="860" alt="Cockpit (mit simulierten Marktdaten)"><br><sub>Cockpit – Bildschirmfoto mit simulierten Marktdaten</sub></p>
+<p align="center"><img src="docs/screenshots/cockpit-light.png" width="425" alt="Cockpit, helles Design (simulierte Marktdaten)"> <img src="docs/screenshots/cockpit-dark.png" width="425" alt="Cockpit, dunkles Design (simulierte Marktdaten)"><br><sub>Cockpit hell und dunkel – Bildschirmfotos mit simulierten Marktdaten</sub></p>
 
 **Wichtig zu wissen:**
 
