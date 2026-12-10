@@ -18,7 +18,8 @@
     "logout": "Log out",
     "menu": "Menu",
     "loadError": "Data could not be loaded.",
-    "sessionExpired": "Your login has expired. Please log in again."
+    "sessionExpired": "Your login has expired. Please log in again.",
+    "skip": "Skip to content"
   },
   "nav": {
     "overview": "Overview",
@@ -31,7 +32,8 @@
     "report": "Report",
     "logs": "Live logs",
     "settings": "Settings",
-    "help": "Help & glossary"
+    "help": "Help & glossary",
+    "cockpit": "Cockpit"
   },
   "start": {
     "tagline": "A bot that watches memecoins on Solana, Ethereum and Base and trades them with play money.",
@@ -55,7 +57,12 @@
     "title": "System status",
     "green": "Green",
     "yellow": "Yellow",
-    "red": "Red"
+    "red": "Red",
+    "blue": "Blue (warming up)",
+    "showOthers": "Show {n} more messages",
+    "hideOthers": "Hide other messages",
+    "serious": "{n} of them important",
+    "showOther": "Show 1 more message"
   },
   "overview": {
     "title": "Overview",
@@ -419,6 +426,94 @@
     "holder": [
       "Holder",
       "Wallets that own a token. A few large holders can easily crash the price."
+    ],
+    "funnel": [
+      "Funnel",
+      "How many tokens the bot found, checked, watched and bought – the numbers get smaller from top to bottom."
+    ],
+    "warmup": [
+      "Warm-up",
+      "The first minutes after the start, when the bot loads the exchange rate, data sources and first tokens; the light is blue then."
+    ],
+    "latency": [
+      "Latency",
+      "How long a data source takes to answer, in milliseconds – smaller is better."
     ]
+  },
+  "cockpit": {
+    "title": "Cockpit",
+    "intro": "Everything important at a glance: what the bot is doing, what it finds and how the open positions are doing.",
+    "paper": "Paper mode – play money only",
+    "uptime": "Up for",
+    "sources": "Data sources and response time",
+    "loops": "Last successful run",
+    "loop": {
+      "fx": "Exchange rate",
+      "discovery": "Search",
+      "filter": "Checks",
+      "watch": "Watching",
+      "monitor": "Positions",
+      "health": "Health",
+      "maintenance": "Maintenance"
+    },
+    "ago": "{d} ago",
+    "chainIssue": "fee data disrupted",
+    "funnel": "Funnel",
+    "windows": {
+      "1h": "1 h",
+      "24h": "24 h"
+    },
+    "stage": {
+      "found": "Found",
+      "checked": "Checked",
+      "watched": "Watched",
+      "bought": "Bought"
+    },
+    "throughput": "Checks per hour",
+    "perHour": "{n} / h",
+    "waitToCheck": "Wait until checked (median)",
+    "blocked": "Refused by the risk manager",
+    "topReasons": "Most common reasons for “no”",
+    "noRejections": "Nothing was sorted out in this period yet.",
+    "activity": "What is happening",
+    "positions": "Open positions",
+    "noPositions": "No open positions – the bot only buys when all checks and rules agree.",
+    "invested": "invested {v}",
+    "priceRange": "Price between stop-loss and target",
+    "stop": "Stop",
+    "entry": "Entry",
+    "target": "Target",
+    "now": "Current price:",
+    "belowStop": "below the stop – will be sold",
+    "aboveTarget": "above the target – will be sold",
+    "timeStop": "Time stop in",
+    "timeStopDue": "due",
+    "chart": "Chart on DexScreener ↗",
+    "range": "Period",
+    "ranges": {
+      "1d": "1D",
+      "7d": "7D",
+      "30d": "30D",
+      "all": "All"
+    },
+    "drawdownAll": "Largest drop since start (all data): {v}",
+    "done": "done",
+    "open": "open",
+    "check": {
+      "password": "Password set",
+      "sources": "Data sources checked",
+      "fx": "Exchange rate loaded",
+      "found": "First tokens found",
+      "watched": "First token on the watchlist"
+    },
+    "warmup": {
+      "title": "First steps",
+      "intro": "After the start the bot needs a few minutes to collect data. Here you can see how far it is.",
+      "dismiss": "Hide",
+      "selftest": "Self-test of the security sources:",
+      "expectation": "What is normal? In our simulation with made-up market data the first token was on the watchlist after about {first} minutes. Real markets can be faster or much slower – a trade can take hours.",
+      "demoKey": "Optional: with a free CoinGecko demo key (Settings) the bot searches new pools faster.",
+      "https": "Tip: with your own domain you get HTTPS (encrypted connection) automatically. See the README, section domain."
+    }
   }
 }

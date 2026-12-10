@@ -2,16 +2,40 @@
 
 Logs are history; this is "what is wrong *right now*". Each warning has a catalog code
 and a scope (e.g. the data source name) so the same problem is shown only once.
+
+v1.1.0 (decision D21): the *shown* severity depends on impact and duration. A short
+source problem is only "info"; it becomes a "warning" after ``GRACE`` (5 min). Problems of
+one chain only (its RPC) are shown as a chip on that chain, never as a global warning. A
+global network problem (TUL-107) replaces the single "source unreachable" cards. Safety
+states (red) are not affected by any of this.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from core import clock
-from core.errors import entry
+from core.errors import (
+    DATA_OUTAGE_PAUSE,
+    DATA_SOURCE_DOWN,
+    FX_UNAVAILABLE,
+    NETWORK_DOWN,
+    Severity,
+    entry,
+)
 from core.events import EventBus
+
+GRACE = timedelta(minutes=5)
+# Self-healing problems that stay "info" for the first GRACE minutes.
+GRACE_CODES = frozenset({DATA_SOURCE_DOWN, FX_UNAVAILABLE, DATA_OUTAGE_PAUSE})
+_RANK: dict[str, int] = {"info": 0, "warning": 1, "critical": 2}
+
+
+def chain_of(scope: str) -> str | None:
+    """Scopes like ``rpc-ethereum`` belong to one chain only."""
+    return scope[4:] if scope.startswith("rpc-") else None
 
 
 @dataclass
@@ -21,13 +45,27 @@ class ActiveWarning:
     since: str
     details: str
 
+    def effective_severity(self, now: datetime | None = None) -> Severity:
+        base = entry(self.code).severity
+        if self.code == DATA_SOURCE_DOWN and chain_of(self.scope):
+            return "info"  # shown as a chip on that chain
+        if self.code in GRACE_CODES:
+            age = (now or clock.now()) - clock.parse_iso(self.since)
+            if age < GRACE:
+                return "info"
+            if self.code == DATA_OUTAGE_PAUSE:
+                return "warning"  # trading paused for more than 5 min
+        return base
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "code": self.code,
             "scope": self.scope,
             "since": self.since,
             "details": self.details,
-            "severity": entry(self.code).severity,
+            "severity": self.effective_severity(),
+            "base_severity": entry(self.code).severity,
+            "chain": chain_of(self.scope) if self.code == DATA_SOURCE_DOWN else None,
         }
 
 
@@ -60,3 +98,12 @@ class WarningCenter:
 
     def active(self) -> list[ActiveWarning]:
         return sorted(self._active.values(), key=lambda w: w.since, reverse=True)
+
+    def visible(self) -> list[ActiveWarning]:
+        """What the dashboard shows: most severe first; one network card instead of many
+        "source unreachable" cards."""
+        items = self.active()
+        if self.is_active(NETWORK_DOWN):
+            items = [w for w in items if w.code != DATA_SOURCE_DOWN or chain_of(w.scope)]
+        now = clock.now()
+        return sorted(items, key=lambda w: -_RANK[w.effective_severity(now)])

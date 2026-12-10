@@ -35,6 +35,10 @@ abgefragt (siehe `docs/DATA_SOURCES.md`).
 - Solana-Netzwerkgebühr: 5.000 Lamports Basisgebühr pro Signatur plus eine konfigurierbare,
   bewusst konservative Priority Fee (Standard 0,0002 SOL), weil Memecoin-Käufe in der
   Praxis fast immer mit Priority Fee laufen.
+- **Vermerk 2026-12-09 (v1.1.0):** Die Angaben „GeckoTerminal ca. 10/min“ und „DexScreener
+  300/min“ sind überholt bzw. nicht belegt. Die CoinGecko-Doku nennt keyless heute ca. 5/min
+  (Tulipa nutzt ab v1.1.0 4/min), für DexScreener `/tokens/v1` nennt die offizielle Referenz
+  kein Limit (Tulipa bleibt bei 120/min). Details: `docs/DATA_SOURCES.md`, D14.
 
 ## D5 – Erwarteter Nettogewinn
 Tulipa kennt keine echten Gewinnwahrscheinlichkeiten. "Erwarteter Nettogewinn > 0" wird
@@ -64,6 +68,10 @@ Token, die nur zu jung, zu dünn oder zu ruhig sind, bekommen den Status "späte
 werden bis zu 6 Stunden lang alle 15 Minuten erneut geprüft. Sicherheitsprobleme (Honeypot,
 Mint-Authority, hohe Steuern …) führen dagegen zum dauerhaften Ausschluss.
 
+> **Vermerk (2026-12-09, v1.1.0):** Die festen 15 Minuten wurden durch einen geplanten
+> Zeitpunkt `retry_at` ersetzt (siehe D17). Die Unterscheidung „noch nicht bereit" ≠ „abgelehnt"
+> und die Höchstdauer von 6 Stunden bleiben unverändert.
+
 ## D10 – Passwort in der Datenbank statt in der .env
 Der argon2-Hash wird in der Datenbank gespeichert. So kann `./tulipa password` und das
 Dashboard das Passwort ändern, ohne dass jemand die `.env` bearbeiten muss, und es gibt keine
@@ -84,3 +92,179 @@ schlechter ist als die aktive Version. Er wird nie automatisch aktiviert.
 Momentum: Stop-Loss 10 %, Kursziel 35 %; Liquiditäts-Ausbruch: 9 % / 30 %. Mit typischen
 Solana-Kosten (~3–4 % für Kauf + Verkauf bei 2 €) ergibt das knapp über 2:1 nach Kosten. Engere
 Ziele würden die 2:1-Regel nach Kosten fast nie erfüllen.
+
+## D14 – GeckoTerminal: 4 Abfragen/Minute, eine Abfrage pro Zeitfenster (v1.1.0)
+Die öffentliche GeckoTerminal-API erlaubt ohne Schlüssel laut Dokumentation **ca. 5 Abfragen pro
+Minute** (nicht ~10, wie im Überarbeitungs-Auftrag angenommen – siehe `DATA_SOURCES.md`) und
+erneuert ihre Listen nur alle 60 Sekunden. v1.0.0 nutzte 5/min und lag damit genau am Limit.
+v1.1.0 nutzt **4/min** und einen Planer (`DiscoveryPlanner`), der pro Zeitfenster genau *eine*
+Abfrage stellt: Seite 1 der neuen Pools je Chain höchstens alle 60 s (öfter liefert der Cache
+nichts Neues), reihum statt drei Abfragen auf einmal. Ist die Beobachtungsliste leer
+(Kaltstart), kommen alle 300 s abwechselnd „Trending Pools" und Seite 2 der neuen Pools hinzu.
+Ein Schlüssel ist weiterhin nicht nötig; mit CoinGecko-Demo-Schlüssel gilt das höhere Limit.
+
+## D15 – Getrennte Schleifen und ein Budget mit Vorrang (v1.1.0)
+Statt eines 90-Sekunden-Zyklus, in dem Suche, Prüfung und Beobachtung nacheinander liefen,
+gibt es eigene Schleifen: Suche (Schritt alle ≤ 15 s), Prüfung (10 s), Beobachtung (45 s),
+offene Positionen (5 s), Gesundheit (5 s). Jede meldet ihren letzten erfolgreichen Lauf. Alle
+teilen sich die Rate-Limiter der Quellen; wer wartet, wird nach Vorrang bedient:
+**Positionen > Beobachtungsliste > Sicherheitsprüfung > Suche**. Damit niemand verhungert,
+steigt die Priorität wartender Anfragen alle 20 s um eine Stufe (Positionen bleiben immer
+vorne). Die Limiter vergeben Abfragen gleichmäßig verteilt (Eimer-Größe 1) – die
+dokumentierten Limits werden nie überschritten (Test in virtueller Zeit).
+
+## D16 – Schnell aufgeben statt warten: Fail-fast und Schutzschalter (v1.1.0)
+Netzwerkfehler und Zeitüberschreitungen werden nicht mehr mehrfach wiederholt. Nach 3 Fehlern
+in Folge öffnet ein Schutzschalter (Circuit Breaker): Die Quelle wird 30 s (dann 60, 120 … bis
+300 s, ±20 % Zufall) nicht gefragt, danach testet *eine* Probeanfrage, ob sie wieder da ist. So
+blockiert eine hängende Quelle keine andere Schleife mehr (v1.0.0: Suche stand bis zu 6 min
+still, siehe `PERFORMANCE.md`). HTTP 429 zählt nicht als Ausfall: Der Limiter wartet die
+angegebene `Retry-After`-Zeit ab. Kurze Wiederholungen gibt es nur bei 5xx und kaputtem JSON.
+
+## D17 – Geplante Neuprüfung (`retry_at`) und faire Warteschlange (v1.1.0)
+Migration 2 ergänzt `tokens.retry_at` und `tokens.retry_count` (nur neue Spalten, keine
+Daten werden verändert). „Zu jung" wird genau dann erneut geprüft, wenn das Paar alt genug ist
+(Erstellung + Mindestalter + 1 min); andere „noch nicht bereit"-Gründe nach 5, 10, dann alle
+15 Minuten, höchstens 6 Stunden lang. Die Warteschlange wird nach Fälligkeit
+(`COALESCE(retry_at, updated_at)`) und reihum je Chain abgearbeitet – v1.0.0 nahm immer die 60
+neuesten Token, ältere fällige verhungerten bei viel Betrieb. Alte Zeilen ohne `retry_at`
+werden wie bisher nach 15 Minuten wieder fällig.
+
+## D18 – Sicherheitsprüfung nach Budget statt fester Anzahl (v1.1.0)
+`max_checks_per_cycle = 4` entfällt. Pro Durchlauf wird so viel geprüft, wie das kleinste
+Sicherheits-Limit in 60 s erlaubt (heute GoPlus 10/min → 10 Prüfungen), mit 3 parallelen
+Arbeitern (`TULIPA_SECURITY_WORKERS`, 1–5). Die Quellen eines Tokens (z. B. GoPlus + RugCheck) werden
+gleichzeitig gefragt; fällt eine aus, gilt dieselbe `safe()`-Regel wie bisher. Reihenfolge:
+früher Verschobene zuerst, dann nach Qualität (Liquidität × Volumen). **Was** akzeptiert wird,
+ist unverändert (FilterRules, Sicherheitsregeln).
+
+## D19 – Positionen alle 5 s, Beobachtungsliste bis 90 je Chain (v1.1.0)
+DexScreener erlaubt 300 Abfragen/min für Paar-Daten; Tulipa nutzt höchstens 120/min (unverändert).
+Planung (je Minute, 3 Chains): Positionen alle 5 s, eine Abfrage je Chain mit offener Position
+→ max. 36; Beobachtung alle 45 s, 30 Adressen je Abfrage, 90 Token je Chain → 3 × 3 × 60/45 =
+12; Prüfung realistisch ≤ 1 Abfrage je Chain und Durchlauf (10 s) → ≤ 18; Wechselkurs der
+Grundwährung ~1,5. Summe ≈ 67,5/min ≈ **56 % von 120** (mit 100 Token je Chain ≈ 60 %). Damit
+bleibt Reserve; mehr als 90 je Chain wird nicht erlaubt (`TULIPA_MAX_WATCHLIST_PER_CHAIN`, 10–100).
+Gemessen in der Simulation: siehe `PERFORMANCE.md`.
+
+## D20 – Gebündelte Schreibzugriffe (v1.1.0)
+Marktdaten der Beobachtungsliste werden je Chain in *einer* Transaktion mit `executemany`
+geschrieben statt Zeile für Zeile. Neue Indizes (Migration 2) beschleunigen Warteschlange und
+Trichter-Auswertung (`GET /api/pipeline`). Die Auswertung liest nur vorhandene Tabellen – es
+gibt keine zusätzliche Buchführung, die nach einem Neustart falsch sein könnte.
+
+## D21 – Ruhige, ehrliche Ampel: Schwere nach Wirkung und Dauer (v1.1.0)
+Bisher machte jede nicht-„info"-Meldung die Ampel sofort gelb – auch eine Quelle, die nur
+eine Minute hakte (simuliert: 2 min Wechselkurs-Ausfall → 30 min gelb). Jetzt:
+* **Rot** bleibt unverändert (Not-Aus, Sicherheitsstopp, Tagesverlustgrenze).
+* **Blau „Aufwärmen" (TUL-108)** direkt nach dem Start, bis Wechselkurs, Selbsttest der
+  Quellen, erste Suche und erste Marktdaten da sind – höchstens 5 Minuten.
+* Kurze Quellen-Probleme (TUL-101, TUL-105, TUL-304) sind die ersten **5 Minuten** nur
+  „info"; danach „warning" (gelb).
+* Probleme nur einer Chain (deren Gebühren-RPC) erscheinen als **Chip an der Chain**, nie
+  als globale Warnung.
+* Sind ≥ 3 Quellen gleichzeitig mit Netzwerkfehlern weg, gibt es **eine** Karte
+  „Internetverbindung des Servers gestört" (TUL-107, sofort gelb) statt vieler Einzelkarten.
+* Es gibt eine Hauptmeldung, alle weiteren sind aufklappbar (`others`).
+Die Sicherheitsregeln selbst ändern sich nicht: Die Datenpause greift wie bisher sofort, nur
+die *Anzeige* wartet die 5 Minuten ab.
+
+## D22 – Wechselkurs: gespeichert und mit EZB als Ersatz (v1.1.0)
+Der letzte gültige USD→EUR-Kurs wird in `settings` (`fx_last`) gespeichert und beim Start
+geladen, wenn er jünger als `fx_max_age_hours` (96 h) ist. Fällt Frankfurter aus, wird der
+gleiche EZB-Referenzkurs direkt beim EZB Data Portal geholt (ohne Schlüssel). Die
+Plausibilitätsgrenze 0,5 < Kurs < 2 gilt für beide Quellen und für den gespeicherten Wert.
+Ohne gültigen Kurs versucht der Bot es nach 60 s erneut statt erst nach 30 min.
+
+
+## D23 – Eine Versionsquelle: Datei `VERSION` (v1.1.0)
+Die Version steht nur in `VERSION` im Wurzelordner. Das Backend liest sie (`core/version.py`,
+im Image `/app/VERSION`), `install.sh` und `./tulipa` lesen sie, das Image-Tag in `.env`
+(`TULIPA_IMAGE_TAG`) wird daraus gesetzt. `frontend/package.json` kann die Datei ohne
+`@types/node` nicht zur Build-Zeit lesen; deshalb trägt sie dieselbe Nummer, und
+`tests/test_version.py` erzwingt die Gleichheit (VERSION = Backend = package.json = Lockfile,
+und CHANGELOG hat einen Abschnitt dafür).
+
+## D24 – Fertiges Image aus GHCR, lokaler Build als Rückfall (v1.1.0)
+`release.yml` baut bei jedem Push auf `main` (`edge`) und bei Tags `vX.Y.Z` (`X.Y.Z`, `X.Y`,
+`latest`) ein Image für amd64 und arm64 und veröffentlicht es in der GitHub Container Registry –
+keine neue Infrastruktur, nur GitHub. `docker-compose.yml` nennt `image:` **und** `build: .`:
+`install.sh` und `./tulipa update` versuchen zuerst `docker compose pull`, scheitert das
+(Paket noch privat, kein Netz, Tag fehlt), bauen sie lokal wie in v1.0.0. Das Tag ist die
+Version aus `VERSION`, damit Code-Stand und Image zusammenpassen; `latest` wird nie stillschweigend
+genutzt. Nach dem ersten Veröffentlichen muss das GHCR-Paket einmal von Hand auf „public“ gestellt
+werden, sonst greift immer der lokale Build.
+
+## D25 – Lokaler Modus als Compose-Override statt zweiter Stack (v1.1.0)
+`./install.sh --local` schreibt `COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml` in die
+`.env`. Der Override bindet nur `127.0.0.1:8000`, ersetzt den Bind-Mount durch das benannte Volume
+`tulipa-data` (`!override`, vermeidet Rechteprobleme mit UID 10001 auf Docker Desktop/WSL2/macOS)
+und es wird nur der Dienst `app` gestartet – Caddy bleibt im Server-Modus unverändert. Kein Root,
+keine Firewall-Änderung, kein Swap. Alte Installationen ohne `COMPOSE_FILE` verhalten sich wie bisher.
+Sicherungen liegen im Volume; `./tulipa backup` kopiert sie zusätzlich nach `./backups/`.
+
+## D26 – Sicheres Update mit automatischem Zurückrollen (v1.1.0)
+`./tulipa update`: (1) Sicherung, ohne Sicherung kein Update; (2) `git pull --ff-only`;
+(3) `TULIPA_IMAGE_TAG` = neue Version, Pull mit Build-Rückfall; (4) Start und Gesundheitsprüfung
+(Docker-Health „healthy“ **und** `/api/health` antwortet) bis 90 s; (5) sonst `git reset --keep`
+auf den alten Commit, altes Tag zurück in `.env`, die alte Image-ID bekommt ihren Namen zurück,
+Neustart und erneute Prüfung. Die Datenbank wird beim Zurückrollen nicht automatisch ersetzt
+(Migrationen sind append-only; v1.1.0 fügt nur Spalten und Indizes hinzu, v1.0.0 schreibt mit
+expliziten Spaltenlisten – nach Code-Durchsicht kompatibel, nicht als Test mit v1.0.0 ausgeführt); die Sicherung von vor dem
+Update wird angezeigt. Im Test (lokaler Modus, absichtlich kaputte Version 1.1.1) lief nach
+ca. 105 s inklusive Build wieder die vorherige Version.
+
+## D27 – Dashboard: Seiten als eigene Chunks, Diagramme nur bei Bedarf (v1.1.0)
+Jede Dashboard-Seite wird per `React.lazy` nachgeladen; Rolldown-`codeSplitting` legt das
+Framework (React, React DOM, Router) in einen eigenen, lange cachebaren Chunk `react` und alles
+Übrige aus `node_modules` – das ist recharts mit d3/redux-Helfern – in `charts`.
+`LazyEquityChart` lädt `charts` erst, wenn es mindestens zwei Kurvenpunkte gibt; eine frische
+Installation lädt die Diagramm-Bibliothek nie. Gemessen (`python -m bench.frontend`): erster
+Seitenaufruf 103,1 kB JS gzip statt 226 kB. Das Ziel „≤ 35 %“ (≈ 79 kB) wird **nicht** erreicht:
+allein der Framework-Chunk ist 81,6 kB gzip (aus Source-Map gemessen); weniger ginge nur mit
+einem anderen Framework, was ausgeschlossen ist. `manualChunks` (Rollup-Kompatibilität) wurde
+verworfen, weil es React als Abhängigkeit von recharts in `charts` zog (gemessen: 219 kB initial).
+Keine neue Abhängigkeit.
+
+## D28 – Schrift, Barrierefreiheit, ehrliches „Live“ (v1.1.0)
+Sora nur noch als latin-woff2 in 400/600/700 (je ~15 kB, vorab geladen per `<link rel=preload>`
+aus einem kleinen Vite-Plugin), statt aller Untermengen in woff und woff2. Navigations-Icons
+sind Inline-SVG (`aria-hidden`), keine Unicode-Zeichen mehr. Kontrast nach WCAG AA geprüft
+(gerechnet): `--color-muted` 5,5–6,6 : 1 auf allen Flächen; weiße Schrift auf `accent` hatte
+nur 3,4 : 1 → neue Füllfarben `accent-fill` (5,0 : 1) und `danger-fill` (5,1 : 1). Dazu
+Sprunglink „Zum Inhalt“, `prefers-reduced-motion`, Tabellenziffern. „Live verbunden“ gilt erst,
+wenn der Server wirklich etwas geschickt hat, und fällt nach 60 s Stille (Server pingt alle 25 s)
+zurück und verbindet neu. Gleiche gleichzeitige GET-Anfragen teilen sich eine Netzwerkanfrage;
+im versteckten Tab wird nicht abgefragt.
+
+## D29 – Lese-Isolation mit zweiter, nur lesender Verbindung (v1.1.0, Befund 10)
+Befund 10 bestätigt: Ein Test (`tests/test_read_isolation.py`) zeigte, dass eine API-Abfrage
+während einer offenen Schreibtransaktion deren unbestätigte Daten sah (gleiche Verbindung, Lesen
+ohne Lock). Jetzt: Lesen innerhalb der eigenen Transaktion auf der Schreibverbindung (sieht eigene
+Änderungen), alle anderen Lesezugriffe über eine zweite Verbindung `mode=ro` (WAL: sieht nur
+Bestätigtes, wartet nicht). In-Memory-Datenbanken (nur Tests) können keine zweite Verbindung
+haben; dort wartet das Lesen auf das Lock. Schreibzugriffe bleiben auf der einen Verbindung mit Lock.
+
+## D30 – Demo-Server und Bildschirmfotos (v1.1.0)
+`python -m bench.demo` startet die echte App in Echtzeit, nur die HTTP-Datenquellen sind durch
+den simulierten Markt aus `bench/world.py` ersetzt (keine Anfrage verlässt den Rechner). Alle
+Bildschirmfotos in `docs/screenshots/` stammen daraus (Playwright) und tragen sichtbar das Etikett
+„Simulierte Marktdaten – Demo“. Nicht im Docker-Image.
+
+## D31 – Bekannter Zielkonflikt: Schutzschalter verzögert die Entwarnung (v1.1.0)
+Die Endmessung (`PERFORMANCE.md`, Abschnitt v1.1.0) zeigt: Nach einem 20-minütigen Netzausfall
+bleibt die Ampel ~3 min länger gelb als in v1.0.0 (simuliert 23,6 statt 20,3 min), weil der
+Schutzschalter aus D16 seine Pause bis 300 s verlängert, bevor er wieder probiert. Bewusst so
+belassen: Während eines Ausfalls schont das die kostenlosen Anbieter, die Warnung kommt viel früher
+(8 s statt 36 s), und eine zu kurze Pause würde bei langen Ausfällen unnötig Anfragen verbrauchen.
+Möglicher späterer Schritt: kürzere Höchstpause (z. B. 120 s) – erst nach erneuter Simulation.
+
+## D32 – Virtuelle Zeit: auch Verbindungsaufbau zählt als echte Arbeit (v1.1.0)
+Der Regressionstest lief lokal grün, in der CI rot (Lücke der Positions-Schleife 36 s statt
+≤ 30 s). Ursache lag im Messwerkzeug, nicht im Bot: `bench/vtime.py` hielt die virtuelle Uhr nur
+während `aiosqlite`-Abfragen an, nicht beim Öffnen und Schließen einer Verbindung (Ziel der
+stündlichen Sicherung, Leseverbindung aus D29). Je nachdem, wie schnell der echte Thread war,
+sprang die Uhr dabei um bis zu ~45 s weiter. Jetzt zählen `_connect` und `close` mit; zehn Läufe
+unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene). Die v1.1.0-Zahlen in
+`PERFORMANCE.md` sind damit neu simuliert; die Baseline v1.0.0 ergab mit dem korrigierten
+Werkzeug exakt dieselben Werte.

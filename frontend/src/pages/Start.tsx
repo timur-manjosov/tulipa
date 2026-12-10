@@ -56,8 +56,8 @@ export function StartPage() {
             <p className="mt-4 rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm">{t("start.noPassword")}</p>
           )}
           <Link
-            to={status === "in" ? "/app/overview" : "/login"}
-            className="glow mt-8 inline-flex min-h-12 items-center rounded-2xl bg-accent px-8 text-base font-semibold text-white transition hover:bg-accent/85"
+            to={status === "in" ? "/app/cockpit" : "/login"}
+            className="glow mt-8 inline-flex min-h-12 items-center rounded-2xl bg-accent-fill px-8 text-base font-semibold text-white transition hover:bg-accent-fill/85"
           >
             {t("start.open")} →
           </Link>

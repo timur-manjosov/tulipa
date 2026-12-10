@@ -2,13 +2,19 @@
 #   app   = FastAPI (API + WebSocket + dashboard) and the six paper-trading agents
 #   caddy = reverse proxy; gets a free HTTPS certificate automatically if a domain is set
 # Only ports 80 and 443 are opened. Everything restarts automatically.
+#
+# v1.1.0: the app image is published ready-made on GitHub (GHCR). ./install.sh and
+# ./tulipa update first try "docker compose pull"; if that fails they build locally
+# from this repository ("build: ."), exactly as in v1.0.0.
+# Local mode (./install.sh --local) adds docker-compose.local.yml via COMPOSE_FILE in
+# .env: no Caddy, dashboard only on http://127.0.0.1:8000.
 
 name: tulipa
 
 services:
   app:
+    image: ghcr.io/timur-manjosov/tulipa:${TULIPA_IMAGE_TAG:-latest}
     build: .
-    image: tulipa-app:latest
     restart: unless-stopped
     env_file: .env
     environment:

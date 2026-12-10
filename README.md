@@ -21,25 +21,26 @@
 ## Inhalt
 
 1. [Was ist das?](#1-was-ist-das)
-2. [Was brauche ich?](#2-was-brauche-ich)
-3. [Installation Schritt für Schritt](#3-installation-schritt-für-schritt)
-4. [Erste Schritte im Dashboard](#4-erste-schritte-im-dashboard)
-5. [Alltag: die wichtigsten Befehle](#5-alltag-die-wichtigsten-befehle)
-6. [Probleme lösen (FAQ)](#6-probleme-lösen)
-7. [Glossar](#7-glossar)
-8. [Für Entwickler](#8-für-entwickler)
+2. [Schnellstart in 3 Schritten](#2-schnellstart-in-3-schritten)
+3. [Wo soll Tulipa laufen?](#3-wo-soll-tulipa-laufen) – [Server](#31-server-empfohlen-für-247) · [Linux-Desktop](#32-linux-desktop) · [Windows (WSL2)](#33-windows-mit-wsl2) · [macOS](#34-macos)
+4. [So sieht es aus, wenn es geklappt hat](#4-so-sieht-es-aus-wenn-es-geklappt-hat)
+5. [Erste Schritte im Dashboard](#5-erste-schritte-im-dashboard)
+6. [Alltag: die wichtigsten Befehle](#6-alltag-die-wichtigsten-befehle)
+7. [Probleme lösen (FAQ)](#7-probleme-lösen)
+8. [Glossar](#8-glossar)
+9. [Für Entwickler](#9-für-entwickler)
 
 ---
 
 ## 1. Was ist das?
 
-Tulipa ist ein Programm, das auf deinem eigenen Server läuft. Es sucht rund um die Uhr nach neuen
+Tulipa ist ein Programm, das auf deinem eigenen Server oder Computer läuft. Es sucht rund um die Uhr nach neuen
 Memecoins auf drei Blockchains (Solana, Ethereum, Base), prüft sie auf typische Betrugsmuster und
 **simuliert** Käufe und Verkäufe – mit realistischen Gebühren, aber nur mit Spielgeld.
 Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum er es tut und wie gut
 (oder schlecht) es läuft.
 
-<p align="center"><img src="docs/screenshots/overview.png" width="860" alt="Dashboard Übersicht"></p>
+<p align="center"><img src="docs/screenshots/cockpit.png" width="860" alt="Cockpit (mit simulierten Marktdaten)"><br><sub>Cockpit – Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 **Wichtig zu wissen:**
 
@@ -48,11 +49,62 @@ Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum 
 - Der Bot ändert seine Strategie **nie selbst**. Verbesserungen sind nur Vorschläge, die du per Klick freigibst.
 - Nach **30 Tagen Testphase** bekommst du automatisch einen ehrlichen Bericht. Danach läuft der Bot einfach weiter – weiterhin nur mit Spielgeld.
 
-## 2. Was brauche ich?
+## 2. Schnellstart in 3 Schritten
+
+| | Server (rund um die Uhr) | Eigener Computer (lokal) |
+|---|---|---|
+| **1. Vorbereiten** | Linux-Server mit Ubuntu 24.04 oder Debian 12/13 mieten, per SSH verbinden ([Anleitung](#31-server-empfohlen-für-247)) | Docker installieren: [Linux](#32-linux-desktop) · [Windows/WSL2](#33-windows-mit-wsl2) · [macOS](#34-macos) |
+| **2. Installieren** | Befehl A (unten) kopieren, einfügen, Enter | Befehl B (unten) kopieren, einfügen, Enter |
+| **3. Öffnen** | Die angezeigte Adresse im Browser öffnen, mit deinem Passwort anmelden | `./tulipa open` oder http://127.0.0.1:8000 öffnen |
+
+**Befehl A – Server:**
+
+```bash
+S=$([ "$(id -u)" -eq 0 ] || echo sudo); $S apt-get -o DPkg::Lock::Timeout=300 update && $S apt-get -o DPkg::Lock::Timeout=300 install -y git && git clone https://github.com/timur-manjosov/tulipa.git && cd tulipa && $S ./install.sh
+```
+
+**Befehl B – eigener Computer** (Docker muss laufen, kein Root nötig):
+
+```bash
+git clone https://github.com/timur-manjosov/tulipa.git && cd tulipa && ./install.sh --local
+```
+
+Der Installer prüft vorher Arbeitsspeicher, Speicherplatz, Ports, Namensauflösung und jede Datenquelle
+(✅/⚠️/❌ mit Antwortzeit) und bricht bei echten Hindernissen **vor** der Installation mit einer Erklärung ab.
+Dann lädt er das fertige Programm (oder baut es selbst, falls das nicht klappt), startet es und testet es.
+
+<details>
+<summary><b>Optionen für Fortgeschrittene</b></summary>
+
+| Option | Wirkung |
+|---|---|
+| `--local` | Lokaler Modus: kein Root, keine Firewall, kein HTTPS, nur `http://127.0.0.1:8000` |
+| `--yes` | keine Rückfragen (für Skripte) |
+| `--generate-password` | zufälliges Passwort erzeugen und am Ende **einmal** anzeigen |
+| `--password-stdin` | Passwort aus der Standardeingabe lesen, z. B. `printf '%s\n' "$PW" \| ./install.sh --local --yes --password-stdin` |
+| `--domain trading.example.com` | Domain direkt setzen (Server) |
+| `--lang de\|en` | Sprache |
+</details>
+
+## 3. Wo soll Tulipa laufen?
+
+| Plattform | Modus | Stand in v1.1.0 |
+|---|---|---|
+| Ubuntu 24.04 / Debian 12/13 Server (x86-64) | Server | **empfohlen.** Server-Pfad des Installers mit `bash -n` und ShellCheck geprüft; in v1.1.0 **nicht** auf einem echten Server neu getestet. |
+| Linux-Desktop (x86-64) | lokal | **getestet:** Installation, Status, Sicherung, Wiederherstellung, Update und automatisches Zurückrollen automatisiert unter Ubuntu 24.04 mit Docker. |
+| Windows 10/11 mit WSL2 + Docker Desktop | lokal | **nicht geprüft.** WSL-Erkennung und Browser-Öffnen sind eingebaut, aber ungetestet. |
+| macOS (Apple Silicon / Intel) + Docker Desktop | lokal | **nicht geprüft.** Skripte sind für die macOS-Bash 3.2 geschrieben, aber nicht auf einem Mac getestet. |
+| ARM64-Server (z. B. Raspberry Pi 4/5 mit 64-Bit-OS) | Server/lokal | **nicht geprüft.** Ein ARM64-Programm wird mitgebaut. |
+
+**Server oder eigener Computer?** Der Bot arbeitet nur, solange der Rechner läuft. Auf einem Server läuft er
+rund um die Uhr; auf dem eigenen Computer pausiert er, wenn du ihn zuklappst oder ausschaltest. Die 30-Tage-Testphase
+ist für einen Server gedacht.
+
+### 3.1 Server (empfohlen für 24/7)
 
 | | |
 |---|---|
-| **Einen Linux-Server** (zur Miete, „VPS“ oder „Cloud-Server“) | **Ubuntu 24.04** oder **Debian 12/13** empfohlen. Mindestens **2 GB RAM, 1 CPU-Kern, 20 GB Speicher**. |
+| **Linux-Server** (zur Miete, „VPS“ oder „Cloud-Server“) | **Ubuntu 24.04** oder **Debian 12/13**. Mindestens **2 GB RAM, 1 CPU-Kern, 20 GB Speicher**. |
 | **Optional: eine eigene Domain** | z. B. `trading.meinname.de`. Damit wird die Verbindung automatisch verschlüsselt (HTTPS). |
 | **Einen Computer mit Internet** | Windows, macOS oder Linux – nur um dich mit dem Server zu verbinden. |
 
@@ -60,66 +112,25 @@ Im Dashboard „Y NOT AI TRADING“ siehst du jederzeit, was der Bot tut, warum 
 **4–10 € pro Monat**. Eine Domain kostet grob **1–15 € pro Jahr**. Tulipa selbst ist kostenlos
 (MIT-Lizenz) und braucht keine kostenpflichtigen Dienste.
 
-## 3. Installation Schritt für Schritt
+**Schritt 1: Server mieten.** Miete einen Server mit **Ubuntu 24.04** (oder Debian 12/13). Du bekommst die
+**IP-Adresse** (z. B. `203.0.113.10`), einen **Benutzernamen** (meist `root`) und ein **Passwort** (oder du hinterlegst einen SSH-Schlüssel).
 
-### Schritt 1: Server mieten
-
-Miete bei einem Anbieter deiner Wahl einen Server mit **Ubuntu 24.04** (oder Debian 12/13).
-Nach der Bestellung bekommst du per E-Mail oder im Kundenbereich:
-
-- die **IP-Adresse** des Servers (z. B. `203.0.113.10`)
-- einen **Benutzernamen** (meist `root`) und ein **Passwort** (oder du hinterlegst einen SSH-Schlüssel)
-
-✅ **So sieht es aus, wenn es geklappt hat:** Du hast eine IP-Adresse und Zugangsdaten notiert.
-
-### Schritt 2: Mit dem Server verbinden (SSH)
-
-SSH ist eine sichere „Fernbedienung“ für den Server. Ersetze `203.0.113.10` durch deine IP-Adresse.
-
-**Windows 10/11:** Startmenü öffnen → „Terminal“ (oder „PowerShell“) eintippen → öffnen. Dann:
+**Schritt 2: Mit dem Server verbinden (SSH).** SSH ist eine sichere „Fernbedienung“ für den Server.
+Öffne auf Windows „Terminal“ (oder „PowerShell“), auf macOS Programme → Dienstprogramme → „Terminal“, auf Linux ein Terminal (Strg + Alt + T). Ersetze die IP-Adresse durch deine:
 
 ```
 ssh root@203.0.113.10
 ```
 
-**macOS:** Programme → Dienstprogramme → „Terminal“ öffnen. Dann:
+Beim ersten Mal `yes` eintippen und Enter drücken. Dann das Passwort eingeben (beim Tippen siehst du **keine Zeichen** – das ist normal).
 
-```
-ssh root@203.0.113.10
-```
-
-**Linux:** Terminal öffnen (meist Strg + Alt + T). Dann:
-
-```
-ssh root@203.0.113.10
-```
-
-Beim ersten Mal fragt dein Computer, ob du dem Server vertraust: `yes` eintippen und Enter drücken.
-Dann das Passwort eingeben (beim Tippen siehst du **keine Zeichen** – das ist normal) und Enter drücken.
-
-✅ **So sieht es aus, wenn es geklappt hat:** Du siehst eine Zeile wie `root@mein-server:~#` und kannst Befehle eintippen.
+✅ **Geklappt, wenn:** du eine Zeile wie `root@mein-server:~#` siehst.
 
 > 💡 **Kopieren und Einfügen im Terminal:** Windows: Rechtsklick fügt ein. macOS: Cmd + V. Linux: Strg + Umschalt + V.
 
-### Schritt 3: Installationsbefehl kopieren und ausführen
-
-Kopiere diesen **einen** Befehl komplett, füge ihn im Terminal ein und drücke Enter:
-
-```bash
-S=$([ "$(id -u)" -eq 0 ] || echo sudo); $S apt-get -o DPkg::Lock::Timeout=300 update && $S apt-get -o DPkg::Lock::Timeout=300 install -y git && git clone https://github.com/timur-manjosov/tulipa.git && cd tulipa && $S ./install.sh
-```
-
-Der Befehl lädt Tulipa herunter und startet den Einrichtungsassistenten. Falls Docker fehlt, wird es
-automatisch aus der **offiziellen Docker-Quelle** installiert (dauert 1–3 Minuten).
-
-✅ **So sieht es aus, wenn es geklappt hat:** Du wirst nach der Sprache gefragt: `1) Deutsch  2) English`.
-
-### Schritt 4: Assistent beantworten
-
-Der Assistent stellt nur zwei Fragen und erklärt jede davon:
-
-1. **Dashboard-Passwort** – mindestens 10 Zeichen, zweimal eingeben. Beim Tippen siehst du nichts – das ist normal.
-2. **Domain (optional)** – einfach **Enter** drücken, wenn du keine hast.
+**Schritt 3: Befehl A ausführen** (siehe [Schnellstart](#2-schnellstart-in-3-schritten)). Falls Docker fehlt, wird es
+automatisch aus der **offiziellen Docker-Quelle** installiert (1–3 Minuten). Der Assistent fragt nach Sprache,
+**Dashboard-Passwort** (mindestens 10 Zeichen, beim Tippen unsichtbar) und **Domain** (optional – einfach Enter, wenn du keine hast).
 
 <details>
 <summary><b>Ich habe eine Domain – wie richte ich sie ein?</b></summary>
@@ -135,34 +146,75 @@ Der Assistent stellt nur zwei Fragen und erklärt jede davon:
    Tulipa danach **automatisch und kostenlos**.
 </details>
 
-Danach baut der Assistent das Programm (beim ersten Mal 2–6 Minuten) und startet es.
+> ⚠️ **Ohne Domain** ist die Verbindung unverschlüsselt (http). Das funktioniert, aber mit Domain +
+> HTTPS ist es sicherer – vor allem für dein Passwort.
 
-✅ **So sieht es aus, wenn es geklappt hat:** Am Ende steht groß in Grün:
+### 3.2 Linux-Desktop
+
+1. Docker installieren: entweder **Docker Engine** mit Compose-Plugin nach der offiziellen Anleitung
+   ([docs.docker.com/engine/install](https://docs.docker.com/engine/install/)) oder **Docker Desktop**.
+2. Bei Docker Engine dich selbst zur Gruppe `docker` hinzufügen, dann ab- und wieder anmelden:
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+3. `git` installieren (z. B. `sudo apt-get install git`) und **Befehl B** ausführen.
+
+### 3.3 Windows mit WSL2
+
+1. **Docker Desktop für Windows** installieren und beim Einrichten „WSL 2“ verwenden.
+2. Eine Linux-Umgebung installieren: PowerShell öffnen und `wsl --install -d Ubuntu` eingeben, danach neu starten.
+3. In Docker Desktop: *Settings → Resources → WSL integration* → bei **Ubuntu** den Schalter einschalten.
+4. Das Programm **Ubuntu** im Startmenü öffnen und dort **Befehl B** ausführen. Wichtig: im Linux-Ordner
+   (`~`) bleiben, **nicht** unter `/mnt/c/…` installieren – das ist deutlich langsamer.
+5. Das Dashboard öffnest du im normalen Windows-Browser unter http://127.0.0.1:8000 (oder `./tulipa open`).
+
+Der Bot läuft nur, solange Windows an ist und Docker Desktop läuft.
+
+### 3.4 macOS
+
+1. **Docker Desktop für Mac** installieren (Apple Silicon oder Intel) und einmal starten.
+2. Programme → Dienstprogramme → **Terminal** öffnen. Fehlt `git`, bietet macOS beim ersten `git`-Befehl die Installation an.
+3. **Befehl B** ausführen. Das Dashboard öffnet `./tulipa open` im Standard-Browser.
+
+Der Bot läuft nur, solange der Mac wach ist und Docker Desktop läuft.
+
+## 4. So sieht es aus, wenn es geklappt hat
+
+Am Ende der Installation steht groß in Grün (Beispiel aus einem echten Testlauf im lokalen Modus):
 
 ```
 ==================================================================
   FERTIG! Dein Dashboard ist erreichbar unter:
 
-      http://203.0.113.10
+      http://127.0.0.1:8000
+
 ==================================================================
+
+• Öffne die Adresse im Browser und melde dich mit deinem Passwort an.
+• In den ersten Minuten ist die Ampel blau (Aufwärmen) – das ist normal.
+• In den ersten Stunden ist es normal, dass noch keine Trades passieren.
+• Live-Ansicht im Terminal: ./tulipa watch     Hilfe: ./tulipa doctor     Menü: ./tulipa
 ```
 
-> ⚠️ **Ohne Domain** ist die Verbindung unverschlüsselt (http). Das funktioniert, aber mit Domain +
-> HTTPS ist es sicherer – vor allem für dein Passwort.
+Auf einem Server steht dort `https://deine-domain` bzw. `http://<IP-Adresse>`. Davor zeigt der
+**Abschluss-Selbsttest**: „Bot läuft und ist gesund“, „Schnittstelle antwortet“, „Anmeldeseite wird ausgeliefert“.
+Klappt ein Punkt nicht, steht dort „FERTIG – aber mit Problemen“ mit dem nächsten Schritt.
 
-### Schritt 5: Dashboard öffnen und einloggen
+### Was ist in den ersten Minuten normal?
 
-Öffne die angezeigte Adresse in deinem Browser (Chrome, Firefox, Safari, Edge – auch auf dem Handy).
-Klicke auf **„Dashboard öffnen“** und melde dich mit deinem Passwort an.
+| Zeit nach dem Start | Was du siehst | Bedeutung |
+|---|---|---|
+| 0–5 Minuten | Ampel **blau „Aufwärmen“** (TUL-108) mit Checkliste: Wechselkurs, Datenquellen, erste Suche, erste Marktdaten | Der Bot sammelt Startdaten. Spätestens nach 5 Minuten ist die Aufwärmphase vorbei. |
+| erste Minuten | Kleine graue/gelbe Chips an einzelnen Quellen oder Chains | Eine Quelle antwortet kurz nicht. Für 5 Minuten zählt das nur als Hinweis; der Bot versucht es automatisch erneut. |
+| nach einigen Minuten | Im **Trichter** tauchen „gefunden“ und „geprüft“ auf | In einer Simulation mit Testdaten kam der erste Token nach **1–5 Minuten** auf die Beobachtungsliste (simuliert, nicht gemessen). |
+| erste Stunden | **Noch keine Trades** | Die meisten neuen Memecoins fallen durch die Sicherheitsprüfung, oder die Kosten wären zu hoch. Das ist gewollt. |
+| jederzeit | Gelb „Internetverbindung des Servers gestört“ (TUL-107) | Mehrere Quellen gleichzeitig nicht erreichbar – meist liegt es am Internet des Rechners. `./tulipa doctor` |
 
-<p align="center"><img src="docs/screenshots/start.png" width="760" alt="Startbildschirm"></p>
-
-✅ **So sieht es aus, wenn es geklappt hat:** Du siehst die Übersicht mit der Ampel „Systemstatus: Grün“.
-
-## 4. Erste Schritte im Dashboard
+## 5. Erste Schritte im Dashboard
 
 | Seite | Was du dort siehst |
 |---|---|
+| **Cockpit** (Startseite) | Ampel mit einem Satz, warum · **Trichter** gefunden → geprüft → beobachtet → blockiert → gekauft (mit Wartezeiten und häufigsten Ablehnungsgründen) · offene Positionen mit Stop-Loss/Kursziel-Balken · Aktivitäten · Datenquellen mit Antwortzeit und Budget · Kapitalkurve (1 T / 7 T / 30 T / alles). |
 | **Übersicht** | Startkapital, aktuelles Kapital, Gewinn/Verlust heute und gesamt, Kennzahlen, Kapitalkurve, 30-Tage-Fortschritt und die **Ampel „Systemstatus“** (Grün = alles ok, Gelb = Warnung, Rot = gestoppt – immer mit einem Satz, warum). |
 | **Ziel** | Das Ziel „1.000 € netto pro Monat“ – nüchtern gerechnet. Bei 100 € Kapital wären **+1.000 % pro Monat** nötig. Das Modul sagt das ehrlich. |
 | **Chains** | Vergleich Solana / Ethereum / Base: wo es Bewegung gibt, wo genug Liquidität ist, wo die Gebühren am niedrigsten sind. |
@@ -173,15 +225,15 @@ Klicke auf **„Dashboard öffnen“** und melde dich mit deinem Passwort an.
 | **Bericht** | Zwischenstand und – nach Tag 30 – der Abschlussbericht zum Herunterladen. |
 | **Live-Logs**, **Einstellungen**, **Hilfe & Glossar** | Alles, was passiert · Sprache, optionale Keys, Passwort · Erklärungen aller Fachbegriffe. |
 
-<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agenten-Seite"></p>
+<p align="center"><img src="docs/screenshots/agents.png" width="860" alt="Agenten-Seite (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
-**Was ist in den ersten Stunden normal?**
+**Was ist in den ersten Stunden normal?** (siehe auch [die ersten Minuten](#was-ist-in-den-ersten-minuten-normal))
 
 - **Noch keine Trades.** Die meisten neuen Memecoins fallen durch die Sicherheitsprüfung (Honeypot, zu wenig Liquidität, zu viele Token bei wenigen Wallets …). Das ist gewollt.
 - **Viele Signale werden abgelehnt, weil die Kosten zu hoch wären.** Bei Positionen von ca. 2 € machen Netzwerkgebühren – vor allem auf **Ethereum** bei höheren Gaspreisen – fast jeden Trade unrentabel. Der Bot rechnet bei jedem Signal mit dem **aktuellen** Gaspreis nach und lehnt solche Trades korrekt ab (sichtbar auf der Seite Agenten).
 - Leere Felder zeigen **„–“** oder „Noch keine Daten – der Bot sammelt gerade Informationen“. Es werden nie Beispielwerte angezeigt.
 
-<p align="center"><img src="docs/screenshots/mobile-overview.png" width="300" alt="Dashboard auf dem Handy"></p>
+<p align="center"><img src="docs/screenshots/mobile-cockpit.png" width="300" alt="Dashboard auf dem Handy (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 **Die festen Sicherheitsregeln** (kann niemand umgehen, auch kein Agent):
 
@@ -190,46 +242,54 @@ Klicke auf **„Dashboard öffnen“** und melde dich mit deinem Passwort an.
 - Pflicht-Stop-Loss, kein Nachkaufen von Verlierern, mindestens **2:1** Chance-Risiko **nach** allen Kosten
 - keine Trades bei veralteten, unvollständigen oder widersprüchlichen Daten, unklaren Gebühren oder fehlendem Wechselkurs
 
-## 5. Alltag: die wichtigsten Befehle
+## 6. Alltag: die wichtigsten Befehle
 
-Verbinde dich per SSH mit dem Server und wechsle in den Tulipa-Ordner:
+Auf dem Server per SSH verbinden, auf dem eigenen Computer ein Terminal öffnen, dann in den Tulipa-Ordner wechseln:
 
 ```
 cd ~/tulipa
 ```
 
+Am einfachsten: nur `./tulipa` eingeben – dann erscheint ein **nummeriertes Menü**.
+
 | Befehl | Was er tut |
 |---|---|
-| `./tulipa status` | Kurzer Status: Kapital, offene Positionen, Sperren |
+| `./tulipa` | Menü mit allen Aktionen |
+| `./tulipa status` | Kurzstatus: Ampel, Kapital, offene Positionen, Trichter, Datenquellen (`--json` für Programme) |
+| `./tulipa watch` | **Live-Ansicht** im Terminal, aktualisiert sich alle 3 Sekunden (beenden mit `q` oder Strg + C) |
+| `./tulipa open` | Dashboard im Browser öffnen (zeigt sonst die Adresse an) |
 | `./tulipa doctor` | **Prüft alles** und erklärt Probleme mit Lösung |
-| `./tulipa update` | Neueste Version holen und neu starten – deine Daten bleiben erhalten |
+| `./tulipa update` | Neueste Version: erst Sicherung, dann Update, Gesundheitsprüfung (bis 90 s) und bei Problemen **automatisches Zurückrollen**. Zeigt danach, was neu ist. |
+| `./tulipa version` | Installierte und laufende Version |
 | `./tulipa backup` | Datenbank sofort sichern (mit Datum). Zusätzlich passiert das jeden Tag automatisch. |
-| `./tulipa restore` | Eine Sicherung zurückspielen |
-| `./tulipa stop` / `./tulipa start` | Anhalten / starten |
+| `./tulipa restore` | Eine Sicherung zurückspielen (der aktuelle Stand wird vorher gesichert) |
+| `./tulipa stop` / `./tulipa start` / `./tulipa restart` | Anhalten / starten / neu starten |
 | `./tulipa logs` | Live mitlesen, was passiert (beenden mit Strg + C) |
 | `./tulipa password` | Neues Dashboard-Passwort setzen |
 | `./tulipa setup` | Sprache oder Domain ändern |
 | `./tulipa killswitch on` | **Not-Aus**: sofort keine neuen Trades mehr |
 | `./tulipa killswitch off` | Not-Aus aufheben (mit Rückfrage) |
 
-Jeden Befehl einzeln kopieren, z. B.:
+**Wo liegen die Daten?** Server: im Ordner `data/` neben dem Programm (Sicherungen in `data/app/backups/`).
+Lokaler Modus: in einem Docker-Volume (`tulipa_tulipa-data`); `./tulipa backup` legt zusätzlich eine Kopie in `backups/` neben dem Programm ab.
+
+✅ **So sieht es aus, wenn es geklappt hat** (`./tulipa status` direkt nach dem Start):
 
 ```
-./tulipa status
-```
+Y NOT AI TRADING  ·  Nur Paper-Trading (Spielgeld)
+● Ampel: Blau – Aufwärmen – 2 von 4 Schritten erledigt.
+  Läuft seit 0 min
 
-✅ **So sieht es aus, wenn es geklappt hat:**
+💶 Frei: 100.00 €  ·  investiert: 0.00 €  ·  abgeschlossene Trades: 0  ·  Testphase Tag 1
 
-```
-💶 Freies Kapital: 100.00 € · investiert: 0.00 € (0 offene Positionen)
-📊 Abgeschlossene Trades: 0 · Testphase: Tag 1
-🛡️ Sperren: keine
+Trichter (letzte Stunde)
+  gefunden 0 → geprüft 0 → beobachtet 0 → gekauft 0   (0.0 Prüfungen/h)
 ```
 
 **Not-Aus:** Im Dashboard unter **Sicherheit** gibt es einen großen roten Knopf. Er wird **nur von Hand**
 wieder aufgehoben – mit Bestätigung. Offene Positionen werden weiter überwacht und über ihren Stop-Loss geschützt.
 
-## 6. Probleme lösen
+## 7. Probleme lösen
 
 **Immer zuerst:**
 
@@ -237,10 +297,11 @@ wieder aufgehoben – mit Bestätigung. Offene Positionen werden weiter überwac
 cd ~/tulipa && ./tulipa doctor
 ```
 
-Der Doctor prüft Docker, die Dienste, Ports 80/443, die Domain, alle Datenquellen, Speicherplatz,
-Datenbank und Uhrzeit. Jeder Punkt bekommt ✅, ⚠️ oder ❌ – und bei Problemen steht darunter, was zu tun ist.
+Der Doctor prüft Docker und Compose-Version, die Dienste, die laufende Version, Ports (80/443 bzw. 8000 lokal), die Domain,
+IPv4/IPv6, Namensauflösung, jede Datenquelle per HTTPS mit Antwortzeit, Datenbank, Speicherplatz, Arbeitsspeicher und Uhrzeit
+(und erkennt WSL2/macOS). Jeder Punkt bekommt ✅, ⚠️ oder ❌ – und bei Problemen steht darunter, was zu tun ist.
 
-<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Sicherheitsseite mit Not-Aus"></p>
+<p align="center"><img src="docs/screenshots/safety.png" width="860" alt="Sicherheitsseite mit Not-Aus (simulierte Marktdaten)"><br><sub>Bildschirmfoto mit simulierten Marktdaten</sub></p>
 
 Die Codes (`TUL-…`) sind überall dieselben: in den Logs, im Dashboard und hier.
 
@@ -250,6 +311,7 @@ Die Codes (`TUL-…`) sind überall dieselben: in den Logs, im Dashboard und hie
 **Ursache:** Der Server läuft nicht, die Dienste sind gestoppt oder eine Firewall blockiert Port 80/443.
 **Lösung:** `./tulipa doctor` ausführen. Wenn ein Dienst nicht läuft: `./tulipa start`. Viele Anbieter haben
 eine eigene „Cloud-Firewall“ im Kundenbereich – dort Port **80** und **443** (TCP) freigeben.
+**Lokaler Modus:** Läuft Docker Desktop? Ist Port 8000 von einem anderen Programm belegt? `./tulipa doctor` zeigt es.
 </details>
 
 <details>
@@ -341,6 +403,9 @@ liegen in `~/tulipa/data/app/backups` und können gelöscht werden. Danach `./tu
 **Ursache:** Keine Internetverbindung, oder Dateien im Tulipa-Ordner wurden von Hand geändert.
 **Lösung:** `git status` zeigt geänderte Dateien. Mit `git checkout -- .` werden sie zurückgesetzt
 (deine Daten in `data/` und die `.env` bleiben unberührt). Dann erneut `./tulipa update`.
+**„Die neue Version ist nicht gesund gestartet“:** Das Update rollt dann **automatisch** auf die vorherige Version
+zurück – Programmdateien und Programm-Abbild. Deine Daten bleiben erhalten; die Sicherung von vor dem Update wird
+angezeigt. Bitte `./tulipa logs` ansehen und ein Issue mit der Ausgabe von `./tulipa doctor` anlegen.
 </details>
 
 <details>
@@ -356,7 +421,37 @@ liegen in `~/tulipa/data/app/backups` und können gelöscht werden. Danach `./tu
 **Lösung:** `./tulipa doctor` (Speicherplatz!). Notfalls mit `./tulipa restore` die letzte Sicherung einspielen.
 </details>
 
-## 7. Glossar
+<details>
+<summary><b>16. „Internetverbindung des Servers gestört“ (TUL-107)</b></summary>
+
+**Ursache:** Mehrere Datenquellen sind gleichzeitig nicht erreichbar – das liegt fast immer an der Internetverbindung des Servers bzw. deines Rechners, nicht an den Quellen.
+**Ist das schlimm?** Nein. Ohne Daten eröffnet der Bot keine neuen Trades; sobald die Verbindung zurück ist, arbeitet er weiter.
+**Lösung:** 1. Prüfen, ob der Rechner Internet hat. 2. `./tulipa doctor` zeigt, welche Quellen erreichbar sind. 3. Bei WSL2 oder VPN: Verbindung neu aufbauen bzw. Rechner neu starten.
+</details>
+
+<details>
+<summary><b>17. „Aufwärmphase“ (TUL-108, blaue Ampel)</b></summary>
+
+**Ursache:** Der Bot ist gerade gestartet: Er lädt den Wechselkurs, prüft die Datenquellen und sucht die ersten Token.
+**Ist das schlimm?** Nein, das ist normal und dauert meist nur wenige Minuten (höchstens 5; danach zeigt der Bot eine konkrete Meldung, falls etwas fehlt).
+**Lösung:** Nichts tun. Die einzelnen Schritte stehen im Cockpit.
+</details>
+
+<details>
+<summary><b>18. „30-Tage-Bericht fertig“ (TUL-501) / „Kein Passwort gesetzt“ (TUL-602)</b></summary>
+
+**TUL-501:** Die Testphase ist vorbei, der Abschlussbericht liegt unter **Bericht** zum Herunterladen bereit. Nichts zu reparieren.
+**TUL-602:** Es ist noch kein Dashboard-Passwort gesetzt. **Lösung:** `./tulipa password` ausführen.
+</details>
+
+<details>
+<summary><b>19. „Unerwarteter Fehler“ (TUL-901)</b></summary>
+
+**Ursache:** Ein Programmteil ist auf einen Fehler gelaufen. Der Bot läuft weiter; Kapital und Sperren sind nicht betroffen.
+**Lösung:** Tritt es öfter auf: `./tulipa logs` und `./tulipa doctor`. Details stehen im ausklappbaren Bereich der Meldung.
+</details>
+
+## 8. Glossar
 
 | Begriff | Erklärung in einem Satz |
 |---|---|
@@ -380,7 +475,7 @@ liegen in `~/tulipa/data/app/backups` und können gelöscht werden. Danach `./tu
 | **Backtest** | Eine Strategie wird an alten Kursdaten ausprobiert – nur ein grober Hinweis, keine Garantie. |
 | **MEV / Sniper-Bots** | Andere Bots, die Transaktionen vorziehen, um Gewinn zu machen – kostet im echten Handel Geld, im Paper-Trading nicht. |
 
-## 8. Für Entwickler
+## 9. Für Entwickler
 
 <details>
 <summary><b>Architektur, lokale Entwicklung, Tests, Datenquellen, Entscheidungen</b></summary>
@@ -428,6 +523,26 @@ cd backend && ruff check . && mypy . && pytest -q        # externe APIs sind gem
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 docker build -t tulipa-app .
 ```
+
+### Messwerkzeuge (`backend/bench/`, nicht im Docker-Image)
+
+```bash
+cd backend
+python -m bench.pipeline              # Pipeline-Simulation: 2 h virtuelle Zeit, 5 Szenarien × 3 Seeds
+python -m bench.pipeline --scenario normal --seeds 1 --hours 1
+python -m bench.inprocess             # Python/SQLite-Kosten von watch_cycle und FILTER (echte Zeit)
+python -m bench.frontend              # Bundle-Größen aus frontend/dist (vorher npm run build)
+TULIPA_DATA_DIR=/tmp/demo python -m core.cli set-password   # einmalig
+TULIPA_DATA_DIR=/tmp/demo python -m bench.demo 8010   # echte App + simulierter Markt, http://127.0.0.1:8010
+```
+
+`tests/test_regression.py` führt die Pipeline-Simulation mit festem Seed in virtueller Zeit aus und
+prüft feste Schwellen (Szenario „busy“: ≥ 2,5× Prüfungen/h gegenüber v1.0.0, Limits, keine Schleifen-Stillstände).
+`tests/test_migration_v1.py` migriert eine echte v1.0.0-Datenbank und startet die App darauf.
+Bildschirmfotos entstehen mit `bench.demo` und tragen das Etikett „Simulierte Marktdaten“.
+
+Die Simulation nutzt den echten Orchestrator, echte Rate-Limiter und eine echte SQLite-Datei gegen
+Mock-APIs (`bench/world.py`) in virtueller Zeit. Ergebnisse und Annahmen: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 Pflichtfälle u. a.: kein Trade nach 1 % Tagesverlust; Kill-Switch ohne Login nicht aufhebbar; statischer
 Test gegen Signier-/Transaktionsfunktionen und Wallet-Bibliotheken; veraltete Daten verhindern Trades;

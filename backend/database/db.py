@@ -1,8 +1,14 @@
-"""Thin async SQLite wrapper (WAL mode, one connection, serialized writes).
+"""Thin async SQLite wrapper (WAL mode, serialized writes, isolated reads).
 
-One connection is enough for a single-process app and avoids "database is locked"
-surprises. ``transaction()`` groups writes atomically – e.g. a fill, its fees and the
-cash update are committed together or not at all.
+One write connection with a lock avoids "database is locked" surprises.
+``transaction()`` groups writes atomically – e.g. a fill, its fees and the cash update
+are committed together or not at all.
+
+Reads (v1.1.0, finding 10): a task inside its own transaction reads on the write
+connection and sees its own changes. Every other read uses a second, read-only
+connection, so it only ever sees committed data and never waits for a long
+transaction (WAL allows concurrent readers). An in-memory database cannot have a
+second connection; there, reads outside a transaction wait for the lock instead.
 """
 
 from __future__ import annotations
@@ -26,7 +32,12 @@ Params = Sequence[Any] | dict[str, Any]
 class Database:
     def __init__(self, path: Path | str) -> None:
         self.path = str(path)
+        # Read-only URI for the second (reader) connection; computed here, not in async code.
+        self._reader_uri = ""
+        if self.path != ":memory:":
+            self._reader_uri = Path(self.path).absolute().as_uri() + "?mode=ro"
         self._conn: aiosqlite.Connection | None = None
+        self._reader: aiosqlite.Connection | None = None
         self._lock = asyncio.Lock()
         # Per-task flag: only the task that opened the transaction joins it.
         self._in_tx_var: ContextVar[bool] = ContextVar(f"in_tx_{id(self)}", default=False)
@@ -42,8 +53,16 @@ class Database:
         await conn.execute("PRAGMA synchronous=NORMAL")
         self._conn = conn
         await self.migrate()
+        if self.path != ":memory:":
+            reader = await aiosqlite.connect(self._reader_uri, uri=True)
+            reader.row_factory = sqlite3.Row
+            await reader.execute("PRAGMA busy_timeout=5000")
+            self._reader = reader
 
     async def close(self) -> None:
+        if self._reader is not None:
+            await self._reader.close()
+            self._reader = None
         if self._conn is not None:
             await self._conn.close()
             self._conn = None
@@ -107,13 +126,22 @@ class Database:
             await self.conn.commit()
 
     async def fetchall(self, sql: str, params: Params = ()) -> list[Row]:
-        cur = await self.conn.execute(sql, params)
-        rows = await cur.fetchall()
-        return list(rows)
+        if self._in_tx_var.get():
+            return list(await (await self.conn.execute(sql, params)).fetchall())
+        if self._reader is not None:
+            return list(await (await self._reader.execute(sql, params)).fetchall())
+        async with self._lock:
+            return list(await (await self.conn.execute(sql, params)).fetchall())
 
     async def fetchone(self, sql: str, params: Params = ()) -> Row | None:
-        cur = await self.conn.execute(sql, params)
-        row: Row | None = await cur.fetchone()
+        row: Row | None
+        if self._in_tx_var.get():
+            row = await (await self.conn.execute(sql, params)).fetchone()
+        elif self._reader is not None:
+            row = await (await self._reader.execute(sql, params)).fetchone()
+        else:
+            async with self._lock:
+                row = await (await self.conn.execute(sql, params)).fetchone()
         return row
 
     async def get_setting(self, key: str, default: str | None = None) -> str | None:

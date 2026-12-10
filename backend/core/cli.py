@@ -10,19 +10,18 @@ from __future__ import annotations
 import argparse
 import asyncio
 import getpass
+import json
 import shutil
 import sqlite3
 import sys
-from datetime import date
 from pathlib import Path
 
 import httpx
 
 from api import auth
-from core import clock
+from core import clock, terminal
 from core.config import get_settings
 from core.http import USER_AGENT
-from core.money import D, eur
 from database.db import Database
 
 SETTINGS = get_settings()
@@ -166,41 +165,23 @@ def cmd_restore(name: str) -> int:
 
 
 # ------------------------------------------------------------------------ status
-async def cmd_status() -> int:
+async def cmd_status(as_json: bool) -> int:
     db = await _db()
     try:
-        rs = await db.fetchone("SELECT * FROM risk_state WHERE id = 1")
-        if rs is None:
-            say("ℹ️ Noch keine Daten.", "ℹ️ No data yet.")
-            return 0
-        open_rows = await db.fetchall("SELECT cost_eur FROM positions WHERE status = 'open'")
-        closed = await db.fetchone("SELECT COUNT(*) FROM positions WHERE status = 'closed'")
-        tp = await db.fetchone("SELECT * FROM test_phase WHERE id = 1")
-        invested = sum((D(r["cost_eur"]) for r in open_rows), D(0))
-        cash = D(rs["cash_eur"])
-        day = (clock.berlin_today() - date.fromisoformat(tp["start_day"])).days + 1 if tp else 0
-        say(
-            f"💶 Freies Kapital: {eur(cash)} € · investiert: {eur(invested)} € "
-            f"({len(open_rows)} offene Positionen)",
-            f"💶 Free cash: €{eur(cash)} · invested: €{eur(invested)} "
-            f"({len(open_rows)} open positions)",
-        )
-        say(
-            f"📊 Abgeschlossene Trades: {closed[0] if closed else 0} · Testphase: Tag {day}",
-            f"📊 Closed trades: {closed[0] if closed else 0} · test phase: day {day}",
-        )
-        flags = []
-        if rs["manual_kill"]:
-            flags.append("Not-Aus AKTIV" if DE else "emergency stop ACTIVE")
-        if rs["daily_limit_active"]:
-            flags.append("Tageslimit erreicht" if DE else "daily limit reached")
-        if rs["system_halt"]:
-            flags.append("Sicherheitsstopp" if DE else "safety stop")
-        say(
-            "🛡️ Sperren: " + (", ".join(flags) if flags else "keine"),
-            "🛡️ Locks: " + (", ".join(flags) if flags else "none"),
-        )
-        return 0
+        data = await terminal.collect(db)
+    finally:
+        await db.close()
+    if as_json:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    else:
+        print(terminal.render(data, DE, color=sys.stdout.isatty()))
+    return 0
+
+
+async def cmd_watch() -> int:
+    db = await _db()
+    try:
+        return await terminal.watch(db, DE)
     finally:
         await db.close()
 
@@ -258,7 +239,9 @@ def main() -> int:
     sub.add_parser("list-backups")
     rs = sub.add_parser("restore")
     rs.add_argument("name")
-    sub.add_parser("status")
+    st = sub.add_parser("status")
+    st.add_argument("--json", action="store_true")
+    sub.add_parser("watch")
     sub.add_parser("check-db")
     sub.add_parser("check-sources")
     args = parser.parse_args()
@@ -273,7 +256,9 @@ def main() -> int:
     if args.cmd == "restore":
         return cmd_restore(args.name)
     if args.cmd == "status":
-        return asyncio.run(cmd_status())
+        return asyncio.run(cmd_status(args.json))
+    if args.cmd == "watch":
+        return asyncio.run(cmd_watch())
     if args.cmd == "check-db":
         return asyncio.run(cmd_check_db())
     return asyncio.run(cmd_check_sources())

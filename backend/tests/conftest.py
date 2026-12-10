@@ -68,3 +68,11 @@ async def db(settings: Settings) -> AsyncIterator[Database]:
     await database.connect()
     yield database
     await database.close()
+
+
+@pytest.fixture
+def real_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
+    """For tests that run on the virtual-time loop (bench.vtime): undo ``fast_sleep``."""
+    import asyncio
+
+    monkeypatch.setattr(asyncio, "sleep", asyncio.tasks.sleep)

@@ -86,6 +86,13 @@ export function formatTime(iso: string | null | undefined, lang: Lang): string {
   return new Intl.DateTimeFormat(locale(lang), { timeStyle: "medium", timeZone: "Europe/Berlin" }).format(d);
 }
 
+/** Chart axis label: clock time for short spans (≤ 36 h), otherwise the day. Berlin time. */
+export function axisTick(ms: number, spanMs: number, lang: Lang): string {
+  const options: Intl.DateTimeFormatOptions =
+    spanMs <= 36 * 3600_000 ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit" };
+  return new Intl.DateTimeFormat(locale(lang), { ...options, timeZone: "Europe/Berlin" }).format(new Date(ms));
+}
+
 export function shortAddress(address: string): string {
   return address.length > 12 ? `${address.slice(0, 5)}…${address.slice(-4)}` : address;
 }
@@ -95,4 +102,24 @@ export function pnlClass(value: string | number | null | undefined): string {
   const n = toNumber(value);
   if (n === null || n === 0) return "text-muted";
   return n > 0 ? "text-success" : "text-danger";
+}
+
+/** "1 h 05 min", "4 min", "35 s" – for countdowns and uptime. */
+export function formatDuration(seconds: number | null | undefined, lang: Lang): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return DASH;
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const days = Math.floor(s / 86_400);
+  const hours = Math.floor((s % 86_400) / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  if (days > 0) return lang === "de" ? `${days} T ${hours} h` : `${days} d ${hours} h`;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, "0")} min`;
+  return `${minutes} min`;
+}
+
+/** Seconds since an ISO timestamp (null if unknown). */
+export function secondsSince(iso: string | null | undefined, now: number = Date.now()): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  return Number.isFinite(t) ? Math.max(0, (now - t) / 1000) : null;
 }

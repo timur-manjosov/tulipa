@@ -273,4 +273,13 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (chain, pool, timeframe, ts)
     );
     """,
+    # 2 – v1.1: planned re-checks, fair queue, pipeline statistics
+    """
+    ALTER TABLE tokens ADD COLUMN retry_at TEXT;
+    ALTER TABLE tokens ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0;
+    CREATE INDEX idx_tokens_queue ON tokens(status, chain, retry_at);
+    CREATE INDEX idx_tokens_first_seen ON tokens(first_seen);
+    CREATE INDEX idx_analyses_agent_ts ON token_analyses(agent, ts);
+    CREATE INDEX idx_trades_side_ts ON trades(side, ts);
+    """,
 ]

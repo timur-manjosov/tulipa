@@ -41,6 +41,7 @@ class Sources:
     honeypot: SourceClient
     fx: SourceClient
     rpc: dict[str, SourceClient]
+    fx_fallback: SourceClient | None = None  # ECB Data Portal (v1.1.0)
 
     def all(self) -> list[SourceClient]:
         return [
@@ -51,6 +52,7 @@ class Sources:
             self.rugcheck,
             self.honeypot,
             self.fx,
+            *([self.fx_fallback] if self.fx_fallback is not None else []),
             *self.rpc.values(),
         ]
 
@@ -72,9 +74,10 @@ class ChainDataProvider(abc.ABC):
         self._native_usd: tuple[Decimal, float] | None = None
 
     # --- discovery & market data ------------------------------------------------
-    async def discover(self) -> list[Candidate]:
-        return await geckoterminal.new_pools(
-            self.sources.geckoterminal, self.geckoterminal_network, self.chain
+    async def discover(self, kind: str = "new_pools", page: int = 1) -> list[Candidate]:
+        """One GeckoTerminal pool list (``new_pools`` or ``trending_pools``) – ONE request."""
+        return await geckoterminal.pools(
+            self.sources.geckoterminal, self.geckoterminal_network, self.chain, kind, page
         )
 
     async def pairs_for_tokens(self, addresses: Iterable[str]) -> dict[str, PairSnapshot]:

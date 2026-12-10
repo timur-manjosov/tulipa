@@ -65,9 +65,11 @@ class FakeProvider(ChainDataProvider):
         self.security_flags: dict[str, SecurityFindings | None] = {}
         self.fail_pairs = False
         self.pair_calls = 0
+        self.discover_calls: list[tuple[str, int]] = []
 
-    async def discover(self) -> list[Candidate]:
-        return list(self.candidates)
+    async def discover(self, kind: str = "new_pools", page: int = 1) -> list[Candidate]:
+        self.discover_calls.append((kind, page))
+        return list(self.candidates) if kind == "new_pools" and page == 1 else []
 
     async def pairs_for_tokens(self, addresses: Any) -> dict[str, PairSnapshot]:
         self.pair_calls += 1

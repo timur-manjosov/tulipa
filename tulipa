@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  ./tulipa – Verwaltung von Y NOT AI TRADING / management of Y NOT AI TRADING
-#  Befehle / commands: start stop restart status logs update backup restore
-#                      password setup killswitch doctor
+#  Ohne Befehl: Menü. / Without a command: menu.
+#  Befehle / commands: start stop restart status watch open logs update version
+#                      backup restore password setup killswitch doctor
 # =============================================================================
 set -uo pipefail
 
-cd "$(dirname "$(readlink -f "$0")")" || exit 1
+cd "$(dirname "$0")" || exit 1
 DIR="$(pwd)"
-LANG_CHOICE="de"
-[ -f .env ] && LANG_CHOICE="$(grep -E '^TULIPA_LANGUAGE=' .env | cut -d= -f2 | tr -d '[:space:]')"
+env_get() { [ -f .env ] && grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '[:space:]'; }
+LANG_CHOICE="$(env_get TULIPA_LANGUAGE || true)"
 [ "$LANG_CHOICE" = "en" ] || LANG_CHOICE="de"
-DOMAIN="$( [ -f .env ] && grep -E '^TULIPA_DOMAIN=' .env | cut -d= -f2 | tr -d '[:space:]' || true)"
+DOMAIN="$(env_get TULIPA_DOMAIN || true)"
+MODE="$(env_get TULIPA_MODE || true)"
+[ "$MODE" = "local" ] || MODE="server"
+VERSION="$(tr -d '[:space:]' < VERSION 2>/dev/null || echo "?")"
+IMAGE="ghcr.io/timur-manjosov/tulipa"
 
 t()    { if [ "$LANG_CHOICE" = "en" ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -19,9 +24,11 @@ ok()   { printf '\033[32m✅ %s\033[0m\n' "$*"; }
 warn() { printf '\033[33m⚠️  %s\033[0m\n' "$*"; }
 err()  { printf '\033[31m❌ %s\033[0m\n' "$*"; }
 hint() { printf '   \033[2m→ %s\033[0m\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
 
 need_root() {
-  if [ "$(id -u)" -ne 0 ] && ! docker info >/dev/null 2>&1; then
+  # Local mode never needs root. On a server, use sudo only if docker is not usable.
+  if [ "$MODE" = "server" ] && [ "$(id -u)" -ne 0 ] && ! docker info >/dev/null 2>&1; then
     exec sudo "$DIR/tulipa" "$@"
   fi
 }
@@ -35,19 +42,40 @@ cli_stdin() {
   else dc run --rm -T --no-deps app python -m core.cli "$@"; fi
 }
 cli() { cli_stdin "$@" </dev/null; }
+up() { if [ "$MODE" = "local" ]; then dc up -d app; else dc up -d; fi; }
 
 server_ip() { ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' | head -1; }
-url() { if [ -n "$DOMAIN" ]; then echo "https://$DOMAIN"; else echo "http://$(server_ip)"; fi; }
+url() {
+  if [ "$MODE" = "local" ]; then echo "http://127.0.0.1:8000"
+  elif [ -n "$DOMAIN" ]; then echo "https://$DOMAIN"
+  else echo "http://$(server_ip)"; fi
+}
+# Portable "set KEY=VALUE in .env" (no sed -i: differs between GNU and macOS).
+env_set() {
+  local key="$1" value="$2" tmp
+  tmp="$(mktemp)"
+  if grep -qE "^${key}=" .env; then
+    awk -v k="$key" -v v="$value" 'BEGIN{FS=OFS="="} $1==k {print k "=" v; next} {print}' .env > "$tmp"
+  else
+    cat .env > "$tmp"; echo "${key}=${value}" >> "$tmp"
+  fi
+  cat "$tmp" > .env && rm -f "$tmp"
+}
+is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
 
 usage() {
-  bold "Y NOT AI TRADING – ./tulipa"
+  bold "Y NOT AI TRADING v${VERSION} – ./tulipa"
   if [ "$LANG_CHOICE" = "en" ]; then cat <<'EOF'
+  ./tulipa                menu
   ./tulipa start          start the bot and dashboard
   ./tulipa stop           stop everything (data is kept)
   ./tulipa restart        restart
-  ./tulipa status         short status (capital, positions, locks)
+  ./tulipa status         short status (light, capital, positions, funnel); --json for machines
+  ./tulipa watch          live view in the terminal (end with q or Ctrl+C)
+  ./tulipa open           open the dashboard in the browser
   ./tulipa logs           show live logs (end with Ctrl+C)
-  ./tulipa update         get the newest version and restart (data is kept)
+  ./tulipa update         newest version: backup, update, health check, automatic rollback
+  ./tulipa version        installed and running version
   ./tulipa backup         save the database now (with date)
   ./tulipa restore        restore a backup
   ./tulipa password       set a new dashboard password
@@ -56,12 +84,16 @@ usage() {
   ./tulipa doctor         check everything and explain problems
 EOF
   else cat <<'EOF'
+  ./tulipa                Menü
   ./tulipa start          Bot und Dashboard starten
   ./tulipa stop           alles anhalten (Daten bleiben erhalten)
   ./tulipa restart        neu starten
-  ./tulipa status         Kurzstatus (Kapital, Positionen, Sperren)
+  ./tulipa status         Kurzstatus (Ampel, Kapital, Positionen, Trichter); --json für Programme
+  ./tulipa watch          Live-Ansicht im Terminal (beenden mit q oder Strg+C)
+  ./tulipa open           Dashboard im Browser öffnen
   ./tulipa logs           Live-Logs anzeigen (beenden mit Strg+C)
-  ./tulipa update         neueste Version holen und neu starten (Daten bleiben)
+  ./tulipa update         neueste Version: Sicherung, Update, Gesundheitsprüfung, automatisches Zurückrollen
+  ./tulipa version        installierte und laufende Version
   ./tulipa backup         Datenbank jetzt sichern (mit Datum)
   ./tulipa restore        eine Sicherung zurückspielen
   ./tulipa password       neues Dashboard-Passwort setzen
@@ -75,56 +107,111 @@ EOF
 require_install() {
   if [ ! -f .env ]; then
     err "$(t "Noch nicht installiert." "Not installed yet.")"
-    hint "sudo ./install.sh"
+    hint "sudo ./install.sh   $(t "oder auf dem eigenen Rechner:" "or on your own computer:") ./install.sh --local"
     exit 1
   fi
-  command -v docker >/dev/null 2>&1 || { err "$(t "Docker fehlt." "Docker is missing.")"; hint "sudo ./install.sh"; exit 1; }
+  have docker || { err "$(t "Docker fehlt." "Docker is missing.")"; hint "./tulipa doctor"; exit 1; }
 }
 
 cmd_start() {
   require_install
-  dc up -d && ok "$(t "Gestartet. Dashboard:" "Started. Dashboard:") $(url)"
+  up && ok "$(t "Gestartet. Dashboard:" "Started. Dashboard:") $(url)"
 }
 cmd_stop() { require_install; dc stop && ok "$(t "Angehalten. Deine Daten bleiben erhalten." "Stopped. Your data is kept.")"; }
 cmd_restart() { require_install; dc restart && ok "$(t "Neu gestartet." "Restarted.")"; }
 
 cmd_status() {
   require_install
-  dc ps
-  echo
-  if app_running; then cli status; else warn "$(t "Der Bot läuft gerade nicht. Starten mit: ./tulipa start" "The bot is not running. Start with: ./tulipa start")"; fi
+  if [ "${1:-}" = "--json" ]; then cli status --json; return; fi
+  if ! app_running; then
+    warn "$(t "Der Bot läuft gerade nicht. Starten mit: ./tulipa start" "The bot is not running. Start with: ./tulipa start")"
+  fi
+  cli status
   echo
   echo "$(t "Dashboard:" "Dashboard:") $(url)"
 }
 
+cmd_watch() {
+  require_install
+  if ! app_running; then
+    err "$(t "Der Bot läuft nicht." "The bot is not running.")"; hint "./tulipa start"; exit 1
+  fi
+  dc exec app python -m core.cli watch
+}
+
+cmd_open() {
+  require_install
+  local target
+  target="$(url)"
+  if is_wsl && have wslview; then wslview "$target"
+  elif is_wsl && have cmd.exe; then cmd.exe /c start "" "$target" >/dev/null 2>&1
+  elif have open && [ "$(uname -s)" = "Darwin" ]; then open "$target"
+  elif have xdg-open && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then xdg-open "$target" >/dev/null 2>&1 &
+  else
+    echo "$(t "Öffne diese Adresse im Browser:" "Open this address in your browser:") $target"
+    return 0
+  fi
+  ok "$(t "Browser geöffnet:" "Browser opened:") $target"
+}
+
 cmd_logs() { require_install; dc logs -f --tail=200 "${1:-app}"; }
+
+cmd_version() {
+  echo "$(t "Installiert (Dateien):" "Installed (files):") v${VERSION}"
+  if [ -f .env ]; then echo "$(t "Programm-Abbild:" "Program image:") ${IMAGE}:$(env_get TULIPA_IMAGE_TAG || echo latest)"; fi
+  if [ -f .env ] && have docker && app_running; then
+    running="$(dc exec -T app python -c "import json,urllib.request;print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4))['version'])" 2>/dev/null </dev/null | tr -d '[:space:]')"
+    echo "$(t "Läuft gerade:" "Running now:") v${running:-?}"
+    if [ -n "$running" ] && [ "$running" != "$VERSION" ]; then
+      warn "$(t "Laufende und installierte Version unterscheiden sich – ./tulipa restart" "Running and installed version differ – ./tulipa restart")"
+    fi
+  fi
+}
+
+backup_dir_hint() {
+  if [ "$MODE" = "local" ]; then echo "$DIR/backups"; else echo "$DIR/data/app/backups"; fi
+}
 
 cmd_backup() {
   require_install
-  out="$(cli backup)" || { err "$(t "Sicherung fehlgeschlagen (TUL-404)." "Backup failed (TUL-404).")"; hint "./tulipa doctor"; exit 1; }
+  local out name
+  out="$(cli backup)" || { err "$(t "Sicherung fehlgeschlagen (TUL-404)." "Backup failed (TUL-404).")"; hint "./tulipa doctor"; return 1; }
   echo "$out" | grep -v '^BACKUP='
   name="$(echo "$out" | grep '^BACKUP=' | cut -d= -f2)"
-  hint "$(t "Datei:" "File:") $DIR/data/app/backups/$name"
+  LAST_BACKUP="$name"
+  if [ "$MODE" = "local" ]; then
+    # Local mode keeps data in a Docker volume: also copy the file next to the program.
+    mkdir -p backups
+    if app_running && dc cp "app:/data/backups/$name" "backups/$name" >/dev/null 2>&1; then
+      hint "$(t "Kopie:" "Copy:") $DIR/backups/$name"
+    else
+      hint "$(t "Die Sicherung liegt im Docker-Volume (tulipa_tulipa-data) unter backups/." "The backup is in the Docker volume (tulipa_tulipa-data) under backups/.")"
+    fi
+  else
+    hint "$(t "Datei:" "File:") $(backup_dir_hint)/$name"
+  fi
 }
 
 cmd_restore() {
   require_install
-  mapfile -t files < <(cli list-backups)
+  local files=() f n yn file
+  while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(cli list-backups)
   if [ "${#files[@]}" -eq 0 ]; then warn "$(t "Keine Sicherungen gefunden." "No backups found.")"; exit 1; fi
   bold "$(t "Verfügbare Sicherungen (neueste zuerst):" "Available backups (newest first):")"
   for i in "${!files[@]}"; do printf '  %2d) %s\n' "$((i + 1))" "${files[$i]}"; done
   read -r -p "$(t "Nummer der Sicherung: " "Backup number: ")" n
-  [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le "${#files[@]}" ] || { err "$(t "Ungültige Auswahl." "Invalid choice.")"; exit 1; }
+  if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt "${#files[@]}" ]; then err "$(t "Ungültige Auswahl." "Invalid choice.")"; exit 1; fi
   file="${files[$((n - 1))]}"
   warn "$(t "Der aktuelle Stand wird durch die Sicherung ersetzt (vorher automatisch gesichert)." "The current state will be replaced by the backup (saved automatically first).")"
   read -r -p "$(t "Wirklich zurückspielen? (j/N) " "Really restore? (y/N) ")" yn
   case "$yn" in j|J|y|Y) ;; *) exit 0 ;; esac
   dc stop app
-  dc run --rm -T --no-deps app python -m core.cli restore "$file" </dev/null && dc up -d && ok "$(t "Sicherung eingespielt und Bot gestartet." "Backup restored and bot started.")"
+  dc run --rm -T --no-deps app python -m core.cli restore "$file" </dev/null && up && ok "$(t "Sicherung eingespielt und Bot gestartet." "Backup restored and bot started.")"
 }
 
 cmd_password() {
   require_install
+  local p1 p2
   while true; do
     read -r -s -p "$(t "Neues Passwort (mind. 10 Zeichen): " "New password (min. 10 characters): ")" p1; echo
     read -r -s -p "$(t "Wiederholen: " "Repeat: ")" p2; echo
@@ -132,53 +219,128 @@ cmd_password() {
     [ "$p1" = "$p2" ] || { warn "$(t "Stimmt nicht überein." "Does not match.")"; continue; }
     break
   done
-  cli_stdin set-password --stdin <<<"$p1"
-  unset p1 p2
+  printf '%s\n' "$p1" | cli_stdin set-password --stdin
+  p1=""; p2=""
 }
 
 cmd_setup() {
   require_install
+  local c d site
   bold "$(t "Einstellungen ändern" "Change settings")"
   read -r -p "$(t "Sprache 1) Deutsch 2) English [aktuell: $LANG_CHOICE]: " "Language 1) Deutsch 2) English [current: $LANG_CHOICE]: ")" c
   case "$c" in 1) LANG_CHOICE=de ;; 2) LANG_CHOICE=en ;; esac
-  echo "$(t "Domain (aktuell: ${DOMAIN:-keine}). Leer lassen = beibehalten, '-' = keine Domain." "Domain (current: ${DOMAIN:-none}). Empty = keep, '-' = no domain.")"
-  hint "$(t "Der A-Record der Domain muss auf diese IP zeigen:" "The domain's A record must point to this IP:") $(server_ip)"
-  read -r -p "Domain: " d
-  d="$(echo "$d" | tr 'A-Z' 'a-z' | sed -E 's#^https?://##; s#/.*$##; s/[[:space:]]//g')"
-  if [ "$d" = "-" ]; then DOMAIN=""
-  elif [ -n "$d" ]; then
-    echo "$d" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$' || { err "$(t "Ungültige Domain." "Invalid domain.")"; exit 1; }
-    DOMAIN="$d"
+  if [ "$MODE" = "server" ]; then
+    t "Domain (aktuell: ${DOMAIN:-keine}). Leer lassen = beibehalten, '-' = keine Domain." "Domain (current: ${DOMAIN:-none}). Empty = keep, '-' = no domain."; echo
+    hint "$(t "Der A-Record der Domain muss auf diese IP zeigen:" "The domain's A record must point to this IP:") $(server_ip)"
+    read -r -p "Domain: " d
+    d="$(echo "$d" | tr '[:upper:]' '[:lower:]' | sed -E 's#^https?://##; s#/.*$##; s/[[:space:]]//g')"
+    if [ "$d" = "-" ]; then DOMAIN=""
+    elif [ -n "$d" ]; then
+      echo "$d" | grep -Eq '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$' || { err "$(t "Ungültige Domain." "Invalid domain.")"; exit 1; }
+      DOMAIN="$d"
+    fi
   fi
   site=":80"; [ -n "$DOMAIN" ] && site="$DOMAIN"
   cp .env ".env.backup-$(date +%Y%m%d-%H%M%S)"
-  sed -i -E "s/^TULIPA_LANGUAGE=.*/TULIPA_LANGUAGE=${LANG_CHOICE}/; s/^TULIPA_DOMAIN=.*/TULIPA_DOMAIN=${DOMAIN}/; s/^TULIPA_SITE_ADDRESS=.*/TULIPA_SITE_ADDRESS=${site}/" .env
-  dc up -d --force-recreate && ok "$(t "Gespeichert und neu gestartet. Dashboard:" "Saved and restarted. Dashboard:") $(url)"
+  env_set TULIPA_LANGUAGE "$LANG_CHOICE"
+  env_set TULIPA_DOMAIN "$DOMAIN"
+  env_set TULIPA_SITE_ADDRESS "$site"
+  if [ "$MODE" = "local" ]; then dc up -d --force-recreate app; else dc up -d --force-recreate; fi \
+    && ok "$(t "Gespeichert und neu gestartet. Dashboard:" "Saved and restarted. Dashboard:") $(url)"
   hint "$(t "Optionale kostenlose API-Keys trägst du im Dashboard unter Einstellungen ein." "Optional free API keys can be added in the dashboard under Settings.")"
 }
 
 cmd_killswitch() {
   require_install
+  local yn
   case "${1:-status}" in
     on) cli killswitch on ;;
     off)
       read -r -p "$(t "Not-Aus wirklich aufheben? Der Bot darf dann wieder Paper-Trades eröffnen. (j/N) " "Really release the emergency stop? The bot may then open paper trades again. (y/N) ")" yn
-      case "$yn" in j|J|y|Y) cli killswitch off ;; *) echo "$(t "Abgebrochen." "Cancelled.")" ;; esac ;;
+      case "$yn" in j|J|y|Y) cli killswitch off ;; *) t "Abgebrochen." "Cancelled."; echo ;; esac ;;
     *) cli killswitch status ;;
   esac
 }
 
+# ------------------------------------------------------------------- update
+# Waits until the app container is healthy AND /api/health answers (max. ~90 s).
+wait_healthy() {
+  local i status
+  for i in $(seq 1 45); do
+    status="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$(dc ps -q app)" 2>/dev/null)"
+    if [ "$status" = "healthy" ] && dc exec -T app python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)" >/dev/null 2>&1 </dev/null; then
+      return 0
+    fi
+    [ "$i" -eq 45 ] || sleep 2
+  done
+  return 1
+}
+
+changelog_highlights() {  # print the CHANGELOG section of a version (max. 25 lines)
+  awk -v v="$1" '
+    $0 ~ "^## \\[" v "\\]" {show=1; next}
+    show && /^## \[/ {exit}
+    show {print}
+  ' CHANGELOG.md 2>/dev/null | sed '/^[[:space:]]*$/d' | head -25
+}
+
 cmd_update() {
   require_install
+  local old_commit old_tag old_image new_version notes
   bold "$(t "Update wird vorbereitet …" "Preparing update …")"
-  if app_running; then cmd_backup || true; fi
+  old_commit="$(git rev-parse HEAD 2>/dev/null)" || { err "$(t "Kein Git-Verzeichnis – Update nicht möglich." "Not a git checkout – cannot update.")"; exit 1; }
+  old_tag="$(env_get TULIPA_IMAGE_TAG || true)"; old_tag="${old_tag:-latest}"
+  old_image="$(docker inspect -f '{{.Image}}' "$(dc ps -q app 2>/dev/null)" 2>/dev/null || true)"
+  LAST_BACKUP=""
+  if app_running; then
+    cmd_backup || { err "$(t "Ohne Sicherung kein Update." "No update without a backup.")"; exit 1; }
+  fi
   if ! git pull --ff-only; then
     err "$(t "Update fehlgeschlagen: Die neueste Version konnte nicht geladen werden." "Update failed: the newest version could not be downloaded.")"
     hint "$(t "Internetverbindung prüfen. Wurden Dateien von Hand geändert? Dann: git status" "Check the internet connection. Were files changed by hand? Then: git status")"
     exit 1
   fi
-  dc build --pull -q && dc up -d && docker image prune -f >/dev/null 2>&1
-  ok "$(t "Update fertig. Deine Daten sind erhalten geblieben." "Update done. Your data was kept.")"
+  new_version="$(tr -d '[:space:]' < VERSION 2>/dev/null || echo latest)"
+  if [ "$(git rev-parse HEAD)" = "$old_commit" ] && [ "$old_tag" = "$new_version" ]; then
+    ok "$(t "Du hast bereits die neueste Version (v$new_version)." "You already have the newest version (v$new_version).")"
+    return 0
+  fi
+  env_set TULIPA_IMAGE_TAG "$new_version"
+  t "Lade fertiges Programm (v$new_version) …" "Downloading the ready-made program (v$new_version) …"; echo
+  if ! dc pull -q app >/dev/null 2>&1; then
+    warn "$(t "Kein fertiges Programm verfügbar – baue lokal …" "No ready-made program available – building locally …")"
+    dc build --pull -q app || { rollback "$old_commit" "$old_tag" "$old_image"; exit 1; }
+  fi
+  up
+  t "Prüfe, ob die neue Version gesund startet (bis zu 90 Sekunden) …" "Checking that the new version starts healthy (up to 90 seconds) …"; echo
+  if wait_healthy; then
+    docker image prune -f >/dev/null 2>&1 || true
+    ok "$(t "Update auf v$new_version fertig. Deine Daten sind erhalten geblieben." "Updated to v$new_version. Your data was kept.")"
+    echo
+    bold "$(t "Was ist neu?" "What's new?")"
+    notes="$(changelog_highlights "$new_version")"
+    if [ -n "$notes" ]; then echo "$notes"; else hint "CHANGELOG.md"; fi
+  else
+    err "$(t "Die neue Version ist nicht gesund gestartet." "The new version did not start healthy.")"
+    rollback "$old_commit" "$old_tag" "$old_image"
+    exit 1
+  fi
+}
+
+rollback() {  # rollback OLD_COMMIT OLD_TAG OLD_IMAGE_ID
+  warn "$(t "Rolle automatisch auf die vorherige Version zurück …" "Rolling back to the previous version automatically …")"
+  git reset -q --keep "$1" 2>/dev/null || warn "$(t "Programmdateien konnten nicht zurückgesetzt werden (git status prüfen)." "Program files could not be reset (check git status).")"
+  env_set TULIPA_IMAGE_TAG "$2"
+  # The previous image may only exist locally (built here): give it its old name back.
+  [ -n "$3" ] && docker tag "$3" "${IMAGE}:$2" >/dev/null 2>&1
+  up
+  if wait_healthy; then
+    ok "$(t "Vorherige Version läuft wieder." "The previous version is running again.")"
+  else
+    err "$(t "Auch die vorherige Version startet nicht." "The previous version does not start either.")"
+    hint "./tulipa doctor  ·  ./tulipa logs"
+  fi
+  [ -n "${LAST_BACKUP:-}" ] && hint "$(t "Sicherung von vor dem Update:" "Backup from before the update:") $LAST_BACKUP (./tulipa restore)"
 }
 
 # ------------------------------------------------------------------- doctor
@@ -188,30 +350,74 @@ d_ok()   { ok "$1"; }
 d_warn() { warn "$1"; hint "$2"; WARNINGS=$((WARNINGS + 1)); }
 d_err()  { err "$1"; hint "$2"; PROBLEMS=$((PROBLEMS + 1)); }
 
+DOCTOR_SOURCES=(
+  "DexScreener|https://api.dexscreener.com/token-profiles/latest/v1"
+  "GeckoTerminal|https://api.geckoterminal.com/api/v2/networks?page=1"
+  "GoPlus|https://api.gopluslabs.io/api/v1/supported_chains"
+  "RugCheck|https://api.rugcheck.xyz/v1/stats/new_tokens"
+  "Honeypot.is|https://api.honeypot.is/v2/IsHoneypot?address=0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed&chainID=8453"
+  "Frankfurter (EZB/ECB)|https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR"
+  "EZB/ECB Data Portal|https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=1&format=csvdata"
+)
+
+doctor_network() {
+  if ! have curl; then d_warn "$(t "curl fehlt – Netzwerk nicht geprüft." "curl missing – network not checked.")" "sudo apt-get install curl"; return; fi
+  if curl -4 -fsS -m 6 -o /dev/null https://api.dexscreener.com/ 2>/dev/null || curl -4 -sS -m 6 -o /dev/null -w '%{http_code}' https://api.dexscreener.com/ 2>/dev/null | grep -qv '^000'; then
+    d_ok "$(t "Internet über IPv4 erreichbar." "Internet reachable via IPv4.")"
+  else d_err "$(t "Kein Internet über IPv4." "No internet via IPv4.")" "$(t "Netzwerk/Firewall des Rechners prüfen (TUL-107)." "Check the computer's network/firewall (TUL-107).")"; fi
+  if curl -6 -sS -m 6 -o /dev/null -w '%{http_code}' https://api.dexscreener.com/ 2>/dev/null | grep -qv '^000'; then
+    d_ok "$(t "IPv6 funktioniert ebenfalls." "IPv6 works as well.")"
+  else echo "   $(t "ℹ️  Kein IPv6 – kein Problem, Tulipa nutzt IPv4." "ℹ️  No IPv6 – not a problem, Tulipa uses IPv4.")"; fi
+  local t0 t1
+  t0="$(date +%s)"
+  if { have getent && getent hosts api.geckoterminal.com >/dev/null 2>&1; } || { ! have getent && curl -sS -m 6 -o /dev/null https://api.geckoterminal.com/ 2>/dev/null; }; then
+    t1="$(date +%s)"
+    if [ $((t1 - t0)) -gt 2 ]; then d_warn "$(t "Namensauflösung (DNS) ist langsam ($((t1 - t0)) s)." "Name resolution (DNS) is slow ($((t1 - t0)) s).")" "$(t "Anderen DNS-Server eintragen (z. B. vom Hoster)." "Use another DNS server (e.g. your hoster's).")"
+    else d_ok "$(t "Namensauflösung (DNS) ok" "Name resolution (DNS) ok") ($((t1 - t0)) s)."; fi
+  else d_err "$(t "Namensauflösung (DNS) funktioniert nicht." "Name resolution (DNS) does not work.")" "$(t "Internet/DNS des Rechners prüfen." "Check the computer's internet/DNS.")"; fi
+
+  local entry name src code secs ms
+  echo "   $(t "Datenquellen (vom Rechner aus, HTTPS, Antwortzeit):" "Data sources (from this computer, HTTPS, response time):")"
+  for entry in "${DOCTOR_SOURCES[@]}"; do
+    name="${entry%%|*}"; src="${entry#*|}"
+    read -r code secs < <(curl -sS -o /dev/null -m 10 -w '%{http_code} %{time_total}\n' -A "Tulipa-Doctor/${VERSION}" "$src" 2>/dev/null || echo "000 0")
+    ms="$(awk -v s="${secs:-0}" 'BEGIN {printf "%d", s * 1000}')"
+    if [ "$code" = "000" ]; then d_err "$name $(t "nicht erreichbar (TUL-101)" "unreachable (TUL-101)")" "$(t "Meist vorübergehend. Bleibt es: Internet/DNS/Firewall prüfen." "Usually temporary. If it persists: check internet/DNS/firewall.")"
+    elif [ "$code" = "429" ]; then d_warn "$name: $(t "Abfrage-Limit (TUL-102)" "rate limit (TUL-102)") – ${ms} ms" "$(t "Kein Handlungsbedarf, der Bot wartet automatisch." "Nothing to do, the bot waits automatically.")"
+    elif [ "$code" -ge 500 ]; then d_warn "$name: HTTP $code – ${ms} ms" "$(t "Problem beim Anbieter, meist vorübergehend." "Problem at the provider, usually temporary.")"
+    elif [ "$ms" -gt 3000 ]; then d_warn "$name: $(t "langsam" "slow") – ${ms} ms" "$(t "Langsame Verbindung; der Bot kommt damit klar." "Slow connection; the bot copes with it.")"
+    else d_ok "$name – ${ms} ms"; fi
+  done
+}
+
 cmd_doctor() {
-  bold "$(t "Tulipa-Doctor – prüfe alles …" "Tulipa doctor – checking everything …")"
+  bold "$(t "Tulipa-Doctor v${VERSION} – prüfe alles …" "Tulipa doctor v${VERSION} – checking everything …")"
   echo
 
-  # 1. installation files
-  if [ -f .env ]; then d_ok "$(t "Installation gefunden (.env)." "Installation found (.env).")"
-  else d_err "$(t "Keine .env-Datei – noch nicht installiert." "No .env file – not installed yet.")" "sudo ./install.sh"; fi
+  # 1. installation files + platform
+  if [ -f .env ]; then d_ok "$(t "Installation gefunden (.env, Modus: $MODE)." "Installation found (.env, mode: $MODE).")"
+  else d_err "$(t "Keine .env-Datei – noch nicht installiert." "No .env file – not installed yet.")" "sudo ./install.sh  ·  ./install.sh --local"; fi
+  if is_wsl; then echo "   $(t "ℹ️  Windows/WSL2 erkannt." "ℹ️  Windows/WSL2 detected.")"
+  elif [ "$(uname -s)" = "Darwin" ]; then echo "   $(t "ℹ️  macOS erkannt (nicht offiziell getestet)." "ℹ️  macOS detected (not officially tested).")"; fi
 
   # 2. docker
-  if ! command -v docker >/dev/null 2>&1; then
-    d_err "$(t "Docker ist nicht installiert." "Docker is not installed.")" "sudo ./install.sh"
+  if ! have docker; then
+    d_err "$(t "Docker ist nicht installiert." "Docker is not installed.")" "sudo ./install.sh  ·  $(t "Desktop/WSL2/macOS: Docker Desktop installieren" "desktop/WSL2/macOS: install Docker Desktop")"
     summary; return
   fi
   d_ok "$(t "Docker ist installiert." "Docker is installed.")"
   if ! docker info >/dev/null 2>&1; then
-    d_err "$(t "Docker läuft nicht." "Docker is not running.")" "sudo systemctl start docker"
+    d_err "$(t "Docker läuft nicht (oder keine Berechtigung)." "Docker is not running (or no permission).")" "sudo systemctl start docker  ·  $(t "Docker Desktop starten" "start Docker Desktop")  ·  sudo usermod -aG docker \$USER"
     summary; return
   fi
   d_ok "$(t "Docker läuft." "Docker is running.")"
-  if docker compose version >/dev/null 2>&1; then d_ok "$(t "Docker-Compose-Plugin vorhanden." "Docker Compose plugin present.")"
+  if cv="$(docker compose version --short 2>/dev/null)"; then d_ok "Docker Compose $cv."
   else d_err "$(t "Docker-Compose-Plugin fehlt." "Docker Compose plugin missing.")" "sudo apt-get install docker-compose-plugin"; fi
 
-  # 3. containers
-  for svc in app caddy; do
+  # 3. containers + version
+  local services="app caddy"
+  [ "$MODE" = "local" ] && services="app"
+  for svc in $services; do
     cid="$(dc ps -q "$svc" 2>/dev/null)"
     if [ -z "$cid" ]; then d_err "$(t "Dienst '$svc' läuft nicht." "Service '$svc' is not running.")" "./tulipa start"; continue; fi
     state="$(docker inspect -f '{{.State.Status}}' "$cid")"
@@ -225,61 +431,72 @@ cmd_doctor() {
       d_ok "$(t "Dienst '$svc' läuft" "Service '$svc' running")${health:+ ($health)}."
     fi
   done
-
-  # 4. ports 80/443
-  for port in 80 443; do
-    if dc port caddy "$port" >/dev/null 2>&1 && [ -n "$(dc port caddy "$port" 2>/dev/null)" ]; then
-      d_ok "$(t "Port $port wird von Tulipa genutzt." "Port $port is used by Tulipa.")"
-    elif ss -ltnH "sport = :$port" 2>/dev/null | grep -q .; then
-      owner="$(ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'users:(("[^"]*"' | head -1 | cut -d'"' -f2)"
-      d_err "$(t "Port $port ist von einem anderen Programm belegt: ${owner:-?}" "Port $port is used by another program: ${owner:-?}")" "$(t "Das andere Programm beenden (z. B. sudo systemctl stop apache2 nginx), dann ./tulipa restart" "Stop the other program (e.g. sudo systemctl stop apache2 nginx), then ./tulipa restart")"
-    else
-      d_warn "$(t "Port $port ist nicht offen." "Port $port is not open.")" "./tulipa start"
-    fi
-  done
-
-  # 5. domain
-  if [ -n "$DOMAIN" ]; then
-    ip="$(server_ip)"
-    resolved="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
-    if [ -z "$resolved" ]; then d_err "$(t "Die Domain $DOMAIN ist nicht auffindbar (kein DNS-Eintrag)." "The domain $DOMAIN cannot be found (no DNS record).")" "$(t "Beim Domain-Anbieter einen A-Record auf $ip anlegen." "Create an A record pointing to $ip at your domain provider.")"
-    elif echo " $resolved " | grep -q " $ip "; then d_ok "$(t "Domain $DOMAIN zeigt auf diesen Server." "Domain $DOMAIN points to this server.")"
-    else d_warn "$(t "Domain $DOMAIN zeigt auf $resolved, dieser Server hat $ip." "Domain $DOMAIN points to $resolved, this server has $ip.")" "$(t "A-Record korrigieren (bei NAT/Cloud-Firewall kann das trotzdem stimmen)." "Fix the A record (behind NAT/cloud firewall this may still be right).")"; fi
-    if curl -fsS -m 10 -o /dev/null "https://$DOMAIN/api/health" 2>/dev/null; then d_ok "$(t "HTTPS funktioniert." "HTTPS works.")"
-    else d_warn "$(t "HTTPS ist (noch) nicht erreichbar." "HTTPS is not reachable (yet).")" "$(t "Nach dem Einrichten des A-Records einige Minuten warten. Ports 80/443 in der Cloud-Firewall freigeben. ./tulipa logs caddy" "Wait a few minutes after setting the A record. Open ports 80/443 in the cloud firewall. ./tulipa logs caddy")"; fi
-  else
-    d_warn "$(t "Keine Domain eingerichtet – Verbindung ist unverschlüsselt (http)." "No domain set up – the connection is unencrypted (http).")" "$(t "Sicherer: Domain einrichten und ./tulipa setup ausführen." "Safer: set up a domain and run ./tulipa setup.")"
+  if app_running; then
+    running="$(dc exec -T app python -c "import json,urllib.request;print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4))['version'])" 2>/dev/null </dev/null | tr -d '[:space:]')"
+    if [ "$running" = "$VERSION" ]; then d_ok "$(t "Version: v$running (Programm-Abbild und Dateien passen zusammen)." "Version: v$running (image and files match).")"
+    else d_warn "$(t "Laufende Version v${running:-?}, Dateien v$VERSION." "Running version v${running:-?}, files v$VERSION.")" "./tulipa update  ·  ./tulipa restart"; fi
   fi
 
-  # 6. data sources + database (inside the container)
+  # 4. ports
+  if [ "$MODE" = "local" ]; then
+    if have curl && curl -fsS -m 5 -o /dev/null http://127.0.0.1:8000/api/health 2>/dev/null; then d_ok "$(t "Dashboard erreichbar: http://127.0.0.1:8000" "Dashboard reachable: http://127.0.0.1:8000")"
+    else d_err "$(t "Dashboard unter http://127.0.0.1:8000 nicht erreichbar." "Dashboard not reachable at http://127.0.0.1:8000.")" "$(t "Port 8000 belegt? ./tulipa restart und ./tulipa logs" "Port 8000 in use? ./tulipa restart and ./tulipa logs")"; fi
+  else
+    for port in 80 443; do
+      if dc port caddy "$port" >/dev/null 2>&1 && [ -n "$(dc port caddy "$port" 2>/dev/null)" ]; then
+        d_ok "$(t "Port $port wird von Tulipa genutzt." "Port $port is used by Tulipa.")"
+      elif have ss && ss -ltnH "sport = :$port" 2>/dev/null | grep -q .; then
+        owner="$(ss -ltnpH "sport = :$port" 2>/dev/null | grep -o 'users:(("[^"]*"' | head -1 | cut -d'"' -f2)"
+        d_err "$(t "Port $port ist von einem anderen Programm belegt: ${owner:-?}" "Port $port is used by another program: ${owner:-?}")" "$(t "Das andere Programm beenden (z. B. sudo systemctl stop apache2 nginx), dann ./tulipa restart" "Stop the other program (e.g. sudo systemctl stop apache2 nginx), then ./tulipa restart")"
+      else
+        d_warn "$(t "Port $port ist nicht offen." "Port $port is not open.")" "./tulipa start"
+      fi
+    done
+  fi
+
+  # 5. domain (server)
+  if [ "$MODE" = "server" ]; then
+    if [ -n "$DOMAIN" ]; then
+      ip="$(server_ip)"
+      resolved="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')"
+      if [ -z "$resolved" ]; then d_err "$(t "Die Domain $DOMAIN ist nicht auffindbar (kein DNS-Eintrag)." "The domain $DOMAIN cannot be found (no DNS record).")" "$(t "Beim Domain-Anbieter einen A-Record auf $ip anlegen." "Create an A record pointing to $ip at your domain provider.")"
+      elif echo " $resolved " | grep -q " $ip "; then d_ok "$(t "Domain $DOMAIN zeigt auf diesen Server." "Domain $DOMAIN points to this server.")"
+      else d_warn "$(t "Domain $DOMAIN zeigt auf $resolved, dieser Server hat $ip." "Domain $DOMAIN points to $resolved, this server has $ip.")" "$(t "A-Record korrigieren (bei NAT/Cloud-Firewall kann das trotzdem stimmen)." "Fix the A record (behind NAT/cloud firewall this may still be right).")"; fi
+      if curl -fsS -m 10 -o /dev/null "https://$DOMAIN/api/health" 2>/dev/null; then d_ok "$(t "HTTPS funktioniert." "HTTPS works.")"
+      else d_warn "$(t "HTTPS ist (noch) nicht erreichbar." "HTTPS is not reachable (yet).")" "$(t "Nach dem Einrichten des A-Records einige Minuten warten. Ports 80/443 in der Cloud-Firewall freigeben. ./tulipa logs caddy" "Wait a few minutes after setting the A record. Open ports 80/443 in the cloud firewall. ./tulipa logs caddy")"; fi
+    else
+      d_warn "$(t "Keine Domain eingerichtet – Verbindung ist unverschlüsselt (http)." "No domain set up – the connection is unencrypted (http).")" "$(t "Sicherer: Domain einrichten und ./tulipa setup ausführen." "Safer: set up a domain and run ./tulipa setup.")"
+    fi
+  fi
+
+  # 6. network + data sources (from this computer) and database (inside the container)
+  doctor_network
   if [ -f .env ] && app_running; then
-    while IFS='|' read -r status name; do
-      case "$status" in
-        OK) d_ok "$(t "Datenquelle erreichbar:" "Data source reachable:") $name" ;;
-        LIMIT) d_warn "$(t "Datenquelle meldet Abfrage-Limit (TUL-102):" "Data source reports rate limit (TUL-102):") $name" "$(t "Kein Handlungsbedarf, der Bot wartet automatisch." "Nothing to do, the bot waits automatically.")" ;;
-        *) d_err "$(t "Datenquelle nicht erreichbar (TUL-101):" "Data source unreachable (TUL-101):") $name ($status)" "$(t "Internetverbindung / DNS des Servers prüfen. Meist nur vorübergehend." "Check the server's internet / DNS. Usually temporary.")" ;;
-      esac
-    done < <(cli check-sources 2>/dev/null)
     if cli check-db 2>/dev/null | grep -q '^OK'; then d_ok "$(t "Datenbank ist lesbar und intakt." "Database is readable and intact.")"
     else d_err "$(t "Datenbank-Problem (TUL-403)." "Database problem (TUL-403).")" "./tulipa restore"; fi
   fi
 
   # 7. disk space
   free_gb=$(df -Pk "$DIR" | awk 'NR==2 {print int($4/1024/1024)}')
-  if [ "$free_gb" -lt 1 ]; then d_err "$(t "Festplatte fast voll (< 1 GB frei, TUL-401)." "Disk almost full (< 1 GB free, TUL-401).")" "docker system prune  ·  $(t "alte Sicherungen in data/app/backups löschen" "delete old backups in data/app/backups")"
+  if [ "$free_gb" -lt 1 ]; then d_err "$(t "Festplatte fast voll (< 1 GB frei, TUL-401)." "Disk almost full (< 1 GB free, TUL-401).")" "docker system prune  ·  $(t "alte Sicherungen löschen:" "delete old backups:") $(backup_dir_hint)"
   elif [ "$free_gb" -lt 5 ]; then d_warn "$(t "Wenig Speicherplatz (${free_gb} GB frei)." "Low disk space (${free_gb} GB free).")" "docker system prune"
   else d_ok "$(t "Genug Speicherplatz (${free_gb} GB frei)." "Enough disk space (${free_gb} GB free).")"; fi
 
-  # 8. time sync
-  if command -v timedatectl >/dev/null 2>&1; then
-    if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = "yes" ]; then d_ok "$(t "Uhrzeit ist synchron." "Clock is synchronised.")"
-    else d_warn "$(t "Uhrzeit ist nicht synchronisiert." "Clock is not synchronised.")" "sudo timedatectl set-ntp true"; fi
+  # 8. time
+  if have timedatectl && [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = "yes" ]; then
+    d_ok "$(t "Uhrzeit ist synchron." "Clock is synchronised.")"
+  elif have timedatectl && timedatectl show >/dev/null 2>&1; then
+    d_warn "$(t "Uhrzeit ist nicht synchronisiert." "Clock is not synchronised.")" "sudo timedatectl set-ntp true$(is_wsl && printf '  ·  %s' "$(t "WSL2: wsl --shutdown in Windows ausführen" "WSL2: run wsl --shutdown in Windows")")"
+  else
+    echo "   $(t "ℹ️  Uhrzeit:" "ℹ️  Time:") $(date -u +%Y-%m-%dT%H:%M:%SZ) (UTC) – $(t "bitte mit einer Uhr vergleichen." "please compare with a clock.")"
   fi
 
   # 9. memory
-  mem_mb=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-  if [ "$mem_mb" -lt 200 ]; then d_warn "$(t "Wenig freier Arbeitsspeicher (${mem_mb} MB)." "Little free memory (${mem_mb} MB).")" "$(t "Server mit mind. 2 GB RAM verwenden." "Use a server with at least 2 GB RAM.")"
-  else d_ok "$(t "Arbeitsspeicher ok (${mem_mb} MB frei)." "Memory ok (${mem_mb} MB free).")"; fi
+  if [ -r /proc/meminfo ]; then
+    mem_mb=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
+    if [ "$mem_mb" -lt 200 ]; then d_warn "$(t "Wenig freier Arbeitsspeicher (${mem_mb} MB)." "Little free memory (${mem_mb} MB).")" "$(t "Rechner mit mind. 2 GB RAM verwenden." "Use a computer with at least 2 GB RAM.")"
+    else d_ok "$(t "Arbeitsspeicher ok (${mem_mb} MB frei)." "Memory ok (${mem_mb} MB free).")"; fi
+  fi
 
   summary
 }
@@ -292,19 +509,47 @@ summary() {
   [ "$PROBLEMS" -eq 0 ]
 }
 
+# ---------------------------------------------------------------------- menu
+menu() {
+  local choice
+  bold "Y NOT AI TRADING v${VERSION}  ·  $(t "Nur Paper-Trading (Spielgeld)" "Paper trading only (play money)")"
+  echo
+  local items_de=("Status anzeigen" "Live-Ansicht (watch)" "Dashboard im Browser öffnen" "Starten" "Anhalten" "Neu starten" "Logs" "Update" "Sicherung erstellen" "Sicherung zurückspielen" "Passwort ändern" "Sprache/Domain ändern" "Not-Aus" "Doctor (Probleme finden)" "Alle Befehle")
+  local items_en=("Show status" "Live view (watch)" "Open dashboard in browser" "Start" "Stop" "Restart" "Logs" "Update" "Create backup" "Restore backup" "Change password" "Change language/domain" "Emergency stop" "Doctor (find problems)" "All commands")
+  local cmds=(status watch open start stop restart logs update backup restore password setup killswitch doctor help)
+  local i
+  for i in "${!cmds[@]}"; do
+    printf '  %2d) %s\n' "$((i + 1))" "$(t "${items_de[$i]}" "${items_en[$i]}")"
+  done
+  echo "   q) $(t "Beenden" "Quit")"
+  read -r -p "$(t "Auswahl: " "Choice: ")" choice || exit 0
+  case "$choice" in q|Q|"") exit 0 ;; esac
+  if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt "${#cmds[@]}" ]; then
+    err "$(t "Ungültige Auswahl." "Invalid choice.")"; exit 1
+  fi
+  exec "$DIR/tulipa" "${cmds[$((choice - 1))]}"
+}
+
 # --------------------------------------------------------------------- main
-cmd="${1:-help}"
-shift || true
+if [ $# -eq 0 ]; then
+  if [ -t 0 ]; then menu; else usage; fi
+  exit 0
+fi
+cmd="$1"
+shift
 case "$cmd" in
-  start|stop|restart|status|logs|update|backup|restore|password|setup|killswitch|doctor) need_root "$cmd" "$@" ;;
+  start|stop|restart|status|watch|logs|update|backup|restore|password|setup|killswitch|notaus|doctor) need_root "$cmd" "$@" ;;
 esac
 case "$cmd" in
   start) cmd_start ;;
   stop) cmd_stop ;;
   restart) cmd_restart ;;
-  status) cmd_status ;;
+  status) cmd_status "$@" ;;
+  watch) cmd_watch ;;
+  open) cmd_open ;;
   logs) cmd_logs "$@" ;;
   update) cmd_update ;;
+  version|--version|-v) cmd_version ;;
   backup) cmd_backup ;;
   restore) cmd_restore ;;
   password) cmd_password ;;

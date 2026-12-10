@@ -1,8 +1,9 @@
 """GeckoTerminal public API (https://api.geckoterminal.com/api/v2) – no key needed.
 
-The keyless public API is limited to roughly 10 calls/minute (checked 2026-11-27),
-so Tulipa uses at most 5/minute. With a *free* CoinGecko demo key (optional), the
-same data is read from ``api.coingecko.com/api/v3/onchain`` with a higher limit.
+The keyless public API is documented with "about 5 calls/minute" (CoinGecko keyless docs,
+checked 2026-12-09), so Tulipa uses at most 4/minute. The public new-pools lists are only
+refreshed every 60 seconds. With a *free* CoinGecko demo key (optional), the same data is
+read from ``api.coingecko.com/api/v3/onchain`` with a higher limit (Tulipa: 25/minute).
 OHLCV lists are returned newest first; we sort them ascending.
 """
 
@@ -28,7 +29,10 @@ def make_client(demo_key: str | None = None) -> SourceClient:
             cache_ttl_s=30,
             headers={"x-cg-demo-api-key": demo_key},
         )
-    return SourceClient("geckoterminal", PUBLIC_URL, per_minute=5, cache_ttl_s=30, retries=1)
+    return SourceClient("geckoterminal", PUBLIC_URL, per_minute=4, cache_ttl_s=30, retries=0)
+
+
+LIST_KINDS = ("new_pools", "trending_pools")
 
 
 def _token_address(relationship: Any, network: str) -> str:
@@ -40,11 +44,24 @@ def _token_address(relationship: Any, network: str) -> str:
     return token_id[len(prefix) :] if token_id.startswith(prefix) else ""
 
 
-async def new_pools(client: SourceClient, network: str, our_chain: str) -> list[Candidate]:
-    data = await client.get_json(f"/networks/{network}/new_pools", {"page": 1})
+async def new_pools(
+    client: SourceClient, network: str, our_chain: str, page: int = 1
+) -> list[Candidate]:
+    return await pools(client, network, our_chain, "new_pools", page)
+
+
+async def pools(
+    client: SourceClient, network: str, our_chain: str, kind: str = "new_pools", page: int = 1
+) -> list[Candidate]:
+    """``new_pools`` (newest first) or ``trending_pools`` of one network, 20 per page."""
+    if kind not in LIST_KINDS:
+        raise ValueError(f"unknown pool list {kind}")
+    data = await client.get_json(f"/networks/{network}/{kind}", {"page": page})
     pools = data.get("data") if isinstance(data, dict) else None
     if not isinstance(pools, list):
+        client.record_invalid("unexpected response shape")
         raise SourceError(client.name, "unexpected response shape")
+    source = "geckoterminal" if kind == "new_pools" else "geckoterminal-trending"
     now = clock.now()
     out: list[Candidate] = []
     for pool in pools:
@@ -60,7 +77,7 @@ async def new_pools(client: SourceClient, network: str, our_chain: str) -> list[
             Candidate(
                 chain=our_chain,
                 address=address,
-                source="geckoterminal",
+                source=source,
                 seen_at=now,
                 symbol=name.split(" / ")[0][:32],
                 pool_address=str(attrs.get("address", "")),

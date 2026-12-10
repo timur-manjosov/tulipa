@@ -1,0 +1,14 @@
+# Local mode (./install.sh --local): for a Linux desktop, WSL2 or macOS.
+# Used automatically via COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml in .env.
+#  - only the app runs (./tulipa starts "app" only; Caddy is not needed)
+#  - the dashboard is reachable ONLY from this computer: http://127.0.0.1:8000
+#  - data lives in a Docker volume, so no file permissions (UID 10001) get in the way
+services:
+  app:
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes: !override
+      - tulipa-data:/data
+
+volumes:
+  tulipa-data:

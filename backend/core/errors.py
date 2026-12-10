@@ -147,6 +147,53 @@ _ENTRIES: list[CatalogEntry] = [
         ),
     ),
     CatalogEntry(
+        "TUL-107",
+        "warning",
+        Text("Internetverbindung des Servers gestört", "Server internet connection disrupted"),
+        Text(
+            "Mehrere Datenquellen sind gleichzeitig nicht erreichbar. Das liegt fast immer "
+            "an der Internetverbindung des Servers (oder deines Rechners), nicht an den "
+            "Quellen selbst.",
+            "Several data sources are unreachable at the same time. This is almost always "
+            "the internet connection of the server (or your computer), not the sources.",
+        ),
+        Text(
+            "Nein. Ohne Daten eröffnet der Bot keine neuen Trades. Sobald die Verbindung "
+            "zurück ist, arbeitet er automatisch weiter.",
+            "No. Without data the bot opens no new trades. As soon as the connection is "
+            "back it continues automatically.",
+        ),
+        Text(
+            "1. Prüfe, ob der Server/Rechner Internet hat (z. B. eine Webseite öffnen). "
+            "2. Führe ./tulipa doctor aus – es zeigt, welche Quellen erreichbar sind. "
+            "3. Bei WSL2 oder VPN: Verbindung neu aufbauen oder Rechner neu starten.",
+            "1. Check that the server/computer has internet (e.g. open a website). "
+            "2. Run ./tulipa doctor – it shows which sources are reachable. "
+            "3. With WSL2 or a VPN: reconnect or restart the computer.",
+        ),
+    ),
+    CatalogEntry(
+        "TUL-108",
+        "info",
+        Text("Aufwärmphase", "Warming up"),
+        Text(
+            "Der Bot ist gerade gestartet. Er lädt den Wechselkurs, prüft die Datenquellen "
+            "und sucht die ersten Token.",
+            "The bot has just started. It loads the exchange rate, checks the data sources "
+            "and looks for the first tokens.",
+        ),
+        Text(
+            "Nein, das ist normal und dauert meist nur wenige Minuten.",
+            "No, this is normal and usually takes only a few minutes.",
+        ),
+        Text(
+            "Nichts tun. Die Schritte siehst du im Cockpit. Hängt es länger als 5 Minuten, "
+            "zeigt der Bot eine konkrete Meldung.",
+            "Nothing. You can see the steps in the cockpit. If it takes longer than 5 "
+            "minutes, the bot shows a specific message.",
+        ),
+    ),
+    CatalogEntry(
         "TUL-201",
         "info",
         Text("Keine passenden Token gefunden", "No suitable tokens found"),
@@ -383,6 +430,8 @@ DATA_STALE = "TUL-103"
 DATA_CONFLICT = "TUL-104"
 FX_UNAVAILABLE = "TUL-105"
 FEES_UNKNOWN = "TUL-106"
+NETWORK_DOWN = "TUL-107"
+WARMING_UP = "TUL-108"
 NO_CANDIDATES = "TUL-201"
 KILL_SWITCH_MANUAL = "TUL-301"
 DAILY_LIMIT = "TUL-302"

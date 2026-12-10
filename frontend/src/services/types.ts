@@ -13,10 +13,38 @@ export interface PublicInfo {
   https: boolean;
 }
 
+export interface WarmupStep {
+  key: "fx" | "sources" | "search" | "market";
+  done: boolean;
+  label: Bilingual;
+}
+
+export interface SelfTestResult {
+  ok: boolean;
+  latency_ms: number;
+  error: string | null;
+  checked_at: string;
+}
+
+export interface Warmup {
+  active: boolean;
+  elapsed_s: number | null;
+  max_s: number;
+  steps: WarmupStep[];
+  selftest: Record<string, SelfTestResult>;
+}
+
+export type LightColor = "green" | "yellow" | "red" | "blue";
+
 export interface SystemLight {
-  color: "green" | "yellow" | "red";
+  color: LightColor;
   code: string | null;
   reason: Bilingual;
+  /** v1.1: other visible messages (expandable) */
+  others?: ActiveWarning[];
+  /** v1.1: per-chain problems shown as chips */
+  chains?: Record<string, string[]>;
+  warmup?: Warmup;
 }
 
 export interface Metrics {
@@ -168,10 +196,13 @@ export interface ActiveWarning {
   since: string;
   details: string;
   severity: "info" | "warning" | "critical";
+  base_severity?: "info" | "warning" | "critical";
+  chain?: string | null;
 }
 
 export interface SourceHealth {
   name: string;
+  label?: Bilingual;
   healthy: boolean;
   ok_count: number;
   error_count: number;
@@ -269,4 +300,88 @@ export interface SettingsData {
   log_retention_days: number;
   backup_keep: number;
   version: string;
+}
+
+// ------------------------------------------------------------------ cockpit (v1.1)
+export interface Funnel {
+  found: number;
+  checked: number;
+  watched: number;
+  blocked: number;
+  bought: number;
+}
+
+export interface Rejection {
+  code: string;
+  count: number;
+  label: Bilingual;
+}
+
+export interface PipelineWindow {
+  funnel: Funnel;
+  checks: number;
+  checks_per_hour: number;
+  found_per_hour: number;
+  wait_to_check_s: { median: number | null; p90: number | null };
+  wait_to_watch_s: { median: number | null; p90: number | null };
+  top_rejections: Rejection[];
+}
+
+export interface LoopInfo {
+  name: string;
+  interval_s: number;
+  runs: number;
+  last_ok_at: string | null;
+  last_error_at: string | null;
+  last_error: string | null;
+  last_duration_s: number | null;
+  running: boolean;
+}
+
+export interface Pipeline {
+  generated_at: string;
+  windows: { "1h": PipelineWindow; "24h": PipelineWindow };
+  queue: { waiting: number; scheduled: number; watching: number };
+  loops: LoopInfo[];
+}
+
+export interface SourceStatus {
+  name: string;
+  label: Bilingual;
+  chain: string | null;
+  state: "ok" | "degraded" | "down" | "unknown";
+  state_text: Bilingual;
+  healthy: boolean;
+  latency_ms: number | null;
+  utilization_pct: number;
+  per_minute: number;
+  queued: number;
+  ok_count: number;
+  error_count: number;
+  rate_limited_count: number;
+  circuit_open: boolean;
+  last_ok_at: string | null;
+  last_error_at: string | null;
+  last_error: Bilingual | null;
+  last_error_details: string | null;
+}
+
+export interface SourcesResponse {
+  system: SystemLight;
+  sources: SourceStatus[];
+  loops: LoopInfo[];
+  uptime_s: number | null;
+  paper_only: boolean;
+}
+
+export type EquityRange = "1d" | "7d" | "30d" | "all";
+
+export interface EquityResponse {
+  range: EquityRange;
+  start_capital_eur: string;
+  points: { ts: string; equity_eur: string }[];
+  total_points: number;
+  first_ts: string | null;
+  max_drawdown_pct: string;
+  range_drawdown_pct: string;
 }

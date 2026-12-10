@@ -1,0 +1,23 @@
+/* Sora, self-hosted (no font CDN). Only the latin subset as woff2 and only the three
+   weights the dashboard uses; € and German umlauts are part of latin. */
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/sora/files/sora-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/sora/files/sora-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("@fontsource/sora/files/sora-latin-700-normal.woff2") format("woff2");
+}
