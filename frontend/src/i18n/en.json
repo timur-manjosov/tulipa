@@ -78,7 +78,7 @@
     "trades": "Closed trades",
     "openPositions": "Open positions",
     "equityCurve": "Equity curve",
-    "testPhase": "30-day test phase",
+    "testPhase": "{days}-day test phase",
     "day": "Day {day} of {total}",
     "finished": "Test phase finished – the bot keeps running in paper mode.",
     "fees": "Total fees",
@@ -275,9 +275,9 @@
     "activateConfirm": "Activate version {version}? The previous version stays stored."
   },
   "report": {
-    "title": "30-day report",
+    "title": "{days}-day report",
     "final": "Final report",
-    "interim": "Interim – the final report is created automatically after day 30.",
+    "interim": "Interim – the final report is created automatically after day {days}.",
     "download": "Download as Markdown"
   },
   "logs": {

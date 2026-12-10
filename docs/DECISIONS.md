@@ -447,3 +447,19 @@ Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).
   falsche Standardwerte zu zeigen. Die Kopfzeile zeigt das echte Startkapital.
 * Die Frontend-Tests nutzen eine aufgezeichnete echte Antwort von `GET /api/profile`
   (Standardprofil) als Fixture – so prüfen sie den tatsächlichen Vertrag, nicht einen erfundenen.
+
+## D43 – Bericht und Texte folgen dem Profil, ohne v1.1.0-Sätze zu verlieren (v1.2.0)
+* Bericht: Titel und Zwischenstand nennen die eingestellte Testdauer, die Zielzeile den
+  eingestellten Betrag und Zeitraum („pro Monat“ bei 30 Tagen, sonst „in N Tagen“; ohne Ziel
+  ein ruhiger Satz). Neu sind die Abschnitte *Startprofil dieses Testlaufs*,
+  *Regeländerungen während des Testlaufs* (ohne Übernahme/Neuer-Testlauf-Einträge, die das
+  Startprofil schon zeigt) und *Frühere Testläufe*. Der Dateiname
+  `tulipa-30-day-report-{de,en}.md` bleibt, damit vorhandene Links und Skripte weiter gehen.
+* „Das ist mit diesem Kapital realistisch nicht erreichbar.“ steht nur noch, wenn PLA-GOAL ■
+  meldet (wie im Dashboard, D42). Mit dem Standardprofil ist das so – der Bericht enthält
+  dann jede Zeile der v1.1.0-Ausgabe unverändert und in derselben Reihenfolge; geprüft gegen
+  eine Aufzeichnung des echten v1.1.0-Codes (`tests/fixtures/report_v1_1_0.json`).
+* Dashboard: „30-Tage-Testphase“, „30-Tage-Bericht“ und „nach Tag 30“ sind Vorlagen mit der
+  Testdauer; mit 30 Tagen wortgleich (Test).
+* Unverändert gelassen: der Docstring in `risk/manager.py` („virtual start capital 100 €“),
+  weil die Datei zeilengleich bleiben soll (Abschnitt 2); 100 € ist dort der Standardwert.

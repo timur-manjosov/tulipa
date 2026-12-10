@@ -78,7 +78,7 @@
     "trades": "Abgeschlossene Trades",
     "openPositions": "Offene Positionen",
     "equityCurve": "Kapitalkurve",
-    "testPhase": "30-Tage-Testphase",
+    "testPhase": "{days}-Tage-Testphase",
     "day": "Tag {day} von {total}",
     "finished": "Testphase abgeschlossen – der Bot läuft im Paper-Modus weiter.",
     "fees": "Gebühren gesamt",
@@ -275,9 +275,9 @@
     "activateConfirm": "Version {version} aktivieren? Die bisherige Version bleibt gespeichert."
   },
   "report": {
-    "title": "30-Tage-Bericht",
+    "title": "{days}-Tage-Bericht",
     "final": "Abschlussbericht",
-    "interim": "Zwischenstand – der endgültige Bericht wird nach Tag 30 automatisch erstellt.",
+    "interim": "Zwischenstand – der endgültige Bericht wird nach Tag {days} automatisch erstellt.",
     "download": "Als Markdown herunterladen"
   },
   "logs": {

@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/), versioning: [SemVer](https://semver.org/).
 
+## [1.2.0] – 2026-12-10
+
+### Highlights
+- **Your own test run:** start capital, profit goal and period, risk profile (cautious / standard / bold or custom values), chains and test duration – set in the installer, in a terminal wizard (`./tulipa config`) or in the dashboard (Settings → *My test run*, *Risk profile*).
+- **Calculated, not forbidden:** every combination is assessed mathematically (hit rate needed, break-even, minimum position, slots, daily limit, network fees, pool depth) with ✓ ℹ ▲ ■ and euro consequences. A severe note (■) only needs one explicit confirmation.
+- **New test run:** a different start capital starts a new run – automatic backup, the old run is archived and listed in the report.
+- **Defaults = v1.1.0:** `--yes`/Enter keep exactly the v1.1.0 behaviour (€100, €1,000 goal per month, standard rules, all chains, 30 days); texts read word for word as before.
+
+### Added
+- Profile in the database (migration 3) as the single source of truth; upgrade-safe seed from v1.1.0 databases (start capital from the ledger), change history with source.
+- `core/plausibility.py` (pure, tested incl. a property test over 600 random profiles) and the codes `PLA-GOAL`, `PLA-RR`, `PLA-MINPOS`, `PLA-SLOTS`, `PLA-DAILY`, `PLA-RISK`, `PLA-FEES`, `PLA-CAPACITY`, `PLA-TESTDAYS`, `PLA-OK`.
+- CLI: `./tulipa config` (wizard), `config show [--json]`, `config set KEY=VALUE`, `config preset`, `config check [--capital] [--trades-per-day]`, `config history`, `./tulipa newrun [--capital]`; exit codes 0/1/2, `--yes`, `--accept-warnings`, `NO_COLOR`, ≤ 80 columns.
+- Installer: `--capital`, `--goal`, `--goal-days`, `--risk`, `--chains`, `--test-days`, `--accept-warnings`; wizard in the terminal; invalid values stop before any change; re-runs never touch an existing profile.
+- API: `GET /api/profile`, `POST /api/profile/check` (stateless, throttled), `PUT /api/profile`, `POST /api/profile/newrun` (`confirm: true`) – behind login and CSRF, validated on the server.
+- Dashboard: settings sections with live assessment (300 ms debounce, aria-live), preset tabs with euro amounts, history and earlier runs; header badge with the real start capital; cockpit card "Check your settings"; new glossary terms.
+- Report: start profile of the run, rule changes during the run, earlier (archived) runs.
+- Error codes TUL-701 … TUL-705 (catalog, README FAQ).
+- `docs/CONFIGURATION.md` (German/English) with all formulas and limits.
+- CI: installer smoke test (defaults, idempotent re-run, invalid values, options).
+
+### Changed
+- Goal page, goal API and report follow the profile ("€X net per month" or "in N days", calm state without a goal); the "not realistically achievable" sentence appears only when the calculation says so (■).
+- `./tulipa doctor` and `./tulipa status` show the profile.
+- Chain selection takes effect after an orderly restart (automatic in Docker); open positions on a deselected chain are still monitored until they close.
+- Dashboard built on Node 26 LTS (Node 25 is end of life).
+
+### Unchanged (on purpose)
+- Paper trading only. Risk manager logic, strategies, cost model, filters and ANALYST are unchanged; `MIN_POSITION_EUR = 0.50`, `MAX_PRICE_IMPACT = 1 %`, `MAX_FILL_DRIFT_PCT = 3`, `min_liquidity_usd = 8000` stay fixed.
+
 ## [1.1.0] – 2026-12-09
 
 ### Highlights

@@ -146,6 +146,13 @@ describe("standard profile reads exactly like v1.1.0", () => {
     expect(translate("en", "goal.title", { target: eurText("1000", "en") })).toBe(V110.en.title);
     expect(translate("de", "start.badgeVirtual", { capital: eurText("100", "de") })).toBe(V110.de.virtual);
     expect(translate("en", "start.badgeTest", { days: 30 })).toBe(V110.en.test);
+    // further fixed "30" texts of v1.1.0 (overview card, report page)
+    expect(translate("de", "overview.testPhase", { days: 30 })).toBe("30-Tage-Testphase");
+    expect(translate("en", "overview.testPhase", { days: 30 })).toBe("30-day test phase");
+    expect(translate("de", "report.title", { days: 30 })).toBe("30-Tage-Bericht");
+    expect(translate("en", "report.title", { days: 30 })).toBe("30-day report");
+    expect(translate("de", "report.interim", { days: 30 })).toBe("Zwischenstand – der endgültige Bericht wird nach Tag 30 automatisch erstellt.");
+    expect(translate("en", "report.interim", { days: 30 })).toBe("Interim – the final report is created automatically after day 30.");
   });
 });
 

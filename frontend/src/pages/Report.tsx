@@ -12,7 +12,7 @@ export function ReportPage() {
   );
   return (
     <div className="space-y-5">
-      <PageHeader title={t("report.title")}>
+      <PageHeader title={data ? t("report.title", { days: data.test_phase.total_days }) : t("nav.report")}>
         <a
           href={`/api/report/download?lang=${lang}`}
           className="inline-flex min-h-10 items-center rounded-xl border border-line bg-surface2 px-4 text-sm font-semibold hover:border-accent/60"
@@ -26,7 +26,7 @@ export function ReportPage() {
         <>
           <Card>
             <div className="mb-2 flex items-center justify-between text-sm">
-              {data.final ? <Badge tone="success">{t("report.final")}</Badge> : <span className="text-muted">{t("report.interim")}</span>}
+              {data.final ? <Badge tone="success">{t("report.final")}</Badge> : <span className="text-muted">{t("report.interim", { days: data.test_phase.total_days })}</span>}
               <span className="tabular text-muted">{t("overview.day", { day: Math.min(data.test_phase.day, data.test_phase.total_days), total: data.test_phase.total_days })}</span>
             </div>
             <ProgressBar percent={data.test_phase.percent} />
