@@ -148,7 +148,7 @@ def test_new_codes_are_in_the_catalog_in_both_languages() -> None:
 
 def test_readme_faq_lists_every_code_in_both_languages() -> None:
     root = Path(__file__).resolve().parents[2]
-    for name in ("README.md", "README.en.md"):
+    for name in ("README.md", "README.en.md", "docs/TROUBLESHOOTING.md"):
         text = (root / name).read_text(encoding="utf-8")
         missing = [code for code in CATALOG if code not in text]
         assert not missing, (name, missing)

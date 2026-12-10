@@ -24,6 +24,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - "Overview" is now "Key figures", the second level of the cockpit (same route).
 - First-load JavaScript 107.3 → 114.8 kB gzip, CSS 7.2 → 9.7 kB gzip – inside the budgets (`docs/PERFORMANCE.md`, v1.3.0).
 - TypeScript pinned to 6.0.3 (Dependabot 7.x broke `npm ci`).
+- README (German and English) rewritten for beginners: step-by-step installation for a server (recommended: Ubuntu 24.04 LTS / Debian 12–13), macOS, Windows (WSL2) and Linux; one command per box, checkpoints, a table of all message codes, FAQ and removal guide. Detailed troubleshooting moved to `docs/TROUBLESHOOTING.md`, developer notes and release steps to `docs/DEVELOPMENT.md`.
+- Dependencies: FastAPI 0.166.0, Uvicorn 0.56.0, Vite 8.4.2, typescript-eslint 8.75.0, Caddy 2.11.9; `npm audit` clean.
 
 ### Unchanged (on purpose)
 - Paper trading only. Backend, API contracts, security logic, data model, strategies and risk rules are unchanged; strict CSP, no external requests, no telemetry.
