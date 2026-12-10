@@ -114,6 +114,20 @@ time {
 .bg-aurora-soft {
   background-image: var(--gradient-accent-soft);
 }
+/* Gradient text: only for display-size words (large text, every Aurora stop ≥ 3:1 on the page). */
+.text-aurora {
+  color: var(--aurora-1);
+  background-image: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (forced-colors: active) {
+  .text-aurora {
+    -webkit-text-fill-color: currentColor;
+    background-image: none;
+  }
+}
 
 :focus-visible {
   outline: 2px solid var(--focus);
@@ -187,6 +201,30 @@ time {
   transform: translate(-50%, -50%);
 }
 
+/* Recharts reads presentation attributes; CSS wins over them, so chart colours follow the
+   tokens (and the theme) without re-rendering. */
+.tulipa-chart .recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+.tulipa-chart .recharts-cartesian-axis-tick-value {
+  fill: var(--chart-axis);
+}
+.tulipa-chart .recharts-reference-line-line {
+  stroke: var(--chart-ref);
+}
+.tulipa-chart .recharts-tooltip-cursor {
+  stroke: var(--line-strong);
+}
+.tulipa-chart .recharts-active-dot circle {
+  fill: var(--accent);
+  stroke: var(--surface-1);
+}
+.tulipa-chart .recharts-surface:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
 /* Long lists: let the browser skip off-screen rendering. */
 .cv-auto {
   content-visibility: auto;
@@ -235,5 +273,23 @@ time {
   a[href^="http"]::after {
     content: " (" attr(href) ")";
     font-size: 0.8em;
+  }
+  /* Report: plain sheet, readable measure, no shadows; headings stay with their text. */
+  .report-sheet {
+    padding: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .report-prose h2,
+  .report-prose h3,
+  .report-prose h4 {
+    break-after: avoid;
+  }
+  .report-prose table,
+  .report-prose blockquote {
+    break-inside: avoid;
+  }
+  [role="note"] {
+    color: #000 !important;
   }
 }

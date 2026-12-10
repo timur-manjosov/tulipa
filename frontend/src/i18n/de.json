@@ -22,7 +22,9 @@
     "skip": "Zum Inhalt springen",
     "up": "gestiegen",
     "down": "gefallen",
-    "account": "Konto"
+    "account": "Konto",
+    "shownOf": "{shown} von {total} angezeigt",
+    "showMore": "Mehr anzeigen"
   },
   "nav": {
     "overview": "Übersicht",
@@ -69,7 +71,9 @@
     "wrong": "Das Passwort ist falsch.",
     "locked": "Zu viele Versuche. Bitte warte 15 Minuten.",
     "forgot": "Passwort vergessen? Auf dem Server ./tulipa password ausführen.",
-    "httpWarning": "Du nutzt eine unverschlüsselte Verbindung (http). Mit einer eigenen Domain und HTTPS ist das Dashboard sicherer – siehe README."
+    "httpWarning": "Du nutzt eine unverschlüsselte Verbindung (http). Mit einer eigenen Domain und HTTPS ist das Dashboard sicherer – siehe README.",
+    "show": "Passwort anzeigen",
+    "hide": "Passwort verbergen"
   },
   "status": {
     "title": "Systemstatus",
@@ -156,7 +160,8 @@
     "actualDays": "Tatsächliche Rendite pro {days} Tage (hochgerechnet)",
     "periodReturn": "Rendite pro {days} Tage",
     "noGoalText": "Du hast kein Gewinnziel eingestellt. Das ist in Ordnung: Tulipa zeigt trotzdem alle Ergebnisse, nur ohne Vergleich mit einem Ziel. Ändern kannst du das unter Einstellungen → Mein Testlauf.",
-    "check": "Einordnung deines Ziels"
+    "check": "Einordnung deines Ziels",
+    "ringLabel": "der nötigen Rendite erreicht"
   },
   "chains": {
     "title": "Chain-Vergleich",
@@ -174,7 +179,9 @@
     "best": "Beste Strategie",
     "most": "Meiste Bewegung",
     "cheapest": "Niedrigste Kosten",
-    "deepest": "Meiste Liquidität"
+    "deepest": "Meiste Liquidität",
+    "market": "Markt",
+    "results": "Ergebnisse"
   },
   "trading": {
     "title": "Trading",
@@ -203,6 +210,12 @@
       "time_stop": "Zeitstopp",
       "daily_limit": "Tageslimit",
       "manual": "Manuell"
+    },
+    "filter": "Trades filtern",
+    "filters": {
+      "all": "Alle",
+      "wins": "Gewinne",
+      "losses": "Verluste"
     }
   },
   "agents": {
@@ -237,7 +250,8 @@
       "EXECUTOR": "Führt nur virtuelle Trades mit realistischen Kosten aus.",
       "RISK": "Prüft jeden Trade. Kann nicht umgangen werden.",
       "LOGGER": "Speichert alles und streamt es live."
-    }
+    },
+    "filter": "Token filtern"
   },
   "safety": {
     "title": "Sicherheit",
@@ -309,7 +323,8 @@
     "title": "{days}-Tage-Bericht",
     "final": "Abschlussbericht",
     "interim": "Zwischenstand – der endgültige Bericht wird nach Tag {days} automatisch erstellt.",
-    "download": "Als Markdown herunterladen"
+    "download": "Als Markdown herunterladen",
+    "print": "Drucken"
   },
   "logs": {
     "title": "Live-Logs",
@@ -324,7 +339,9 @@
     "more": "Ältere laden",
     "paused": "Pausiert",
     "pause": "Pausieren",
-    "resume": "Fortsetzen"
+    "resume": "Fortsetzen",
+    "filter": "Nach Art filtern",
+    "pausedNote": "Pausiert – neue Einträge werden nicht angezeigt, bis du fortsetzt."
   },
   "settings": {
     "title": "Einstellungen",
@@ -347,7 +364,8 @@
     "version": "Version",
     "domain": "Domain",
     "noDomain": "keine (Zugriff über IP-Adresse)",
-    "retention": "Logs werden nach {days} Tagen gelöscht, Trades und Berichte nie. Täglich wird eine Sicherung erstellt, die letzten {keep} bleiben erhalten."
+    "retention": "Logs werden nach {days} Tagen gelöscht, Trades und Berichte nie. Täglich wird eine Sicherung erstellt, die letzten {keep} bleiben erhalten.",
+    "themeHint": "Gilt nur für diesen Browser. „Wie System“ folgt der Einstellung deines Geräts."
   },
   "help": {
     "title": "Hilfe & Glossar",
@@ -547,7 +565,7 @@
     "aboveTarget": "über dem Ziel – wird verkauft",
     "timeStop": "Zeit-Stopp in",
     "timeStopDue": "fällig",
-    "chart": "Chart auf DexScreener ↗",
+    "chart": "Chart auf DexScreener",
     "range": "Zeitraum",
     "ranges": {
       "1d": "1T",
@@ -573,7 +591,46 @@
       "expectation": "Was ist normal? In unserer Simulation mit erfundenen Marktdaten stand der erste Token nach etwa {first} Minuten auf der Beobachtungsliste. Echte Märkte können schneller oder deutlich langsamer sein – ein Trade kann Stunden dauern.",
       "demoKey": "Optional: Mit einem kostenlosen CoinGecko-Demo-Key (Einstellungen) sucht der Bot schneller nach neuen Pools.",
       "https": "Tipp: Mit einer eigenen Domain bekommst du automatisch HTTPS (verschlüsselte Verbindung). Siehe README, Abschnitt Domain."
-    }
+    },
+    "hero": {
+      "capital": "Kapital",
+      "virtual": "virtuell",
+      "sinceStart": "seit Start",
+      "today": "heute",
+      "start": "Start {v}",
+      "summary": "Kapitalkurve im gewählten Zeitraum: Start {first}, aktuell {last}, tiefster Wert {min}, höchster Wert {max}."
+    },
+    "kpi": {
+      "open": "Offene Positionen",
+      "openSub": "{v} eingesetzt",
+      "openNone": "nichts investiert",
+      "today": "Ergebnis heute",
+      "total": "Ergebnis gesamt",
+      "totalSub": "netto nach Kosten: {v}",
+      "hitRate": "Trefferquote",
+      "hitRateSub": "{wins} von {trades} Trades im Plus",
+      "hitRateEmpty": "Noch keine abgeschlossenen Trades"
+    },
+    "feed": {
+      "filters": {
+        "all": "Alle",
+        "trades": "Käufe/Verkäufe",
+        "rejections": "Ablehnungen",
+        "system": "System"
+      },
+      "filterLabel": "Meldungen filtern",
+      "repeat": "{n}× in {m} Min.",
+      "more": "+{n} weitere",
+      "emptyFilter": "Keine Meldungen dieser Art in den letzten Einträgen."
+    },
+    "showAll": "Alle anzeigen ({n})",
+    "showLess": "Weniger anzeigen",
+    "statusDetails": "Details",
+    "statusDetailsHide": "Details ausblenden",
+    "pipeline": "Vom Fund bis zum Kauf",
+    "left": "{v} übrig",
+    "latencyOk": "antwortet",
+    "latencyNone": "keine Messung"
   },
   "profile": {
     "badge": "{capital} virtuell",

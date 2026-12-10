@@ -22,7 +22,9 @@
     "skip": "Skip to content",
     "up": "up",
     "down": "down",
-    "account": "Account"
+    "account": "Account",
+    "shownOf": "Showing {shown} of {total}",
+    "showMore": "Show more"
   },
   "nav": {
     "overview": "Overview",
@@ -69,7 +71,9 @@
     "wrong": "The password is wrong.",
     "locked": "Too many attempts. Please wait 15 minutes.",
     "forgot": "Forgot your password? Run ./tulipa password on the server.",
-    "httpWarning": "You are using an unencrypted connection (http). The dashboard is safer with your own domain and HTTPS – see the README."
+    "httpWarning": "You are using an unencrypted connection (http). The dashboard is safer with your own domain and HTTPS – see the README.",
+    "show": "Show password",
+    "hide": "Hide password"
   },
   "status": {
     "title": "System status",
@@ -156,7 +160,8 @@
     "actualDays": "Actual return per {days} days (extrapolated)",
     "periodReturn": "Return per {days} days",
     "noGoalText": "You have not set a profit goal. That is fine: Tulipa still shows all results, just without comparing them to a goal. You can change this under Settings → My test run.",
-    "check": "How your goal fits"
+    "check": "How your goal fits",
+    "ringLabel": "of the required return reached"
   },
   "chains": {
     "title": "Chain comparison",
@@ -174,7 +179,9 @@
     "best": "Best strategy",
     "most": "Most movement",
     "cheapest": "Lowest costs",
-    "deepest": "Most liquidity"
+    "deepest": "Most liquidity",
+    "market": "Market",
+    "results": "Results"
   },
   "trading": {
     "title": "Trading",
@@ -203,6 +210,12 @@
       "time_stop": "Time stop",
       "daily_limit": "Daily limit",
       "manual": "Manual"
+    },
+    "filter": "Filter trades",
+    "filters": {
+      "all": "All",
+      "wins": "Wins",
+      "losses": "Losses"
     }
   },
   "agents": {
@@ -237,7 +250,8 @@
       "EXECUTOR": "Executes virtual trades only, with realistic costs.",
       "RISK": "Checks every trade. Cannot be bypassed.",
       "LOGGER": "Stores everything and streams it live."
-    }
+    },
+    "filter": "Filter tokens"
   },
   "safety": {
     "title": "Safety",
@@ -309,7 +323,8 @@
     "title": "{days}-day report",
     "final": "Final report",
     "interim": "Interim – the final report is created automatically after day {days}.",
-    "download": "Download as Markdown"
+    "download": "Download as Markdown",
+    "print": "Print"
   },
   "logs": {
     "title": "Live logs",
@@ -324,7 +339,9 @@
     "more": "Load older",
     "paused": "Paused",
     "pause": "Pause",
-    "resume": "Resume"
+    "resume": "Resume",
+    "filter": "Filter by type",
+    "pausedNote": "Paused – new entries are not shown until you resume."
   },
   "settings": {
     "title": "Settings",
@@ -347,7 +364,8 @@
     "version": "Version",
     "domain": "Domain",
     "noDomain": "none (access via IP address)",
-    "retention": "Logs are deleted after {days} days, trades and reports never. A backup is made daily; the last {keep} are kept."
+    "retention": "Logs are deleted after {days} days, trades and reports never. A backup is made daily; the last {keep} are kept.",
+    "themeHint": "Applies to this browser only. “System” follows your device setting."
   },
   "help": {
     "title": "Help & glossary",
@@ -547,7 +565,7 @@
     "aboveTarget": "above the target – will be sold",
     "timeStop": "Time stop in",
     "timeStopDue": "due",
-    "chart": "Chart on DexScreener ↗",
+    "chart": "Chart on DexScreener",
     "range": "Period",
     "ranges": {
       "1d": "1D",
@@ -573,7 +591,46 @@
       "expectation": "What is normal? In our simulation with made-up market data the first token was on the watchlist after about {first} minutes. Real markets can be faster or much slower – a trade can take hours.",
       "demoKey": "Optional: with a free CoinGecko demo key (Settings) the bot searches new pools faster.",
       "https": "Tip: with your own domain you get HTTPS (encrypted connection) automatically. See the README, section domain."
-    }
+    },
+    "hero": {
+      "capital": "Capital",
+      "virtual": "virtual",
+      "sinceStart": "since start",
+      "today": "today",
+      "start": "Start {v}",
+      "summary": "Equity curve in the selected range: start {first}, now {last}, lowest {min}, highest {max}."
+    },
+    "kpi": {
+      "open": "Open positions",
+      "openSub": "{v} invested",
+      "openNone": "nothing invested",
+      "today": "Result today",
+      "total": "Result overall",
+      "totalSub": "net after costs: {v}",
+      "hitRate": "Hit rate",
+      "hitRateSub": "{wins} of {trades} trades in profit",
+      "hitRateEmpty": "No closed trades yet"
+    },
+    "feed": {
+      "filters": {
+        "all": "All",
+        "trades": "Buys/sells",
+        "rejections": "Rejections",
+        "system": "System"
+      },
+      "filterLabel": "Filter messages",
+      "repeat": "{n}× in {m} min",
+      "more": "+{n} more",
+      "emptyFilter": "No messages of this kind among the latest entries."
+    },
+    "showAll": "Show all ({n})",
+    "showLess": "Show less",
+    "statusDetails": "Details",
+    "statusDetailsHide": "Hide details",
+    "pipeline": "From discovery to purchase",
+    "left": "{v} left",
+    "latencyOk": "responding",
+    "latencyNone": "no measurement"
   },
   "profile": {
     "badge": "{capital} virtual",

@@ -116,7 +116,7 @@ describe("cockpit components", () => {
     en(<PositionCard p={position({ last_price_usd: "2" })} now={now} />);
     expect(screen.getByText("above the target – will be sold")).toBeTruthy();
     expect(screen.getByText("due")).toBeTruthy();
-    const link = screen.getByText("Chart on DexScreener ↗") as HTMLAnchorElement;
+    const link = screen.getByRole("link", { name: /Chart on DexScreener/ }) as HTMLAnchorElement;
     expect(link.rel).toContain("noopener");
   });
 
