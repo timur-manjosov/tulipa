@@ -41,7 +41,7 @@ export function ChainsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("chains.title")} intro={t("chains.intro")} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {Object.entries(chains).map(([name, c]) => (
           <Card key={name} as="article">
             <header className="flex flex-wrap items-center justify-between gap-2">

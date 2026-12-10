@@ -50,7 +50,7 @@ export function GoalPage() {
         </Card>
       ) : (
         <Card variant="hero" as="section">
-          <div className="grid items-center gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
             <div className="flex justify-center">
               <ProgressRing percent={reached} label={t("goal.ringLabel")}>
                 <div className="px-4">
@@ -94,7 +94,7 @@ export function GoalPage() {
         <Stat label={label("actual")} value={data.enough_data ? formatPct(actual, lang, 2, true) : t("goal.insufficient")} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {hasGoal && (
           <Card title={t("goal.tableTitle")}>
             <table className="w-full text-sm">

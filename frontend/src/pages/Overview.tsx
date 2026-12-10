@@ -46,7 +46,7 @@ export function OverviewPage() {
         <EquityChart points={data.equity_curve} start={data.start_capital_eur} />
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <Card title={t("overview.testPhase", { days: tp.total_days })}>
           <div className="flex flex-col items-center gap-4 py-2">
             <ProgressRing percent={tp.percent} label={t("overview.day", { day, total: tp.total_days })}>
@@ -77,7 +77,7 @@ export function OverviewPage() {
             />
           </div>
           <Card>
-            <dl className="grid gap-x-8 gap-y-0 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-x-8 gap-y-0 text-sm sm:grid-cols-2">
               {details.map(([label, value]) => (
                 <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-b-0">
                   <dt className="text-muted">{label}</dt>

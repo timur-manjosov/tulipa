@@ -25,7 +25,7 @@ export function HelpPage() {
         </div>
       </Card>
       <Card title={t("help.glossary")}>
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {terms.map(([term, text]) => (
             <div key={term} className="rounded-md bg-surface2 p-4">
               <dt className="text-sm font-semibold text-text">{term}</dt>

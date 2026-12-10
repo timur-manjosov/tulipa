@@ -50,7 +50,7 @@ function CapitalHero({ overview, equity, range, setRange }: { overview: Overview
   const dayStart = capital !== null && today !== null ? capital - today : null;
   return (
     <Card variant="hero" className="lg:p-7">
-      <div className="grid gap-6 lg:grid-cols-[minmax(16rem,22rem)_1fr] lg:gap-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] lg:gap-10">
         <div className="flex flex-col justify-between gap-5">
           <div>
             <p className="flex items-center gap-1.5 text-sm text-muted">
@@ -239,7 +239,7 @@ export function CockpitPage() {
         )}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card
           title={
             <span className="inline-flex items-center gap-1">

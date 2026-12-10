@@ -214,7 +214,7 @@ export function TradingPage() {
             <EmptyState compact>{t("trading.noOpen")}</EmptyState>
           </Card>
         ) : (
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {openState.data.positions.map((p) => (
               <OpenPositionCard key={p.id} p={p} onClose={() => setClosing(p.id)} />
             ))}
