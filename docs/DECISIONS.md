@@ -546,7 +546,7 @@ drei häufigsten Ablehnungsgründe, der Rest liegt hinter „Alle anzeigen“.
   rechtsbündigen Zahlen (am Handy als Zeilenliste), Filter Alle/Gewinne/Verluste, Details im
   Blatt. Es werden nur Felder gezeigt, die `/api/positions` schon liefert – eine Kosten-
   aufschlüsselung pro Trade gibt die API nicht her und wird nicht erfunden.
-- **Lange Listen** (Agenten-Token, Entscheidungen) in Seiten zu je 30 mit „Mehr anzeigen“ statt
+- **Lange Listen** (Agenten-Token, Entscheidungen) in Seiten zu je 20 mit „Mehr anzeigen“ statt
   8.400 px Scrollen; Filter als Chips mit Anzahl statt Auswahlliste.
 - **Ziel:** der Ring zeigt „Anteil der nötigen Rendite, den das hochgerechnete Paper-Ergebnis
   erreicht“ (tatsächlich ÷ nötig, auf 0–100 % begrenzt, nur bei genug Daten) – gerechnet aus
