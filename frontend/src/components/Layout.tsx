@@ -292,14 +292,18 @@ export function Layout() {
           <aside
             className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-6 overflow-y-auto py-5 transition-[width] duration-200 lg:flex ${collapsed ? "w-[76px] px-3" : "w-[248px] px-4"}`}
           >
-            <Link to="/app/cockpit" className={`flex items-center ${collapsed ? "justify-center" : "px-2"}`} aria-label="Y NOT – Cockpit">
+            <Link to="/app/cockpit" className={`flex min-h-11 items-center ${collapsed ? "justify-center" : "px-2"}`} aria-label="Y NOT – Cockpit">
               <Logo size={32} withText={!collapsed} />
             </Link>
             <nav aria-label={t("nav.main")} className="flex-1">
               <NavGroups collapsed={collapsed} />
             </nav>
             <div className={`flex flex-col gap-3 ${collapsed ? "items-center" : "px-2"}`}>
-              {!collapsed && <LiveDot />}
+              {!collapsed && (
+                <div className="min-h-9">
+                  <LiveDot />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={toggle}
@@ -320,7 +324,7 @@ export function Layout() {
               style={{ paddingTop: "env(safe-area-inset-top)" }}
             >
               <div className="flex min-w-0 items-center gap-2">
-                <Link to="/app/cockpit" className="lg:hidden" aria-label="Y NOT – Cockpit">
+                <Link to="/app/cockpit" className="inline-flex min-h-11 min-w-11 items-center lg:hidden" aria-label="Y NOT – Cockpit">
                   <Logo size={30} withText={false} />
                 </Link>
                 <p className="hidden min-w-0 truncate text-sm text-muted lg:block">
@@ -329,10 +333,11 @@ export function Layout() {
                 </p>
               </div>
               <div className="flex items-center gap-2 sm:gap-3">
-                <span className="lg:hidden">
+                {/* Fixed slots: the chip loads after the page and must not push its neighbours (no layout shift). */}
+                <span className="inline-flex min-w-[7.5rem] justify-end lg:hidden">
                   <StatusChip compact />
                 </span>
-                <span className="hidden lg:inline-flex">
+                <span className="hidden min-w-[16rem] justify-end lg:inline-flex">
                   <StatusChip />
                 </span>
                 <span className="hidden lg:inline-flex">
@@ -348,8 +353,8 @@ export function Layout() {
             </header>
 
             <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1320px] min-w-0 flex-1 px-4 pt-2 pb-28 outline-none sm:px-6 lg:px-8 lg:pb-8">
-              <Suspense fallback={<Skeleton lines={6} className="max-w-3xl" />}>
-                <div key={pathname} className="page-enter">
+              <Suspense fallback={<Skeleton lines={6} className="min-h-[calc(100dvh-8rem)] max-w-3xl" />}>
+                <div key={pathname} className="page-enter min-h-[calc(100dvh-8rem)]">
                   <Outlet />
                 </div>
               </Suspense>

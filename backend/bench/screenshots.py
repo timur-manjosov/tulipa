@@ -69,6 +69,12 @@ def main(argv: list[str] | None = None) -> int:
         "--scale", type=float, default=1, help="deviceScaleFactor (2 for images people see)"
     )
     parser.add_argument("--viewport-only", action="store_true", help="no full-page images")
+    parser.add_argument(
+        "--qa",
+        action="store_true",
+        help="run the browser checks (bench/qa.mjs: layout shift, 200 % zoom, focus, targets, "
+        "landmarks, reduced motion, disclaimer) instead of taking pictures",
+    )
     args = parser.parse_args(argv)
 
     if shutil.which("node") is None:
@@ -112,7 +118,9 @@ def main(argv: list[str] | None = None) -> int:
             "SHOTS_FULL": "0" if args.viewport_only else "1",
         }
         result = subprocess.run(
-            ["node", str(HERE / "screenshots.mjs")], env=driver_env, check=False
+            ["node", str(HERE / ("qa.mjs" if args.qa else "screenshots.mjs"))],
+            env=driver_env,
+            check=False,
         )
     finally:
         demo.terminate()

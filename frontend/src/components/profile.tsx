@@ -441,8 +441,8 @@ function ProfileEditor({ data, reload, notice, setNotice }: { data: ProfileData;
               </legend>
               <div className="mt-2 flex flex-wrap gap-3">
                 {chainSpec.choices.map((chain) => (
-                  <label key={chain} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={chosenChains.includes(chain)} onChange={(e) => toggleChain(chain, e.target.checked)} />
+                  <label key={chain} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full bg-surface px-4 text-sm capitalize">
+                    <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={chosenChains.includes(chain)} onChange={(e) => toggleChain(chain, e.target.checked)} />
                     {chain}
                   </label>
                 ))}

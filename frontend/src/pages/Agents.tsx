@@ -173,7 +173,7 @@ export function AgentsPage() {
                   </div>
                   {tok.url ? (
                     <a
-                      className="row-span-2 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:order-last sm:min-h-0"
+                      className="row-span-2 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline sm:order-last"
                       href={tok.url}
                       target="_blank"
                       rel="noopener noreferrer"
