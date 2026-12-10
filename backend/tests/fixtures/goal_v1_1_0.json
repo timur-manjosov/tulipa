@@ -1,0 +1,49 @@
+{
+    "actual_monthly_return_pct": "9.00",
+    "capital_table": [
+        {
+            "capital_needed_eur": "100000",
+            "monthly_return_pct": "1"
+        },
+        {
+            "capital_needed_eur": "50000",
+            "monthly_return_pct": "2"
+        },
+        {
+            "capital_needed_eur": "20000",
+            "monthly_return_pct": "5"
+        },
+        {
+            "capital_needed_eur": "10000",
+            "monthly_return_pct": "10"
+        },
+        {
+            "capital_needed_eur": "5000",
+            "monthly_return_pct": "20"
+        },
+        {
+            "capital_needed_eur": "2000",
+            "monthly_return_pct": "50"
+        },
+        {
+            "capital_needed_eur": "1000",
+            "monthly_return_pct": "100"
+        }
+    ],
+    "costs_eur": "2",
+    "days_running": "10",
+    "enough_data": true,
+    "equity_eur": "103",
+    "factor_missing": "111.1111111111111111111111111111111111111",
+    "gap_eur": "991.0",
+    "gross_before_costs_eur": "5",
+    "losses_eur": "0",
+    "min_days": 7,
+    "min_trades": 30,
+    "monthly_net_eur": "9.0",
+    "net_profit_eur": "3",
+    "required_monthly_return_pct": "970.8737864077669902912621359223300970874",
+    "target_eur": "1000",
+    "trades": 40,
+    "verdict": "far"
+}

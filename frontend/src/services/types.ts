@@ -109,7 +109,13 @@ export interface Goal {
   actual_monthly_return_pct: Money;
   gap_eur: Money;
   factor_missing: Money;
-  verdict: "insufficient_data" | "negative" | "far" | "below" | "reached_on_paper";
+  verdict: "insufficient_data" | "negative" | "far" | "below" | "reached_on_paper" | "no_goal";
+  // v1.2: goal and period come from the profile
+  has_goal?: boolean;
+  goal_days?: number;
+  period_net_eur?: Money;
+  required_period_return_pct?: Money;
+  actual_period_return_pct?: Money;
 }
 
 export interface ChainStats {
@@ -384,4 +390,114 @@ export interface EquityResponse {
   first_ts: string | null;
   max_drawdown_pct: string;
   range_drawdown_pct: string;
+}
+
+// ---------------------------------------------------------------- profile (v1.2)
+export type Severity = "ok" | "info" | "warn" | "severe";
+export type ProfileValues = Record<string, string>;
+
+export interface Finding {
+  code: string;
+  severity: Severity;
+  symbol: string;
+  title: Bilingual;
+  text: Bilingual;
+  params: Record<string, unknown>;
+  suggestion: Record<string, string> | null;
+}
+
+export interface SettingSpec {
+  key: string;
+  kind: "money" | "percent" | "number" | "int" | "days" | "set";
+  default: string;
+  group: "run" | "goal" | "risk" | "chains";
+  apply_mode: "live" | "restart" | "new_run";
+  title: Bilingual;
+  help: Bilingual;
+  example: Bilingual;
+  unit: Bilingual;
+  min: string | null;
+  max: string | null;
+  decimals: number;
+  choices: string[];
+}
+
+export interface Consequences {
+  position_eur: string;
+  loss_at_stop_eur: string;
+  daily_stop_eur: string;
+  misses_until_daily_stop: string;
+  max_open_positions: string;
+  capital_in_use_pct: string;
+  min_capital_eur: string;
+}
+
+export interface Assessment {
+  values: ProfileValues;
+  preset: "vorsichtig" | "standard" | "mutig" | "custom";
+  findings: Finding[];
+  max_severity: Severity;
+  needs_confirmation: boolean;
+  consequences: Consequences;
+  fees_checked: boolean;
+  assumptions: { trades_per_day: string };
+  measured: { trades_per_day: string; hit_rate: string } | null;
+}
+
+export interface ProfileChange {
+  id: number;
+  ts: string;
+  key: string;
+  old: string | null;
+  new: string;
+  source: "wizard" | "dashboard" | "cli" | "seed" | "newrun";
+  note: string;
+}
+
+export interface ArchivedRun {
+  id: number;
+  started_at: string | null;
+  ended_at: string;
+  start_capital_eur: string;
+  end_equity_eur: string;
+  net_pnl_eur: string;
+  trades: number;
+  backup_file: string | null;
+}
+
+export interface ProfileData {
+  values: ProfileValues;
+  defaults: ProfileValues;
+  specs: SettingSpec[];
+  presets: Record<string, { values: ProfileValues; title: Bilingual; consequences: Consequences }>;
+  meta: { rev: number; confirmed: boolean; confirmed_at: string | null; run_started_at: string | null };
+  pending_newrun: boolean;
+  history: ProfileChange[];
+  archived_runs: ArchivedRun[];
+  assessment: Assessment;
+  paper_only: true;
+}
+
+export interface ProfileUpdateResponse {
+  changed: Record<string, { old: string; new: string }>;
+  restart_required: boolean;
+  restart_scheduled: boolean;
+  restart_hint: string | null;
+  findings: Finding[];
+  values: ProfileValues;
+  rev: number;
+}
+
+export interface NewRunResponse {
+  ok: boolean;
+  values: ProfileValues;
+  restart_scheduled: boolean;
+}
+
+/** Structured error detail of the profile API (400/409). */
+export interface ProfileErrorBody {
+  code: string;
+  key: string;
+  message: Bilingual;
+  findings?: Finding[];
 }

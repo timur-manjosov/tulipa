@@ -39,8 +39,8 @@
     "tagline": "Ein Bot, der Memecoins auf Solana, Ethereum und Base beobachtet und mit Spielgeld handelt.",
     "description": "Sechs regelbasierte Agenten suchen neue Token, prüfen sie auf Betrugsmuster, bewerten sie und simulieren Käufe und Verkäufe mit realistischen Gebühren. Es wird nie echtes Geld bewegt.",
     "badgePaper": "Paper-Modus",
-    "badgeVirtual": "100 € virtuell",
-    "badgeTest": "30 Tage Testphase",
+    "badgeVirtual": "{capital} virtuell",
+    "badgeTest": "{days} Tage Testphase",
     "open": "Dashboard öffnen",
     "noPassword": "Es wurde noch kein Passwort festgelegt. Führe auf dem Server ./tulipa password aus."
   },
@@ -90,13 +90,13 @@
     "firstHours": "In den ersten Stunden ist es normal, dass noch keine Trades stattfinden: Die meisten neuen Token fallen durch die Sicherheitsprüfung, und viele Signale scheitern an den Kosten."
   },
   "goal": {
-    "title": "Ziel: 1.000 € netto pro Monat",
+    "title": "Ziel: {target} netto pro Monat",
     "intro": "Diese Seite rechnet nüchtern nach. Sie macht keine Prognosen.",
     "target": "Monatsziel",
     "simulated": "Simulierter Nettogewinn (gesamt)",
     "gap": "Abstand zum Ziel (pro Monat)",
     "required": "Nötige Monatsrendite beim aktuellen Kapital",
-    "requiredText": "Bei {capital} Kapital wären {pct} pro Monat nötig, um 1.000 € netto zu verdienen. Das ist mit diesem Kapital realistisch nicht erreichbar.",
+    "requiredText": "Bei {capital} Kapital wären {pct} pro Monat nötig, um {target} netto zu verdienen.",
     "actual": "Tatsächliche Monatsrendite (hochgerechnet)",
     "insufficient": "Zu wenig Daten",
     "insufficientText": "Für eine Aussage braucht es mindestens {trades} abgeschlossene Trades und {days} Tage. Bisher: {haveTrades} Trades, {haveDays} Tage.",
@@ -112,8 +112,20 @@
       "negative": "Die Paper-Ergebnisse sind negativ – das Ziel ist so nicht erreichbar.",
       "far": "Die Paper-Ergebnisse liegen weit (mehr als Faktor 10) unter dem Ziel.",
       "below": "Die Paper-Ergebnisse liegen unter dem Ziel.",
-      "reached_on_paper": "Auf dem Papier erreicht – das beweist nicht, dass es mit echtem Geld klappt."
-    }
+      "reached_on_paper": "Auf dem Papier erreicht – das beweist nicht, dass es mit echtem Geld klappt.",
+      "no_goal": "Kein Ziel gesetzt – es gibt nichts zu vergleichen."
+    },
+    "titleDays": "Ziel: {target} netto in {days} Tagen",
+    "titleNone": "Kein Gewinnziel gesetzt",
+    "requiredTextDays": "Bei {capital} Kapital wären {pct} in {days} Tagen nötig, um {target} netto zu verdienen.",
+    "unrealistic": "Das ist mit diesem Kapital realistisch nicht erreichbar.",
+    "targetDays": "Ziel ({days} Tage)",
+    "gapDays": "Abstand zum Ziel (pro {days} Tage)",
+    "requiredDays": "Nötige Rendite in {days} Tagen beim aktuellen Kapital",
+    "actualDays": "Tatsächliche Rendite pro {days} Tage (hochgerechnet)",
+    "periodReturn": "Rendite pro {days} Tage",
+    "noGoalText": "Du hast kein Gewinnziel eingestellt. Das ist in Ordnung: Tulipa zeigt trotzdem alle Ergebnisse, nur ohne Vergleich mit einem Ziel. Ändern kannst du das unter Einstellungen → Mein Testlauf.",
+    "check": "Einordnung deines Ziels"
   },
   "chains": {
     "title": "Chain-Vergleich",
@@ -438,6 +450,22 @@
     "latency": [
       "Latenz",
       "Wie lange eine Datenquelle für eine Antwort braucht, in Millisekunden – kleiner ist besser."
+    ],
+    "break_even": [
+      "Break-even-Trefferquote",
+      "Der Anteil gewonnener Trades, ab dem nach allen Kosten weder Gewinn noch Verlust bleibt."
+    ],
+    "hit_rate": [
+      "Trefferquote",
+      "Anteil der Trades, die mit Gewinn enden – dasselbe wie die Win Rate."
+    ],
+    "risk_per_trade": [
+      "Risiko pro Trade",
+      "Wie viel Prozent des Kapitals höchstens verloren gehen dürfen, wenn bei einem Trade der Stop-Loss greift."
+    ],
+    "position_size": [
+      "Positionsgröße",
+      "Wie viel Spielgeld in einen einzelnen Trade fließt, in Prozent des Kapitals."
     ]
   },
   "cockpit": {
@@ -515,5 +543,97 @@
       "demoKey": "Optional: Mit einem kostenlosen CoinGecko-Demo-Key (Einstellungen) sucht der Bot schneller nach neuen Pools.",
       "https": "Tipp: Mit einer eigenen Domain bekommst du automatisch HTTPS (verschlüsselte Verbindung). Siehe README, Abschnitt Domain."
     }
+  },
+  "profile": {
+    "badge": "{capital} virtuell",
+    "badgeTitle": "Startkapital dieses Testlaufs (Spielgeld)",
+    "runTitle": "Mein Testlauf",
+    "runIntro": "Mit wie viel Spielgeld Tulipa testet, wie lange und welches Ziel du dir setzt. Alles bleibt Paper-Trading – es wird nie echtes Geld bewegt.",
+    "capital": "Startkapital",
+    "capitalHint": "Das Startkapital ändert sich nur mit einem neuen Testlauf, damit Ergebnisse vergleichbar bleiben.",
+    "runSince": "Testlauf läuft seit",
+    "goal": "Gewinnziel (netto)",
+    "goalDays": "Zeitraum für das Ziel",
+    "testDays": "Testdauer",
+    "goalZero": "0 = kein Ziel",
+    "newrun": "Neuen Testlauf starten …",
+    "pending": "Ein neuer Testlauf ist bestellt und startet beim nächsten Neustart.",
+    "riskTitle": "Risikoprofil",
+    "riskIntro": "Wie vorsichtig Tulipa mit dem Spielgeld umgeht. Die Beträge gelten für dein aktuelles Startkapital.",
+    "preset": {
+      "vorsichtig": "Vorsichtig",
+      "standard": "Standard",
+      "mutig": "Mutig",
+      "custom": "Eigene Werte"
+    },
+    "presetsLabel": "Risikoprofil wählen",
+    "customTitle": "Eigene Werte",
+    "customHint": "Einzelne Regeln selbst einstellen. Jede Änderung wird sofort eingeordnet.",
+    "chains": "Chains",
+    "chainsHint": "Welche Blockchains Tulipa beobachtet. Änderungen wirken nach einem Neustart.",
+    "afterRestart": "nach Neustart",
+    "conseqPosition": "Pro Trade höchstens {eur} ({pct} vom Kapital)",
+    "conseqStop": "Verlust, wenn der Stop greift: ≈ {eur}",
+    "conseqDaily": "Tagesgrenze: {eur} – das sind ≈ {n} Fehltreffer",
+    "conseqOpen": "Bis zu {n} Positionen gleichzeitig ({pct} vom Kapital im Einsatz)",
+    "conseqMin": "Handelbar ab ≈ {eur} Startkapital",
+    "checkTitle": "Einordnung",
+    "checkIntro": "Tulipa rechnet nach, ob deine Einstellungen zusammenpassen. Ein Hinweis verbietet nichts – du entscheidest.",
+    "checking": "Wird geprüft …",
+    "checkError": "Die Prüfung ist gerade nicht erreichbar. Gespeichert wird trotzdem nur, was der Server prüft.",
+    "tpd": "Angenommene Trades pro Tag",
+    "tpdHint": "Gerechnet, nicht gemessen. Du kannst die Annahme ändern.",
+    "tpdMeasured": "Gemessen bisher: {tpd} Trades pro Tag, Trefferquote {hit}.",
+    "feesUnchecked": "Netzwerkgebühren noch nicht live bekannt – diese Prüfung folgt, sobald Tulipa läuft.",
+    "applySuggestion": "Vorschlag übernehmen",
+    "severeConfirm": "Ich habe den schweren Hinweis (■) gelesen und will trotzdem so weitermachen.",
+    "severeNeeded": "Bitte bestätige zuerst den schweren Hinweis (■).",
+    "save": "Speichern",
+    "confirm": "Einstellungen bestätigen",
+    "reset": "Änderungen verwerfen",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "saved": "Gespeichert. Die Regeln gelten ab sofort.",
+    "savedRestart": "Gespeichert. Tulipa startet kurz neu, damit die Chains übernommen werden.",
+    "confirmed": "Danke – deine Einstellungen sind bestätigt.",
+    "historyTitle": "Verlauf der Einstellungen",
+    "historyEmpty": "Noch keine Änderungen.",
+    "when": "Wann",
+    "setting": "Einstellung",
+    "from": "Vorher",
+    "to": "Nachher",
+    "source": "Quelle",
+    "sources": {
+      "wizard": "Assistent",
+      "dashboard": "Dashboard",
+      "cli": "Kommandozeile",
+      "seed": "Übernahme",
+      "newrun": "Neuer Testlauf"
+    },
+    "archiveTitle": "Frühere Testläufe",
+    "archiveStart": "Start",
+    "archiveEnd": "Ende",
+    "archiveCapital": "Startkapital",
+    "archiveNet": "Netto",
+    "archiveTrades": "Trades",
+    "newrunTitle": "Neuen Testlauf starten",
+    "newrunIntro": "Der laufende Test wird archiviert und vorher automatisch gesichert. Danach beginnt alles neu mit dem neuen Startkapital. Trades und Berichte des alten Laufs bleiben im Archiv.",
+    "newrunCapital": "Neues Startkapital",
+    "newrunStart": "Testlauf neu starten",
+    "newrunDone": "Der neue Testlauf ist bestellt. Tulipa startet kurz neu.",
+    "newrunManual": "Der neue Testlauf ist bestellt. Er startet beim nächsten Neustart (./tulipa restart).",
+    "cockpitTitle": "Prüfe deine Einstellungen",
+    "cockpitText": "Tulipa läuft mit {capital} Spielgeld und dem Ziel „{goal}“. Schau kurz drüber, ob das zu dir passt – ein Klick auf „Einstellungen bestätigen“ blendet diesen Hinweis aus.",
+    "cockpitOpen": "Zu den Einstellungen",
+    "goalNone": "kein Ziel",
+    "goalMonth": "{target} netto pro Monat",
+    "goalDaysText": "{target} netto in {days} Tagen",
+    "paperOnly": "Nur Paper-Trading: Keine dieser Einstellungen kann echtes Geld, Schlüssel oder Live-Handel einschalten.",
+    "severity": {
+      "ok": "in Ordnung",
+      "info": "Hinweis",
+      "warn": "Warnung",
+      "severe": "schwerer Hinweis"
+    },
+    "summary": "{n} Hinweise, höchste Stufe: {level}"
   }
 }

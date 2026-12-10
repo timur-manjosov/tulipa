@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ProfileSettings } from "../components/profile";
 import { Badge, Button, Card, LoadState, PageHeader } from "../components/ui";
 import { useI18n, type Lang } from "../i18n";
 import { api, ApiError, setCsrf } from "../services/api";
@@ -51,6 +52,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title={t("settings.title")} />
+      <ProfileSettings />
       <Card title={t("settings.language")}>
         <div className="flex gap-2">
           {(["de", "en"] as const).map((l) => (

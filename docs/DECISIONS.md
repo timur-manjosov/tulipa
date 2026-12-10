@@ -428,3 +428,22 @@ Dashboard ruft es 300 ms nach der letzten Eingabe auf. Chains (`restart`) und ne
 lösen im Container einen geordneten Neustart aus (SIGTERM, D36); außerhalb des Containers
 antwortet die API mit `restart_hint: TUL-703`. Antworten enthalten nur Profilwerte,
 Einordnung und Verlauf – keine Passwörter, Sitzungen oder Schlüssel (Test).
+
+## D42 – Dashboard: ein Entwurf, eine Prüfung, Texte aus Vorlagen (v1.2.0)
+* Einstellungen → „Mein Testlauf“, „Risikoprofil“, „Einordnung“, „Verlauf“ bearbeiten **einen**
+  Entwurf. Jede Eingabe wird 300 ms nach der letzten Änderung vom Server eingeordnet
+  (`/api/profile/check`, aria-live-Zusammenfassung); gespeichert wird mit einem Knopf, nur die
+  geänderten Schlüssel. Ein neuer schwerer Hinweis (■) sperrt „Speichern“, bis das Häkchen
+  gesetzt ist (`accept_warnings`). Ohne Änderung heißt der Knopf „Einstellungen bestätigen“
+  und blendet die Cockpit-Karte „Prüfe deine Einstellungen“ aus.
+* Das Startkapital hat **kein** freies Feld: nur der Dialog „Neuen Testlauf starten …“ mit
+  eigener Live-Prüfung und `confirm: true` (D36).
+* Feste Beträge in Texten (`1.000 €`, `100 €`, `30 Tage`) sind jetzt Vorlagen (`{target}`,
+  `{capital}`, `{days}`), formatiert mit `eurText` (ohne erzwungene Nachkommastellen, normales
+  Leerzeichen). Mit dem Standardprofil ergeben sie Wort für Wort die Texte von v1.1.0 (Test je
+  Sprache). Der Satz „Das ist mit diesem Kapital realistisch nicht erreichbar.“ erscheint nur
+  noch, wenn die Rechnung (PLA-GOAL) ■ meldet – beim Standardprofil ist das der Fall.
+* Startseiten-Badges erscheinen erst, wenn `/api/public/info` geantwortet hat, statt kurz
+  falsche Standardwerte zu zeigen. Die Kopfzeile zeigt das echte Startkapital.
+* Die Frontend-Tests nutzen eine aufgezeichnete echte Antwort von `GET /api/profile`
+  (Standardprofil) als Fixture – so prüfen sie den tatsächlichen Vertrag, nicht einen erfundenen.

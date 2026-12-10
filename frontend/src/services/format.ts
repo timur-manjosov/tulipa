@@ -123,3 +123,19 @@ export function secondsSince(iso: string | null | undefined, now: number = Date.
   const t = new Date(iso).getTime();
   return Number.isFinite(t) ? Math.max(0, (now - t) / 1000) : null;
 }
+
+/**
+ * Euro amount for running text ("1.000 €" / "€1,000"): no forced decimals, normal spaces.
+ * Used where v1.1 had fixed amounts in sentences, so the standard profile reads word for word
+ * as before.
+ */
+export function eurText(value: string | number | null | undefined, lang: Lang): string {
+  const n = toNumber(value);
+  if (n === null) return DASH;
+  const digits = Number.isInteger(n) ? 0 : 2;
+  const number = new Intl.NumberFormat(locale(lang), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
+  return lang === "de" ? `${number} €` : `€${number}`;
+}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityFeed, ChainChips, LoopList, PositionCard, SourceChips, useNow, WarmupPanel, type ChecklistInput, type FeedItem, FunnelView } from "../components/cockpit";
 import { LazyEquityChart as EquityChart } from "../components/LazyEquityChart";
+import { ProfileReminder } from "../components/profile";
 import { MessageStack, StatusLight } from "../components/status";
 import { Badge, Card, Empty, Info, LoadState, PageHeader, Tabs } from "../components/ui";
 import { useI18n } from "../i18n";
@@ -128,6 +129,8 @@ export function CockpitPage() {
           </div>
         </div>
       </Card>
+
+      <ProfileReminder />
 
       {showChecklist && <WarmupPanel input={checklist} onDismiss={dismiss} />}
 
