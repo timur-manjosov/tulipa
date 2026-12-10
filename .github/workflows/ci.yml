@@ -94,10 +94,74 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/pipeline)" = "401"
           curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
             -d "{\"password\":\"$SMOKE_PASSWORD\"}" http://127.0.0.1:8000/api/auth/login > /dev/null
-          for path in overview pipeline sources "equity?range=7d"; do
+          for path in overview pipeline sources "equity?range=7d" profile; do
             curl -fsS -b cookies.txt "http://127.0.0.1:8000/api/$path" > /dev/null
           done
           curl -fsS http://127.0.0.1:8000/ | grep -q 'Y NOT AI TRADING'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs app
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
+
+  install:
+    name: Installer smoke (--local; defaults, options, idempotent)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, shell]
+    env:
+      SMOKE_PASSWORD: ci-smoke-password-123
+      # Build this checkout instead of downloading the published image of VERSION.
+      TULIPA_INSTALL_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Helper – read /api/profile after login
+        run: |
+          cat > /tmp/profile.sh <<'EOF'
+          #!/usr/bin/env bash
+          # usage: profile.sh  -> prints "capital goal goal_days max_open preset chains"
+          set -euo pipefail
+          curl -fsS -c /tmp/ck -H 'Content-Type: application/json' \
+            -d "{\"password\":\"$SMOKE_PASSWORD\"}" http://127.0.0.1:8000/api/auth/login >/dev/null
+          curl -fsS -b /tmp/ck http://127.0.0.1:8000/api/profile | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin); v = d["values"]
+          print(v["start_capital_eur"], v["goal_net_eur"], v["goal_days"], v["max_open_positions"],
+                d["assessment"]["preset"], v["chains"])'
+          EOF
+          chmod +x /tmp/profile.sh
+      - name: Install with --yes (defaults = v1.1.0 behaviour)
+        run: printf '%s\n' "$SMOKE_PASSWORD" | ./install.sh --local --yes --password-stdin
+      - name: Defaults - 100 EUR, goal 1000 EUR in 30 days, standard, all chains
+        run: test "$(/tmp/profile.sh)" = "100 1000 30 5 standard solana,ethereum,base"
+      - name: Second run with other options leaves the profile unchanged
+        run: |
+          printf '%s\n' "$SMOKE_PASSWORD" | ./install.sh --local --yes --password-stdin --capital 900 --goal 5
+          test "$(/tmp/profile.sh)" = "100 1000 30 5 standard solana,ethereum,base"
+      - name: Invalid option stops before anything is changed (exit 2)
+        run: |
+          cp .env /tmp/env.before
+          rc=0
+          printf '%s\n' "$SMOKE_PASSWORD" | ./install.sh --local --yes --password-stdin --capital abc || rc=$?
+          test "$rc" -eq 2
+          rc=0
+          printf '%s\n' "$SMOKE_PASSWORD" | ./install.sh --local --yes --password-stdin --capital 0 || rc=$?
+          test "$rc" -eq 2
+          cmp .env /tmp/env.before
+      - name: Fresh install with options
+        run: |
+          docker compose down -v
+          rm -f .env .env.backup-*
+          printf '%s\n' "$SMOKE_PASSWORD" | ./install.sh --local --yes --password-stdin \
+            --capital 500 --goal 50 --risk vorsichtig --accept-warnings
+          test "$(/tmp/profile.sh)" = "500 50 30 3 vorsichtig solana,ethereum,base"
+          curl -fsS http://127.0.0.1:8000/api/public/info | grep -q '"start_capital_eur":"500"'
+      - name: ./tulipa config and status in the container
+        run: |
+          ./tulipa config set max_open_positions=2 --yes
+          ./tulipa config show --json | python3 -c 'import json,sys; assert json.load(sys.stdin)["values"]["max_open_positions"] == "2"'
+          ./tulipa status | grep -q "Startkapital: 500.00"
+          { ./tulipa doctor || true; } | grep -q "Einstellungen: 500,00"
       - name: Logs on failure
         if: failure()
         run: docker compose logs app

@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agents.orchestrator import Orchestrator
 from api import auth
+from api.profile_routes import router as profile_router
 from api.routes import router, system_light
 from chains.provider import ChainDataProvider, Sources
 from chains.registry import build_providers, build_sources
@@ -144,6 +145,7 @@ def create_app(
         openapi_url=None,
     )
     app.include_router(router)
+    app.include_router(profile_router)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next: Any) -> Response:
