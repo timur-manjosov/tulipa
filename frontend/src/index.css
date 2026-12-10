@@ -253,7 +253,8 @@ time {
     color-scheme: light;
   }
   html,
-  body {
+  body,
+  .bg-mesh {
     background: #fff !important;
     color: #000 !important;
   }

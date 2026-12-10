@@ -157,25 +157,43 @@ Text ≥ 4,5:1, Bedienelemente und Fokusring ≥ 3:1. Stand dieser Version:
 | `--chain-ethereum` | `--surface-2` | Chain-Punkt | 3:1 | 4.91:1 ✓ | 6.48:1 ✓ |
 | `--chain-base` | `--surface-1` | Chain-Punkt | 3:1 | 6.29:1 ✓ | 6.11:1 ✓ |
 | `--chain-base` | `--surface-2` | Chain-Punkt | 3:1 | 5.50:1 ✓ | 5.54:1 ✓ |
-| `--aurora-1` | `--surface-1` | Verlauf (Balken/Ring) | 3:1 | 4.18:1 ✓ | 5.56:1 ✓ |
-| `--aurora-1` | `--surface-2` | Verlauf (Balken/Ring) | 3:1 | 3.66:1 ✓ | 5.04:1 ✓ |
-| `--aurora-2` | `--surface-1` | Verlauf (Balken/Ring) | 3:1 | 3.96:1 ✓ | 5.76:1 ✓ |
-| `--aurora-2` | `--surface-2` | Verlauf (Balken/Ring) | 3:1 | 3.46:1 ✓ | 5.23:1 ✓ |
-| `--aurora-3` | `--surface-1` | Verlauf (Balken/Ring) | 3:1 | 4.72:1 ✓ | 5.01:1 ✓ |
-| `--aurora-3` | `--surface-2` | Verlauf (Balken/Ring) | 3:1 | 4.12:1 ✓ | 4.54:1 ✓ |
-| `--aurora-4` | `--surface-1` | Verlauf (Balken/Ring) | 3:1 | 3.89:1 ✓ | 7.50:1 ✓ |
-| `--aurora-4` | `--surface-2` | Verlauf (Balken/Ring) | 3:1 | 3.40:1 ✓ | 6.80:1 ✓ |
+| `--aurora-1` | `--bg` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.88:1 ✓ | 5.98:1 ✓ |
+| `--aurora-1` | `--surface-1` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 4.18:1 ✓ | 5.56:1 ✓ |
+| `--aurora-1` | `--surface-2` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.66:1 ✓ | 5.04:1 ✓ |
+| `--aurora-2` | `--bg` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.68:1 ✓ | 6.20:1 ✓ |
+| `--aurora-2` | `--surface-1` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.96:1 ✓ | 5.76:1 ✓ |
+| `--aurora-2` | `--surface-2` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.46:1 ✓ | 5.23:1 ✓ |
+| `--aurora-3` | `--bg` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 4.38:1 ✓ | 5.39:1 ✓ |
+| `--aurora-3` | `--surface-1` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 4.72:1 ✓ | 5.01:1 ✓ |
+| `--aurora-3` | `--surface-2` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 4.12:1 ✓ | 4.54:1 ✓ |
+| `--aurora-4` | `--bg` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.61:1 ✓ | 8.07:1 ✓ |
+| `--aurora-4` | `--surface-1` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.89:1 ✓ | 7.50:1 ✓ |
+| `--aurora-4` | `--surface-2` | Verlauf (Balken/Ring, Display-Text) | 3:1 | 3.40:1 ✓ | 6.80:1 ✓ |
 | `--on-gradient` | `--gradient-primary[0]` | Hauptaktion | 4.5:1 | 6.08:1 ✓ | 6.08:1 ✓ |
 | `--on-gradient` | `--gradient-primary[1]` | Hauptaktion | 4.5:1 | 6.81:1 ✓ | 6.81:1 ✓ |
 | `--on-gradient` | `--gradient-primary[2]` | Hauptaktion | 4.5:1 | 7.73:1 ✓ | 7.73:1 ✓ |
 
 ## Barrierefreiheit – Checkliste
 
-* [x] Kontraste wie oben, in beiden Themen (gerechnet, Skript bricht bei Unterschreitung ab)
-* [x] Bedeutung nie nur über Farbe: Gewinn/Verlust mit Vorzeichen **und** Pfeil, Status mit Symbol **und** Text
-* [x] Tastatur überall, sichtbarer Fokusring (`--focus`, ≥ 3:1), Sprunglink „Zum Inhalt“
-* [x] Zielgrößen ≥ 44 px (kleine Bedienelemente bekommen eine unsichtbare Trefferfläche, `.hit-44`)
-* [x] `prefers-reduced-motion`: alle Animationen aus, Dauer-Tokens auf 0
-* [x] Landmarken (`header`, `nav`, `main`, `footer`), `aria-live` nur für Status, Toasts und Ladezustände
-* [x] Dialoge mit Fokusfalle, Esc und Fokus-Rückgabe
-* [x] 200 % Textzoom ohne Verlust (relative Schriftgrößen, umbrechende Layouts)
+Geprüft mit `npm test` (gerechnet/Unit-Tests) und `python -m bench.screenshots --qa`
+(`bench/qa.mjs`, gemessen in Chromium gegen die Demo, beide Themen, alle 14 Seiten auf Deutsch,
+Start/Cockpit/Sicherheit zusätzlich auf Englisch).
+
+* [x] Kontraste wie oben, in beiden Themen – *gerechnet*, das Skript bricht bei Unterschreitung ab
+* [x] Bedeutung nie nur über Farbe: Gewinn/Verlust mit Vorzeichen **und** Pfeil, Status mit Symbol
+  **und** Text – *angesehen* auf den Bildschirmfotos
+* [x] Tastatur und sichtbarer Fokus: je 30 Tab-Schritte auf Anmeldung, Cockpit, Sicherheit,
+  Einstellungen, jedes fokussierte Element mit Ring – *gemessen*; Sprunglink „Zum Inhalt“
+* [x] Zielgrößen ≥ 44 × 44 px für alle sichtbaren Bedienelemente (Ausnahmen: Links im Fließtext,
+  Elemente mit `.hit-44`-Trefferfläche) – *gemessen*, 0 Funde
+* [x] `prefers-reduced-motion`: keine laufende Animation nach dem Laden – *gemessen*, 0 auf allen Seiten
+* [x] Landmarken: genau ein `h1`, `main`, `nav`, `footer` je Seite – *gemessen*
+* [x] Dialoge mit Fokusfalle, Esc und Fokus-Rückgabe – *Unit-Tests* (`design.test.tsx`, `pages.test.tsx`)
+* [x] 200 % Zoom (halbe CSS-Breite, 720 px) und Umbruch bei 320 px ohne waagrechtes Scrollen –
+  *gemessen*, 0 px Überlauf auf allen Seiten
+* [x] Keine Layoutverschiebung beim Laden: CLS 0,000–0,019 je Seite – *gemessen* (ein Einzelwert
+  0,141 im Cockpit trat nur beim Wechsel „Aufwärmen → bereit“ auf und war bei der Wiederholung
+  0,003–0,018)
+* [x] Hinweis „Nur Spielgeld – keine Finanzberatung“ auf jeder Seite, beide Sprachen und Themen – *gemessen*
+* [ ] Echter Screenreader (NVDA/VoiceOver) – *nicht geprüft*, nur Rollen und Namen per Test
+* [ ] Windows-Kontrastmodus (`forced-colors`) – *nicht geprüft*, nur per CSS berücksichtigt
