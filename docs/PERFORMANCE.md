@@ -87,13 +87,14 @@ höchstens 4 Sicherheitsprüfungen.)
 ## v1.1.0 – Ergebnis / result
 
 Gleiche Werkzeuge, gleiche Welt, gleiche Seeds wie die Baseline (Code-Stand des Branches nach
-Paket F, Lauf vom 2026-12-09).
+Paket F, neu simuliert am 2026-12-10 mit dem korrigierten Zeit-Werkzeug aus D32; die Baseline
+wurde dabei mit demselben Werkzeug wiederholt und ergab exakt dieselben Werte wie oben).
 
 Summary (EN), same tools, world and seeds as the baseline – **simulated** unless marked measured:
-security checks per hour under load 2 → 346, normal 89.5 → 111 (supply-limited: every eligible
-token is checked, median wait 1.1 min instead of 8.8, no starved tokens); first watch 2.5 → 0.5 min;
+security checks per hour under load 2 → 345, normal 89.5 → 121 (supply-limited: every eligible
+token is checked, median wait 1.1 min instead of 8.8, no starved tokens); first watch 2.5 → 0.3 min;
 a 2-minute FX outage no longer turns the light yellow (30 → 0 min); outages are detected faster
-(242 → 96 s, 36 → 6 s), but after a 20-minute network outage the light stays yellow ~4 min longer
+(242 → 104 s, 36 → 8 s), but after a 20-minute network outage the light stays yellow ~3 min longer
 than in v1.0.0 because of the circuit-breaker back-off (≤ 300 s). No HTTP 429, peaks below every
 provider limit. Measured: `watch_cycle` ~45 % faster; first-load JavaScript 222.8 → 103.1 kB gzip
 (the 35 % target was missed), fonts 152.7 → 44.9 kB.
@@ -102,34 +103,34 @@ provider limit. Measured: `watch_cycle` ~45 % faster; first-load JavaScript 222.
 
 | Szenario | Prüfungen/h v1.0.0 → **v1.1.0** | erste Beobachtung (min) – über neue Pools | Wartezeit bereit→geprüft Median / P95 (min) | verhungert (> 20 min) | Reaktion Ausfall → Quelle „ungesund“ (s) v1.0.0 → v1.1.0 | Ampel gelb (min) v1.0.0 → **v1.1.0** |
 |---|---|---|---|---|---|---|
-| normal | 89,5 → **111,0** | 0,5 – 5,0 | 1,1 / 11,3 | 0 von 199 | – | 0 → **0** |
-| busy | 2,0 → **346,0** | 0,4 – 9,5 | 1,2 / 11,9 | 0 von 581 | – | 0 → **0** |
-| source_down | 73,0 → **119,5** | 0,5 – 5,0 | 1,1 / 11,6 | 0 von 202 | 242 → **96** | 26,2 → **27,9** |
-| rate_limited | 85,0 → **108,5** | 0,5 – 5,0 | 1,1 / 11,4 | 0 von 185 | – (erste Meldung nach 16 s; 429 gilt nicht als Ausfall) | 0 → **0** |
-| network_down | 73,5 → **104,0** | 0,5 – 5,0 | 1,2 / 21,9 | 18 von 177 | 36 → **6** | 20,3 → **24,6** |
-| fx_blip | 89,0 → **113,0** | 0,5 – 5,0 | 1,1 / 11,0 | 0 von 195 | – | **30,0 → 0** |
+| normal | 89,5 → **121,0** | 0,3 – 5,0 | 1,1 / 11,3 | 0 von 202 | – | 0 → **0** |
+| busy | 2,0 → **345,0** | 0,3 – 9,5 | 1,2 / 11,9 | 0 von 583 | – | 0 → **0** |
+| source_down | 73,0 → **126,5** | 0,3 – 5,0 | 1,1 / 10,8 | 0 von 215 | 242 → **104** | 26,2 → **27,1** |
+| rate_limited | 85,0 → **114,5** | 0,3 – 5,0 | 1,1 / 10,7 | 0 von 200 | – (erste Meldung nach 6 s; 429 gilt nicht als Ausfall) | 0 → **0** |
+| network_down | 73,5 → **104,0** | 0,3 – 5,0 | 1,2 / 21,1 | 12 von 182 | 36 → **8** | 20,3 → **23,6** |
+| fx_blip | 89,0 → **115,0** | 0,3 – 5,0 | 1,1 / 11,1 | 0 von 199 | – | **30,0 → 0** |
 
 Einordnung / reading the numbers:
 
-* **busy (Last):** 2 → 346 Prüfungen/h (×173). Das ist der Fall, für den die faire Warteschlange
+* **busy (Last):** 2 → 345 Prüfungen/h (×172). Das ist der Fall, für den die faire Warteschlange
   gebaut wurde (Befund 4a). Ziel „≥ 2,5× unter Last“: erreicht (simuliert).
-* **normal:** +24 % (89,5 → 111). Hier ist nicht die Pipeline der Engpass, sondern das
-  **Angebot**: In dieser Welt werden in 2 h nur ~184–199 prüfbare Token geeignet; v1.1.0 prüft alle
-  davon (entdeckt/geeignet 184/184) mit 1,1 min Median-Wartezeit statt 8,8 min, und kein Token
+* **normal:** +35 % (89,5 → 121). Hier ist nicht die Pipeline der Engpass, sondern das
+  **Angebot**: In dieser Welt werden in 2 h nur ~200 prüfbare Token geeignet; v1.1.0 prüft alle
+  davon (entdeckt/geeignet 202/202) mit 1,1 min Median-Wartezeit statt 8,8 min, und kein Token
   verhungert mehr (vorher 17 %). Eine 2,5-fache Steigerung ist hier nicht möglich, ohne Token
   doppelt zu prüfen – deshalb wird sie für `normal` **nicht** behauptet.
-* **erste Beobachtung:** 2,5 → 0,5 min; über neue Pools 16,7 → 5,0 min.
+* **erste Beobachtung:** 2,5 → 0,3 min; über neue Pools 16,7 → 5,0 min.
 * **fx_blip:** 30 → 0 gelbe Minuten. Ein kurzer Ausfall des Wechselkursdienstes färbt die Ampel
   nicht mehr; der zuletzt bekannte Kurs bleibt gespeichert, die EZB ist Ersatzquelle.
-* **source_down / network_down:** Warnung früher (96 s statt 242 s bzw. 6 s statt 36 s). Die
+* **source_down / network_down:** Quelle früher als „ungesund“ erkannt (104 s statt 242 s bzw. 8 s statt 36 s). Die
   Suche steht nicht mehr still (größte Lücke der Such-Schleife 16 s statt 374 s).
-  **Zielkonflikt (ehrlich):** Nach Ende eines 20-minütigen Netzausfalls ist die Ampel ~4 min
-  *länger* gelb als in v1.0.0 (24,6 statt 20,3 min). Ursache: Der Circuit-Breaker verdoppelt seine
+  **Zielkonflikt (ehrlich):** Nach Ende eines 20-minütigen Netzausfalls ist die Ampel ~3 min
+  *länger* gelb als in v1.0.0 (23,6 statt 20,3 min; je Seed 22,1–25,0 min). Ursache: Der Circuit-Breaker verdoppelt seine
   Pause bis höchstens 300 s (±20 %), bevor er wieder probiert – das schont die Anbieter während
   eines Ausfalls, verzögert aber die Entwarnung um bis zu einen Breaker-Takt. Bei `source_down`
-  (30 min Ausfall) gilt dasselbe: 5 min Ruhefrist (nur „info“), dann gelb, plus Nachlauf → 27,9 min. Kandidat für
+  (30 min Ausfall) gilt dasselbe: 5 min Ruhefrist (nur „info“), dann gelb, plus Nachlauf → 27,1 min. Kandidat für
   eine spätere Feinjustierung (kürzere Höchstpause), in v1.1.0 bewusst nicht geändert.
-* **network_down:** 18 von 177 Token warten über 20 min – während 20 min ohne Internet kann
+* **network_down:** 12 von 182 Token warten über 20 min – während 20 min ohne Internet kann
   niemand prüfen; v1.0.0: 50 von 163.
 
 **Nutzung gegen Limits (normal, Median-Lauf) / usage vs. limits:**
@@ -137,20 +138,21 @@ Einordnung / reading the numbers:
 | Quelle | Ø pro min | Spitze pro min | Anbieter-Limit | HTTP 429 |
 |---|---|---|---|---|
 | GeckoTerminal | 3,0 | 4 | 5 | 0 |
-| DexScreener (Paare) | 27,7 | 40 | 300 | 0 |
+| DexScreener (Paare) | 27,0 | 40 | 300 | 0 |
 | DexScreener (Profile) | 1,0 | 1 | 60 | 0 |
-| GoPlus | 1,9 | 10 | 30 | 0 |
-| RugCheck | 0,7 | 10 | 60 | 0 |
-| Honeypot.is | 1,2 | 5 | 60 | 0 |
+| GoPlus | 2,0 | 10 | 30 | 0 |
+| RugCheck | 0,8 | 10 | 60 | 0 |
+| Honeypot.is | 1,3 | 6 | 60 | 0 |
 | Öffentlicher RPC | 1,9 | 3 | 60 | 0 |
 
-Unter Last (`busy`) liegt die höchste Spitze bei GoPlus 10/min und DexScreener 48/min – unter
+Unter Last (`busy`) liegt die höchste Spitze bei GoPlus 10/min und DexScreener 49/min – unter
 allen Limits, kein 429. Die einzigen 429 (30 Stück) stammen aus `rate_limited`, wo die Mock-API sie
 absichtlich ab 2/min schickt. Die eigenen Limits in `core/http.py` sind unverändert und bleiben
 unter den in `docs/DATA_SOURCES.md` dokumentierten Grenzen.
 
-**Größte Lücke je Schleife (s, normal):** Suche 16 · Prüfung 64 · Beobachtung 62 · Positionen 16 ·
-Gesundheit 4. (v1.0.0 hatte eine gemeinsame Schleife für Suche und Prüfung; Lücke bis 374 s.)
+**Größte Lücke je Schleife (s, normal):** Suche 16 · Prüfung 64 · Beobachtung 60 · Positionen 16 ·
+Gesundheit 4. (v1.0.0 hatte eine gemeinsame Schleife für Suche und Prüfung: Lücke 144 s im
+Szenario normal, bis 374 s bei `source_down`.)
 Dieselben Grenzen sichert `backend/tests/test_regression.py` dauerhaft ab (0,5 h, Seed 1).
 
 ### In-Process (gemessen, echte Zeit, Median aus 5 Läufen, Sandbox-CPU, 2 Läufe)

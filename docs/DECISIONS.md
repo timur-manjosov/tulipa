@@ -253,10 +253,10 @@ Bildschirmfotos in `docs/screenshots/` stammen daraus (Playwright) und tragen si
 
 ## D31 – Bekannter Zielkonflikt: Schutzschalter verzögert die Entwarnung (v1.1.0)
 Die Endmessung (`PERFORMANCE.md`, Abschnitt v1.1.0) zeigt: Nach einem 20-minütigen Netzausfall
-bleibt die Ampel ~4 min länger gelb als in v1.0.0 (simuliert 24,6 statt 20,3 min), weil der
+bleibt die Ampel ~3 min länger gelb als in v1.0.0 (simuliert 23,6 statt 20,3 min), weil der
 Schutzschalter aus D16 seine Pause bis 300 s verlängert, bevor er wieder probiert. Bewusst so
 belassen: Während eines Ausfalls schont das die kostenlosen Anbieter, die Warnung kommt viel früher
-(6 s statt 36 s), und eine zu kurze Pause würde bei langen Ausfällen unnötig Anfragen verbrauchen.
+(8 s statt 36 s), und eine zu kurze Pause würde bei langen Ausfällen unnötig Anfragen verbrauchen.
 Möglicher späterer Schritt: kürzere Höchstpause (z. B. 120 s) – erst nach erneuter Simulation.
 
 ## D32 – Virtuelle Zeit: auch Verbindungsaufbau zählt als echte Arbeit (v1.1.0)
@@ -265,4 +265,6 @@ Der Regressionstest lief lokal grün, in der CI rot (Lücke der Positions-Schlei
 während `aiosqlite`-Abfragen an, nicht beim Öffnen und Schließen einer Verbindung (Ziel der
 stündlichen Sicherung, Leseverbindung aus D29). Je nachdem, wie schnell der echte Thread war,
 sprang die Uhr dabei um bis zu ~45 s weiter. Jetzt zählen `_connect` und `close` mit; zehn Läufe
-unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene).
+unter starker CPU-Last liefern identische Ergebnisse (vorher vier verschiedene). Die v1.1.0-Zahlen in
+`PERFORMANCE.md` sind damit neu simuliert; die Baseline v1.0.0 ergab mit dem korrigierten
+Werkzeug exakt dieselben Werte.
