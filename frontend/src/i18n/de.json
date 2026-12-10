@@ -21,13 +21,14 @@
     "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.",
     "skip": "Zum Inhalt springen",
     "up": "gestiegen",
-    "down": "gefallen"
+    "down": "gefallen",
+    "account": "Konto"
   },
   "nav": {
     "overview": "Übersicht",
     "goal": "Ziel",
     "chains": "Chains",
-    "trading": "Trading",
+    "trading": "Handel",
     "agents": "Agenten",
     "safety": "Sicherheit",
     "proposals": "Vorschläge",
@@ -35,7 +36,22 @@
     "logs": "Live-Logs",
     "settings": "Einstellungen",
     "help": "Hilfe & Glossar",
-    "cockpit": "Cockpit"
+    "cockpit": "Cockpit",
+    "groups": {
+      "overview": "Überblick",
+      "run": "Mein Lauf",
+      "system": "System"
+    },
+    "more": "Mehr",
+    "moreTitle": "Alle Bereiche",
+    "collapse": "Seitenleiste einklappen",
+    "expand": "Seitenleiste ausklappen",
+    "live": "Live",
+    "metrics": "Kennzahlen",
+    "view": "Cockpit-Ansicht",
+    "close": "Schließen",
+    "main": "Hauptnavigation",
+    "mobile": "Schnellnavigation"
   },
   "start": {
     "tagline": "Ein Bot, der Memecoins auf Solana, Ethereum und Base beobachtet und mit Spielgeld handelt.",
@@ -64,7 +80,20 @@
     "showOthers": "{n} weitere Meldungen anzeigen",
     "hideOthers": "Weitere Meldungen ausblenden",
     "serious": "{n} davon wichtig",
-    "showOther": "1 weitere Meldung anzeigen"
+    "showOther": "1 weitere Meldung anzeigen",
+    "chip": {
+      "green": "Alles in Ordnung · Paper-Modus",
+      "yellow": "Warnung · Details",
+      "red": "Achtung · Details",
+      "blue": "Aufwärmen · Paper-Modus"
+    },
+    "chipShort": {
+      "green": "In Ordnung",
+      "yellow": "Warnung",
+      "red": "Achtung",
+      "blue": "Aufwärmen"
+    },
+    "chipHint": "Öffnet die Sicherheitsseite mit dem Not-Aus."
   },
   "overview": {
     "title": "Übersicht",

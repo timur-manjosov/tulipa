@@ -2,10 +2,11 @@
  * activity and the equity curve on one screen. */
 import { useCallback, useEffect, useState } from "react";
 import { ActivityFeed, ChainChips, LoopList, PositionCard, SourceChips, useNow, WarmupPanel, type ChecklistInput, type FeedItem, FunnelView } from "../components/cockpit";
+import { CockpitViews } from "../components/Layout";
 import { LazyEquityChart as EquityChart } from "../components/LazyEquityChart";
 import { ProfileReminder } from "../components/profile";
 import { MessageStack, StatusLight } from "../components/status";
-import { Badge, Card, Empty, Info, LoadState, PageHeader, Tabs } from "../components/ui";
+import { Card, Empty, Info, LoadState, PageHeader, Tabs } from "../components/ui";
 import { useI18n } from "../i18n";
 import { api } from "../services/api";
 import { formatDuration, formatPct } from "../services/format";
@@ -101,7 +102,7 @@ export function CockpitPage() {
   return (
     <div className="space-y-5">
       <PageHeader title={t("cockpit.title")} intro={t("cockpit.intro")}>
-        <Badge tone="success">{t("cockpit.paper")}</Badge>
+        <CockpitViews />
       </PageHeader>
 
       <Card>

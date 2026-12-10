@@ -506,3 +506,17 @@ Kontraste prüft `scripts/contrast.mjs` (läuft in `npm test`, Abbruch bei Unter
 Abweichung vom ersten Entwurf, die das Skript erzwungen hat: im Dunkeln sind gefüllte
 Schaltflächen und der aktive Reiter hell mit dunkler Schrift (`--primary`/`--on-primary`), weil
 ein dunkles Indigo mit weißer Schrift sich nicht ≥ 3:1 von den dunklen Flächen abhebt.
+
+## D48 – Navigation in Gruppen, „Übersicht“ als zweite Ebene des Cockpits (v1.3.0)
+Zwölf gleich laute Punkte werden zu drei Gruppen plus Hilfe: *Überblick* (Cockpit, Handel,
+Chains), *Mein Lauf* (Ziel, Bericht, Vorschläge, Einstellungen), *System* (Agenten, Sicherheit,
+Live-Logs), *Hilfe*. Die Seitenleiste lässt sich auf Symbole einklappen (gemerkt in
+`localStorage` `tulipa.nav`, Beschriftung bleibt für Screenreader). Am Handy: Leiste unten mit
+Cockpit, Handel, Ziel, Sicherheit und „Mehr“ (Blatt mit dem Rest, Thema, Sprache, Abmelden).
+**Übersicht:** nach Ansicht beider Seiten (Vorher-Bilder) *nicht* ins Cockpit gemischt, sondern
+als zweite Ebene „Live | Kennzahlen“ behalten. Das Cockpit beantwortet „Was passiert gerade?“,
+die Übersicht „Wie gut läuft es?“ (Trefferquote, Profit Factor, Drawdown, Durchschnitte, Kosten,
+Testphase) – zusammen würde das Cockpit wieder überladen. Route `/app/overview` bleibt.
+**Not-Aus erreichbar von jeder Seite:** der Status-Chip in der Kopfzeile ist ein Link zur
+Sicherheitsseite; bei Gelb/Rot hat er einen farbigen Ring, Symbol und Text. Der Not-Aus selbst
+bleibt ein Klick + ein Bestätigungsdialog (Fokus liegt direkt auf „Not-Aus“), nichts in Menüs.

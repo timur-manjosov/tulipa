@@ -71,6 +71,7 @@ const UI_PATHS = {
   clock: ["M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18", "M12 7v5l3 2"],
   sidebar: ["M4 4h16v16H4z", "M9 4v16"],
   dot: ["M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4"],
+  user: ["M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8", "M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"],
 } as const;
 export type IconName = keyof typeof UI_PATHS;
 

@@ -1,3 +1,4 @@
+import { CockpitViews } from "../components/Layout";
 import { LazyEquityChart as EquityChart } from "../components/LazyEquityChart";
 import { StatusLight } from "../components/status";
 import { Card, LoadState, PageHeader, ProgressBar, Stat } from "../components/ui";
@@ -17,7 +18,9 @@ export function OverviewPage() {
   const tp = data.test_phase;
   return (
     <div className="space-y-5">
-      <PageHeader title={t("overview.title")} />
+      <PageHeader title={t("overview.title")}>
+        <CockpitViews />
+      </PageHeader>
       <Card>
         <StatusLight system={data.system} large />
       </Card>

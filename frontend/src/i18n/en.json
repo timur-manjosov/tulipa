@@ -21,7 +21,8 @@
     "sessionExpired": "Your login has expired. Please log in again.",
     "skip": "Skip to content",
     "up": "up",
-    "down": "down"
+    "down": "down",
+    "account": "Account"
   },
   "nav": {
     "overview": "Overview",
@@ -35,7 +36,22 @@
     "logs": "Live logs",
     "settings": "Settings",
     "help": "Help & glossary",
-    "cockpit": "Cockpit"
+    "cockpit": "Cockpit",
+    "groups": {
+      "overview": "Overview",
+      "run": "My run",
+      "system": "System"
+    },
+    "more": "More",
+    "moreTitle": "All sections",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "live": "Live",
+    "metrics": "Key figures",
+    "view": "Cockpit view",
+    "close": "Close",
+    "main": "Main navigation",
+    "mobile": "Quick navigation"
   },
   "start": {
     "tagline": "A bot that watches memecoins on Solana, Ethereum and Base and trades them with play money.",
@@ -64,7 +80,20 @@
     "showOthers": "Show {n} more messages",
     "hideOthers": "Hide other messages",
     "serious": "{n} of them important",
-    "showOther": "Show 1 more message"
+    "showOther": "Show 1 more message",
+    "chip": {
+      "green": "All good · paper mode",
+      "yellow": "Warning · details",
+      "red": "Attention · details",
+      "blue": "Warming up · paper mode"
+    },
+    "chipShort": {
+      "green": "All good",
+      "yellow": "Warning",
+      "red": "Attention",
+      "blue": "Warming up"
+    },
+    "chipHint": "Opens the safety page with the kill switch."
   },
   "overview": {
     "title": "Overview",
