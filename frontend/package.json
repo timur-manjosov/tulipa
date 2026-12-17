@@ -12,7 +12,7 @@
     "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/google-sans": "5.3.4",
+    "@fontsource-variable/google-sans": "5.3.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7",
